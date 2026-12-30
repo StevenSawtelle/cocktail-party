@@ -1,0 +1,25 @@
+# What may lie across a border on purpose: the scene, then the colours. Everything else is a fault.
+air 12102a e0480f ffb81c      # the shade under a suitcase riding the belt; the road stepping on to the gate; belt arrows
+star fff0d0 12102a ffb81c     # the ribs across the jukebox, made to wrap round its tubes
+rackem fff0d0 12102a ffb81c   # the same jukebox, its star and the end of its arm
+barfight ffd35c a83e2e        # a car headlight, rooftops standing in front of each other
+topshelf c8a890 201148        # stars twinkling, rooftops standing in front of each other
+pubgolf 2f7a3e 3a8a48 ffb81c  # sand and the green lie across the fairway; windmill sail
+conga fff0d0                  # the mouths of the cups, each on its own cup
+usual 12102a                  # the olive on a stick
+badbatch 2f9a78 237f68 1c7262 268a70 17645c 1f7a68   # leaves of a plant
+horserace 36225a 56708f e0a868 8f2a14   # ears of the horses
+medusa ffc53d fff0d0 f03a22 ffb81c      # her dress, brooch and the snakes' tongues
+poolsharks player 0a5f66      # the ring a player sits in, shade on the water
+poolsharks2 player 0a5f66     # the same
+tabdodgers ffe9a8 c4602a 12102a         # bulbs on a string
+bullseye 12102a               # the aiming lines
+barslide ffd35c fff0d0 12102a # a car headlight, the arm of the jukebox
+stumble ffe08a                # car headlights
+bus 12102a                    # the edges of a stack of cards
+tower fff0d0                  # slippers left at the pool
+laststool 12102a              # the spot that marks where the needle lands
+governor 12102a               # the spot that marks whose turn it is
+traychic ffd35c               # a car headlight
+corkpop 5c2718 8a441b 783818  # planks in the end of a cask, under its hoop
+bouncer ffd84a                # the beam of the torch

@@ -1,0 +1,39 @@
+#!/bin/zsh
+# Looks for the art faults people notice: flicker, things that float, rounded feet and lost shadows.
+# Run it from the game folder before every release: tools/art_check/check.sh OUTPUT_FOLDER [PART]
+#   feet     do things on the boards stand on their floors, and does every shadow land (about 10 seconds)
+#   solids   does anything share space with anything else, or stand badly, on the three boards (about 30 seconds)
+#   events   the same while each of the board events runs (about 2 minutes)
+#            Both must end in "0 to look at". The rule they measure is at the top of scripts/way.gd
+#   boards   flicker on the three boards
+#   0 to 8   flicker on a ninth of the mini games
+#   ink 0-5  is any black showing through the front of anything (cups, stems)? a sixth of the mini games; "ink b" the boards
+#   border 0-8  does any pattern run over the border of what it lies on? a ninth of the mini games; "border b" the boards
+#            What may stick out on purpose is listed, with the reason, in loose.txt
+#   look     compare the pictures
+# With no part it does everything. Never more than two windows at once.
+O=${1:?where should the pictures go}; mkdir -p $O; export SHOTS=$O
+GD="${GODOT:-$HOME/Downloads/Godot 2.app/Contents/MacOS/Godot}"; ME=${0:A}
+win() { PLAN="$1" perl -e 'alarm 75; exec @ARGV' "$GD" --audio-driver Dummy --path "$PWD" --resolution 1280x720 res://tests/drive.tscn 2>&1 | grep -E "SCRIPT|gd:[0-9]" | sort | uniq -c; }
+case $2 in
+ feet) for b in air pool star; do (PLAN="raw still mode:board set:rounds:3 on:$b go:board wait:1 footing" perl -e 'alarm 40; exec @ARGV' "$GD" --headless --audio-driver Dummy --path "$PWD" res://tests/drive.tscn 2>&1 | grep "FOOT\|SCRIPT" | sed "s/^/$b /") & done; wait;;
+ solids) for b in air star pool; do $ME $O sol1 $b 0 0 5 1.3 & done; wait;;
+ events) printf '%s\n' "air 10 9:10:11:12 8 .3" "air 17 16:17:18:19 8 .4" "air 26 25:26:27:24 14 .8" "air 34 33:34:35:36 12 .35" "air 71 70:71:72:73 11 .3" "air 80 80:81:13:14 8 .3" \
+   "star 7 6:7:8:9 14 .35" "star 22 21:22:23:24 12 .2" "star 43 42:43:44:7 10 .25" "star 71 70:71:72:73 8 .4" "star 82 81:82:83:22 10 .2" \
+   "pool 7 6:7:8:9 16 .2" "pool 21 20:21:22:23 8 .4" "pool 30 29:30:0:7 10 .15" "pool 43 42:43:44:45 10 .2" "pool 82 83:82:22:3 12 .25" | xargs -P 4 -I{} zsh -c 'a=(${=1}); '"${(q)ME} ${(q)O}"' sol1 $a' _ {};;
+ sol1) D=$O/solid_$3_$4; mkdir -p $D; export OPENBLAS_NUM_THREADS=1; E=""; [[ $4 != 0 ]] && E="spots:$5 evgo:$4"
+   SHOTS=$D PLAN="raw set:auto:1 mode:board set:rounds:3 on:$3 go:board wait:1 $E solids:$3:$6:$7" perl -e 'alarm 60; exec @ARGV' "$GD" --headless --audio-driver Dummy --path "$PWD" res://tests/drive.tscn 2>&1 | grep -E "SCRIPT|gd:[0-9]"
+   python3 ${ME:h}/solid.py $D $3 ${4:#0}; rm -f $D/*.bin;;
+ boards) for b in air pool star; do win "still mode:board set:rounds:3 on:$b go:board wait:3.4 see:0:0:112 wait:.3 jitter:${b}_0 see:-40:-6:46 wait:.2 jitter:${b}_1 see:0:-6:46 wait:.2 jitter:${b}_2 see:40:-4:46 wait:.2 jitter:${b}_3"; done;;
+ [0-8]) P="set:auto:1 set:rounds:1"; i=0
+   for g in $(cat ${ME:h}/games.txt); do (( i++ % 9 == $2 )) && P="$P speed:8 go:$g until:$g playing jitter:$g"; done; win "$P";;
+ ink) if [[ $3 == b ]]; then for b in air pool star; do win "still mode:board set:rounds:3 on:$b go:board wait:3 leak:$b"; done
+   else P="set:auto:1 set:rounds:1"; i=0; for g in $(cat ${ME:h}/games.txt); do (( i++ % 6 == $3 )) && P="$P speed:8 go:$g until:$g playing leak:$g"; done; win "$P"; fi;;
+ border) spill() { PLAN="$1" perl -e 'alarm 75; exec @ARGV' "$GD" --headless --audio-driver Dummy --path "$PWD" res://tests/drive.tscn 2>&1 | grep -E "SPILL|SCRIPT|gd:[0-9]"; }
+   if [[ $3 == b ]]; then for b in air pool star; do spill "raw mode:board set:rounds:3 on:$b go:board wait:1 spill:$b"; done
+   else P="raw set:auto:1 set:rounds:1"; i=0; for g in $(cat ${ME:h}/games.txt); do (( i++ % 9 == $3 )) && P="$P speed:8 go:$g until:$g playing spill:$g"; done; spill "$P"; fi;;
+ borders) printf '%s\n' b 0 1 2 3 4 5 6 7 8 | xargs -P 4 -n 1 $ME $O border > $O/borders.txt; python3 ${ME:h}/borders.py $O;;
+ inks) rm -f $O/leak*.png(N); printf '%s\n' b 0 1 2 3 4 5 | xargs -P 2 -n 1 $ME $O ink; python3 ${ME:h}/leak.py $O;;
+ look) python3 ${ME:h}/look.py $O;;
+ *) rm -f $O/jit_*.png(N) $O/flicker_*.png(N); $ME $O feet; $ME $O solids; $ME $O events; $ME $O borders; $ME $O inks; printf '%s\n' boards 0 1 2 3 4 5 6 7 8 | xargs -P 2 -n 1 $ME $O; $ME $O look;;
+esac

@@ -1,0 +1,37 @@
+config_version=5
+
+[application]
+config/name="Cocktail Party"
+config/version="0.32.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(1, 0.415686, 0.0745098, 1)
+boot_splash/show_image=false
+config/icon="res://icon.png"
+
+[autoload]
+N="*res://scripts/net.gd"
+G="*res://scripts/g.gd"
+
+[audio]
+driver/enable_input.macos=true
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1440
+window/size/window_height_override=810
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0.866, 0.35, 0.2, 1)
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=120

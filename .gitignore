@@ -1,0 +1,27 @@
+# Godot makes these again by itself
+.godot/
+*.tmp
+
+# Built games
+*.app/
+*.exe
+*.pck
+*.zip
+build/
+
+# Personal voice recordings, and the list of lines switched off
+/voices/
+/tools/unused_voices/
+
+# The host's spoken lines are made with the Mac's own voice, which may not be handed out.
+# Make your own copy on a Mac: python3 tools/voice.py sounds Daniel
+/sounds/say_*.wav
+/sounds/say_*.wav.import
+
+# Feedback notes and test pictures
+/notes/
+/shots/
+
+.DS_Store
+__pycache__/
+*.pyc

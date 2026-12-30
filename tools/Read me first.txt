@@ -1,0 +1,53 @@
+COCKTAIL PARTY - test version 0.32.0
+
+START
+1. Unzip this folder, then open "Cocktail Party".
+2. Windows may say "Windows protected your PC", because this test version is not
+   signed. If you trust the friend who sent it: More info, then Run anyway.
+3. If Windows asks about network access, allow it.
+
+PLAY TOGETHER
+1. One person picks Play online, then Host a game, and sends the six-character code.
+2. Everyone else picks Play online, then Join a game, and types the code.
+3. Pick a character, and you all meet at Palm Springs Airport.
+4. Walk to a gate together: Gate 1 is the board game, Gate 2 is mini games.
+   The host can call everyone aboard. Bots fill empty seats.
+
+UP TO FOUR PEOPLE, ONE COMPUTER
+On the character screen press Down, set Players with Left and Right, then press Up.
+Each of you picks with the keys or controller you want to use. Two can share the keyboard.
+No controller? Phones work too: choose Play with phones on the main menu and point each camera at the code.
+When everyone is in, tap Menu on a phone. After that nobody needs the keyboard.
+The phone shows only the buttons each game uses. Anywhere on the right half presses the nearest one.
+The phone page has a stick or a D-pad: tap the button in its top right corner to swap.
+For jumping games a real controller still feels best. Any Xbox, PlayStation or Switch one works.
+The phone and the computer must be on the same Wi-Fi.
+WASD player: Space, F and R. Arrows player: Enter, / and P. Controller: A, X and Y.
+
+KEYS
+Arrows or WASD to move. Space to jump or pour. X or click to shove or use. Esc for the menu. R when you are ready.
+Bar Fight 2: C or right click for your power (G or . when sharing the keyboard, B on a controller).
+Spoons: the same button takes a spoon.
+Stumble Home: arrows walk and turn. Or WASD to walk and the mouse to look.
+
+LEAVE A NOTE: the \ key
+Type in the box, and click the picture if you want to mark a spot. \ again saves.
+You can also turn off the last thing the host said.
+Notes and pictures go in "Feedback notes", next to the game.
+
+CHANGE THE WORDS: Options, then Change the words
+Any text in the game. It only changes on your computer.
+
+CHANGE A MINI GAME: F7 while playing one
+Speeds, times, lives and more. Online, only the host can change them, and everyone gets the host's.
+
+IF SOMEBODY DROPS OUT
+A bot plays on for them and their game tries to get back in by itself.
+Closed the game? Open it again, Play online, Join a game. The code is already typed in.
+
+IF IT SAYS A ROUTER IS BLOCKING THE WAY
+Let the other person host, or try from a different network.
+
+IF SOMETHING BREAKS
+Send the newest file from this folder (paste it into the File Explorer address bar):
+%APPDATA%\Godot\app_userdata\Cocktail Party\logs
