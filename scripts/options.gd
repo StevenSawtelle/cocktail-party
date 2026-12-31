@@ -40,9 +40,9 @@ static func pages() -> Array:
 			["keys", "Show controls", "pick", onoff, "What to press, in the corner during a game"],
 			["", "Phones as controllers", "do", func(): G.close_sheet(); G.phone_card(), "Everyone without a controller can play with their phone"],
 			["buzz", "Controller rumble", "pick", onoff, "A bump in your hands when something hits you"]]]]
-	var more := []
-	if Voices.studio(): more.append(["", "Record the host", "do", func(): G.close_sheet(); G.go("studio"), "Say the host's lines in your own voice"])
-	more.append(["", "Change the words", "do", func(): G.close_sheet(); G.take_notes(true), "Rewrite anything the game says"])
+	var more := [["dev", "Dev mode", "pick", onoff, "Leave notes, change words and games, skip mini games, choose dice"]]
+	if G.opt.dev and Voices.studio(): more.append(["", "Record the host", "do", func(): G.close_sheet(); G.go("studio"), "Say the host's lines in your own voice"])
+	if G.opt.dev: more.append(["", "Change the words", "do", func(): G.close_sheet(); G.take_notes(true), "Rewrite anything the game says"])
 	l.append(["Extras", more])
 	return l
 
@@ -85,6 +85,7 @@ func _put(q: Array, v: int) -> void:
 	elif G.opt[q[0]] is bool: G.opt[q[0]] = v > 0
 	else: G.opt[q[0]] = v
 	G.applied(q[0])
+	if q[0] == "dev": rows = pages()[tab][1]      # its tools come and go with it
 	G.save()
 	G.sfx("blip", 1.0 + (v * .04 if q[2] == "slide" else 0.0))
 

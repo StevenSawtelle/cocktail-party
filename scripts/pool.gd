@@ -615,12 +615,15 @@ static func _lounger(g: Node3D, p: Vector3, c: String, dark: String) -> void:
 static func _parasol(g: Node3D, p: Vector3, c: String, dark: String) -> void:
 	Way.it("parasol %d" % p.x)
 	Way.shade(g, p.x, 0, p.z, 3.2, 1.6, dark)
-	Kit.add(g, Kit.cyl(.12, .12, 5.0, 12), Kit.flat("fff0d0"), p + Vector3(0, 2.5, 0), 1.0, {line = .0034})
-	for i in 10:
+	Kit.add(g, Kit.cyl(.17, .17, 5.0, 12), Kit.flat("fff0d0"), p + Vector3(0, 2.5, 0), 1.0, {line = .0034})
+	# one solid top with a line round it, and the stripes painted on
+	Kit.add(g, Kit.lathe([[0, 5.7], [2.9, 4.36], [3.0, 4.5], [0, 6.0]], 10), Kit.flat("fff0d0"), p, 1.0, {line = .0034})
+	Kit.add(g, Kit.ball(), Kit.flat(c), p + Vector3(0, 6.15, 0), .26, {line = .003})
+	for i in range(0, 10, 2):
 		var a := i * TAU / 10
 		var b := (i + 1) * TAU / 10
 		var top := p + Vector3(0, 6.0, 0)
 		var u := p + Vector3(cos(a) * 3.0, 4.5, sin(a) * 3.0)
 		var v := p + Vector3(cos(b) * 3.0, 4.5, sin(b) * 3.0)
 		var n := (v - top).cross(u - top).normalized()
-		Kit.add(g, Kit._mesh(PackedVector3Array([top, u, v]), PackedVector3Array([n, n, n]), PackedInt32Array([0, 1, 2])), Kit.flat(c if i % 2 else "fff0d0"), Vector3.ZERO, 1.0, {line = .0034})
+		Kit.add(g, Kit._mesh(PackedVector3Array([top, u, v]), PackedVector3Array([n, n, n]), PackedInt32Array([0, 1, 2])), Kit.flat(c), n * .02, 1.0, {line = 0.0})

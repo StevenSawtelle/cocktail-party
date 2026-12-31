@@ -69,8 +69,8 @@ const HELP := {
 	barfight2 = {goal = "Knock everyone off the roof", tips = ["Everyone has a power of their own", "The more you get hit, the further you fly"], keys = [KEY_MOVE, ["Space", "A", "Jump, twice"], ["X or click", "X", "Shove or throw"], ["C or right click", "B", "Your power"]]},
 	stumble = {goal = "Find your own room", tips = ["Remember the way from above", "Everyone has a different room", "Water: 1 point, and steadier feet"], keys = [["Arrows", "Stick", "Walk and turn"], KEY_SHOVE, ["Mouse or Q, E", "Stick", "Look"]], duo = {keys = [["Arrows", "Stick", "Walk and turn"], KEY_SHOVE]}},
 	bullseye = {goal = "Score the most before time runs out", tips = ["Press to stop the first line", "Press again to stop the second", "Throw as many as you can"], keys = [["Space or click", "A", "Stop the line"]]},
-	poolsharks = {goal = "Knock things into the pockets", tips = ["Ball: 1 point. Player: 2 points", "Fall in by yourself: lose 1", "Everyone shoots at once"], keys = [["Arrows", "Stick", "Aim"], ["Space or click", "A", "Hold for power, let go"]]},
-	poolsharks2 = {goal = "Knock things into the pockets", tips = ["Ball: 1 point. Player: 2 points", "Fall in by yourself: lose 1", "Take turns to shoot"], keys = [["Arrows", "Stick", "Aim"], ["Space or click", "A", "Hold for power, let go"]]},
+	poolsharks = {goal = "Knock things into the pockets", tips = ["Ball: 1 point. Player: 2 points", "Fall in by yourself: lose 1", "Everyone shoots at once"], keys = [["Left, Right", "Stick", "Aim"], ["Space or click", "A", "Hold for power, let go"]]},
+	poolsharks2 = {goal = "Knock things into the pockets", tips = ["Ball: 1 point. Player: 2 points", "Fall in by yourself: lose 1", "Take turns to shoot"], keys = [["Left, Right", "Stick", "Aim"], ["Space or click", "A", "Hold for power, let go"]]},
 	tower = {goal = "Don't topple the tower", tips = ["Topple it and you are out", "Every drop swings faster"], keys = [["Space or click", "A", "Drop"]]},
 	lastcall = {goal = "Pour as many as you can", tips = ["Miss the ring and lose 1", "Fading, moving rings score 2", "Golden glasses score 3"], keys = [["Space or click", "A", "Hold to pour"]]},
 	usual = {goal = "Remember your order", tips = ["To shake: Left, Right, fast", "Worst drink is out"], keys = [["Arrows", "Stick", "Choose, shake"], ["Space", "A", "Pick"], ["X", "X", "Ask again"]]},
@@ -92,7 +92,7 @@ const HELP := {
 	kingscup = {goal = "Do what the card says", tips = ["Slow or wrong? You drink", "First full mug ends it"], keys = [["Arrows", "Stick", "Pick, or point"], ["Space or click", "A", "Take, or cheers"]]},
 	rackem = {goal = "Clear their six cups first", tips = ["The mark shows your last throw", "Both of you score? Throw again", "Both in one cup? Three cups go"], keys = [["Left, Right", "Stick", "Aim"], ["Space or click", "A", "Hold for power"]]},
 	ragecage = {goal = "Be the last one in", tips = ["Sink it and your cup moves on", "Get caught and you drink one from the middle", "Drink the death cup and you're out"], keys = [["Space or click", "A", "Bounce, choose"], ["Arrows", "Stick", "Point at a rival"]]},
-	pubgolf = {goal = "Get yourself in the hole", tips = ["Everyone plays at once", "Be quick. Use few strokes", "Knock rivals in the water"], keys = [["Arrows or mouse", "Stick", "Aim"], ["Space or click", "A", "Hold for power"]]},
+	pubgolf = {goal = "Get yourself in the hole", tips = ["Everyone plays at once", "Be quick. Use few strokes", "Knock rivals in the water"], keys = [["Left, Right or mouse", "Stick", "Aim"], ["Space or click", "A", "Hold for power"]]},
 	rings = {goal = "Soak the most bar", tips = ["You spill wherever you run", "Run a ring to flood it", "Three boosts. That's all"], keys = [KEY_MOVE, KEY_HOP, ["X or click", "X", "Boost"]]},
 	walkline2 = {goal = "Walk the road from memory", tips = ["A light shows the safe path once", "First across scores most"], keys = [KEY_MOVE]},
 	walkline = {goal = "Walk the road from memory", tips = ["A light shows the safe path once", "First across scores most"], keys = [KEY_MOVE, KEY_SHOVE]},
@@ -206,21 +206,18 @@ func tapped(s: Dictionary) -> bool: return pressed(s, "hop") or pressed(s, "shov
 func holding_(s: Dictionary) -> bool: return holds(s, "hop") or holds(s, "shove")
 func lean(s: Dictionary, a: String, b: String) -> float: return 0.0 if G._pause else Input.get_axis(G.k(s.p, a), G.k(s.p, b))
 
-## Turn an aim. An arrow starts it round the short way, and it keeps going for as long as you hold: slowly at first, for
-## small corrections. A real stick points straight at what you want instead.
+## Turn an aim. Right always turns it clockwise and left the other way, wherever it points, for as long as you hold:
+## slowly at first, for small corrections. A real stick points straight at what you want instead.
 func turn_aim(s: Dictionary, a: float, rate: float, dt: float) -> float:
 	var v := Vector2(lean(s, "left", "right"), lean(s, "fwd", "back"))
-	if v.length() < .3:
-		s.spin_ = 0
-		return a
-	var to := angle_difference(a, v.angle())
-	if _sticky(s):
+	if v.length() > .3 and _sticky(s):
+		var to := angle_difference(a, v.angle())
 		s.spin_ = 0
 		return a + clampf(to, -1, 1) * minf(absf(to), rate * 1.5 * dt)
-	if s.get("spin_", 0) == 0 or v.dot(s.get("spinv_", v)) < .3:
-		s.spin_ = 1 if to > .1 or to < -PI + .1 else -1 if to < -.1 else 1
-		s.spinv_ = v
-		s.spint_ = 0.0
+	var way := signi(roundi(v.x))
+	if way != s.get("spin_", 0): s.spint_ = 0.0
+	s.spin_ = way
+	if way == 0: return a
 	s.spint_ += dt
 	return a + s.spin_ * rate * minf(1, .3 + s.spint_ * 1.3) * dt
 
@@ -354,7 +351,8 @@ static func next_up() -> void:
 	G.fresh()
 	G.go(G.mini)
 
-func can_skip() -> bool: return not closed and not embedded and phase not in ["done", "press"]
+## On the board every mini game counts, so only dev mode can drop one there.
+func can_skip() -> bool: return not closed and (not embedded or G.dev()) and phase not in ["done", "press"]
 
 func help() -> Dictionary:
 	for k in HELP: if get_script().resource_path.ends_with("/%s.gd" % k): return HELP[k].merged(HELP[k].duo, true) if G.duo and HELP[k].has("duo") else HELP[k]

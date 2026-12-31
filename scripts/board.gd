@@ -89,6 +89,7 @@ func _ready() -> void:
 	B.begin(1, parts, st.duplicate())
 	ui = UI.layer(self)
 	ui.draw.connect(_paint)
+	_tools()
 	_wide()
 	see = want
 	_cam(0)
@@ -373,7 +374,7 @@ func _toss(i: int) -> void:
 func _act(p: Dictionary) -> String:
 	while true:
 		_say("%s's turn" % p.name if G.duo else "Your turn")
-		guide = {from = p.pos, n = 6}
+		guide = {from = p.pos, n = pick_n if pick_n else 6}
 		var w := ["Roll"]
 		about = [_far_off(gap(p.slot))]
 		# an umbrella opens by itself
@@ -494,9 +495,11 @@ func _roll(i: int) -> int:
 	var p: Dictionary = G.players[i]
 	var stop := func():
 		if not (p.human and not G.auto): await wait(randf_range(.1, .4))
-		return randi_range(1, 6)
+		var n := pick_n if pick_n and G.dev() else randi_range(1, 6)
+		_choose(0)
+		return n
 	var n: int = await N.decide(p, "roll", stop, stop)
-	rolled = n
+	rolled = clampi(n, 1, 6)      # a die has no more than six sides, whatever dev mode asked for
 	landed = 0
 	await wait(LAND)
 	rolling = -1
@@ -506,6 +509,38 @@ func _roll(i: int) -> int:
 	create_tween().tween_property(die, "scale", Vector3.ONE, .3).from(Vector3.ONE * 1.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await beat(i, .6)
 	return n
+
+# ---------- dev mode: choose the next roll, leave out the mini games ----------
+const FAR := 20
+static var no_minis := false
+var pick_n := 0          ## what the next die will say, or 0 to leave it to luck
+var tools: Array[Btn] = []
+
+func _tools() -> void:
+	tools.append(Btn.make(ui, "", Vector2(20, 100), Vector2(250, 44), func(): _choose(0), 0, 21))
+	tools[0].steps(func(d: int): _choose(posmod(pick_n + d, FAR + 1)))
+	tools.append(Btn.make(ui, "", Vector2(20, 152), Vector2(250, 44), func(): no_minis = not no_minis, 1, 21))
+	for b in tools: b.focus_mode = Control.FOCUS_NONE
+	_tool_words()
+
+func _tool_words() -> void:
+	for b in tools: b.visible = G.dev() and not intro and not ended and deal_.is_empty()
+	tools[0].text = "Next roll: %s" % (str(pick_n) if pick_n else "any")
+	tools[1].text = "Mini games: %s" % ("off" if no_minis else "on")
+	tools[0].lit = pick_n > 0
+	tools[1].lit = no_minis
+
+func _choose(n: int) -> void:
+	pick_n = n
+	if guide and btns: guide.n = n if n else 6
+
+## 1 to 9 choose the next roll, 0 leaves it to luck again, M turns the mini games off and on.
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not e.pressed or e.echo or G.notes or G._pause or G.sheet or not world.visible or not tools[0].visible: return
+	if e.physical_keycode >= KEY_0 and e.physical_keycode <= KEY_9: _choose(e.physical_keycode - KEY_0)
+	elif e.physical_keycode == KEY_M: no_minis = not no_minis
+	else: return
+	G.sfx("pick")
 
 const LAND := .34        ## seconds from stopping it to lying still
 
@@ -1193,6 +1228,10 @@ func _ask(words: Array, on_focus := Callable(), start := 0) -> int:
 
 ## The end of a round. The game cards riffle past and stop on the one you are about to play.
 func _next_mini() -> void:
+	if await N.agree("nomini", no_minis and G.dev()):
+		_say("Mini game skipped")
+		await wait(1.0)
+		return
 	if mini_bag.is_empty():
 		mini_bag = Mini.fits().map(func(q): return q.id)
 		mini_bag.shuffle()
@@ -1342,6 +1381,7 @@ func _rush() -> bool: return not N.on and active >= 0 and not G.players[active].
 func _process(dt: float) -> void:
 	t += dt
 	B.move(parts, t, dt)
+	_tool_words()
 	if world.visible:
 		var rush: bool = _rush() and Input.is_action_pressed("hit0") and not get_tree().paused
 		Engine.time_scale = G.pace * (2.6 if rush else 1.0)

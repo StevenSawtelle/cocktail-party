@@ -307,7 +307,8 @@ static func outline(q: Mesh) -> Mesh:
 			var b := (p[(i + 1) % c] - p[i]).normalized()
 			var m := Vector2(a.y + b.y, -a.x - b.x).normalized()
 			v.append(Vector3(p[i].x, p[i].y, s * h))
-			n.append(Vector3(m.x, m.y, 0))
+			# a thick shape is also seen from its sides, so there the line goes round the front and back too
+			n.append(Vector3(m.x, m.y, s if h > .05 else 0.0).normalized())
 		for i in c:
 			var j := (i + 1) % c
 			idx.append_array([i, j, i + c, j, j + c, i + c])

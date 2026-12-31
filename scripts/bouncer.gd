@@ -122,6 +122,16 @@ func _move(s: Dictionary, i: Dictionary) -> void:
 	super(s, i)
 	if s == guard: s.x = clampf(s.x, HOME + .6, ROPE - .5)
 	elif absf(s.z) > 2.2 and s.x > ROPE - .1 and s.x < ROPE + .8: s.x = ROPE - .1
+	if s != guard and s.mark == 1:
+		# two boxes never stand inside each other: whichever is yours shuffles clear
+		for o in boxes + S.filter(func(q): return q != s and q != guard and q.mark == 1):
+			var d := Vector2(s.x - o.x, s.z - o.z)
+			var gap := Vector2(1.42, 1.32) - d.abs()
+			if gap.x <= 0 or gap.y <= 0: continue
+			if gap.x < gap.y: s.x += (1.0 if d.x > 0 or d.x == 0 and s.p.slot % 2 else -1.0) * minf(gap.x, 8 * STEP)
+			else: s.z += (1.0 if d.y > 0 or d.y == 0 and s.p.slot % 2 else -1.0) * minf(gap.y, 8 * STEP)
+		s.x = clampf(s.x, -half.x, half.x)
+		s.z = clampf(s.z, -half.y, half.y)
 	if live and s != guard and s.x > ROPE + 1 and s.stun <= 0: ask("in%d" % s.p.slot, "in", [s.p.slot])
 
 func act(s: Dictionary) -> void:

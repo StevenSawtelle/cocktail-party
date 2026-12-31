@@ -1,4 +1,4 @@
-COCKTAIL PARTY - test version 0.34.0
+COCKTAIL PARTY - test version 0.35.0
 
 START
 1. Unzip this folder and drag "Cocktail Party" into Applications.
@@ -31,15 +31,21 @@ Bar Fight 2: C or right click for your power (G or . when sharing the keyboard, 
 Spoons: the same button takes a spoon.
 Stumble Home: arrows walk and turn. Or WASD to walk and the mouse to look.
 
-LEAVE A NOTE: the \ key
+DEV MODE: Options, Extras, Dev mode
+For trying things out. It switches on the notes, words and F7 below, and two things on the board:
+Choose the next roll with the arrows in the top left, or keys 1 to 9 (0 for a normal roll).
+Skip a mini game with K, or turn them all off with M.
+Online, only the host can skip games and choose dice.
+
+LEAVE A NOTE (dev mode): the \ key
 Type in the box, and click the picture if you want to mark a spot. \ again saves.
 You can also turn off the last thing the host said.
 Notes and pictures go in "Feedback notes", next to the game.
 
-CHANGE THE WORDS: Options, then Change the words
+CHANGE THE WORDS (dev mode): Options, Extras, Change the words
 Any text in the game. It only changes on your computer.
 
-CHANGE A MINI GAME: F7 while playing one
+CHANGE A MINI GAME (dev mode): F7 while playing one
 Speeds, times, lives and more. Online, only the host can change them, and everyone gets the host's.
 
 IF SOMEBODY DROPS OUT

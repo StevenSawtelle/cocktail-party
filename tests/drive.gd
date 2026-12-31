@@ -14,6 +14,7 @@ func _ready() -> void:
 	Notes.DIR = dir + "/notes"
 	G.OPTIONS = "%s/options_%d.cfg" % [dir, OS.get_process_id()]
 	G.opt.who = G.LOSER
+	G.opt.dev = false
 	Words.FILE = "%s/words_%d.json" % [dir, OS.get_process_id()]
 	run.call_deferred(OS.get_environment("PLAN").split(" ", false))
 func w(s: float) -> void: await get_tree().create_timer(s, true, false, true).timeout
@@ -1286,6 +1287,80 @@ func run(plan: PackedStringArray) -> void:
 			"skipopen":
 				while G.screen.intro or G.screen.active != 0:
 					await w(.1)
+			"myturn":
+				# wait until it is somebody's turn to press Roll here
+				var u_ := 0.0
+				while u_ < 60 and (G.busy or not N.game.get("btns") or N.game.btns[0].text != "Roll"): await w(.05); u_ += .05
+				print("DEV my turn after ", snappedf(u_, .1), " tools ", N.game.tools.map(func(b_): return [b_.visible, b_.text]))
+			"rolls":
+				# the next few rolls of the game, whoever makes them
+				var got_ := []
+				var u_ := 0.0
+				while not is_instance_valid(N.game) or N.game.get("title") == null: await get_tree().process_frame
+				var old_ = N.game.get("title")
+				while got_.size() < int(a[1]) and u_ < 60:
+					await get_tree().process_frame
+					u_ += get_process_delta_time()
+					if N.game.get("title") and " rolls " in N.game.title and N.game.title != old_ and (got_.is_empty() or got_[-1] != N.game.title): got_.append(N.game.title)
+				print("DEV ", got_, " next ", N.game.pick_n)
+			"choose": N.game._choose(int(a[1]))
+			"inmini":
+				var u_ := 0.0
+				while u_ < 100 and not (N.game is Mini and N.game.phase == a[1] and not G.busy): await w(.05); u_ += .05
+				print("DEV in ", N.game._id() if N.game is Mini else "nothing", " ", a[1], " can skip ", N.game.can_skip() if N.game is Mini else null)
+			"backon":
+				var u_ := 0.0
+				while u_ < 30 and (N.game is Mini or G.busy): await w(.05); u_ += .05
+				print("DEV back on the board after ", snappedf(u_, .1), " round ", N.game.round_no, " '", N.game.title, "' seen ", N.game.world.visible)
+			"nominis":
+				var from_: int = N.game.round_no
+				var u_ := 0.0
+				var bad_ := false
+				while u_ < 100 and N.game.get("round_no") == from_ or N.game is Mini:
+					await w(.05); u_ += .05
+					if N.game is Mini: bad_ = true
+					if u_ > 100: break
+				print("DEV round ", from_, " to ", N.game.get("round_no"), " mini game seen ", bad_)
+			"extras": print("DEV extras ", Options.pages()[-1][1].map(func(q_): return q_[1]))
+			"tried": print("DEV notes open ", G.notes != null, " menu open ", G._pause != null)
+			"tells": print("DEV tools ", N.game.tools.map(func(b_): return b_.visible))
+			"couch":
+				# couch:X:Z:KEY:SECONDS: start there, hold a key, and say how it went
+				var m_ = N.game.me
+				N.game.put(m_, float(a[1]), float(a[2]))
+				await w(.3)
+				if a[3] != "none": for k_ in a[3].split("+"): key(k_, true)
+				var way_ := []
+				var u_ := 0.0
+				while u_ < float(a[4]):
+					await get_tree().process_frame
+					u_ += get_process_delta_time()
+					if way_.is_empty() or u_ - way_[-1][0] > .1: way_.append([snappedf(u_, .01), snappedf(m_.x, .01), snappedf(m_.z, .01), snappedf(m_.y, .01)])
+				if a[3] != "none": for k_ in a[3].split("+"): key(k_, false)
+				print("DEV couch ", a[3], " ", way_)
+			"aims":
+				# which way does each arrow turn the aim, from every direction?
+				for k_ in ["Right", "Left", "Up", "Down"]:
+					key(k_, true); await w(.1)
+					var o_ := []
+					for d_ in 8:
+						N.game.me.spin_ = 0
+						o_.append(signi(roundi(1000 * (N.game.turn_aim(N.game.me, d_ * PI / 4 - PI, 2.0, .1) - (d_ * PI / 4 - PI)))))
+					key(k_, false); await w(.1)
+					print("DEV aim ", k_, " ", o_)
+			"till": while not is_instance_valid(N.game) or str(N.game.get(a[1])) != a[2] or G.busy: await get_tree().process_frame
+			"boxed":
+				# how much of the time do two boxes share space?
+				var n_ := 0; var bad_ := 0; var u_ := 0.0
+				while u_ < float(a[1]) and N.game.phase == "play":
+					await get_tree().process_frame
+					u_ += get_process_delta_time()
+					var l_: Array = N.game.S.filter(func(s_): return s_ != N.game.guard and s_.mark == 1)
+					for i_ in l_.size(): for o_ in N.game.boxes + l_.slice(i_ + 1):
+						n_ += 1
+						if absf(l_[i_].x - o_.x) < 1.25 and absf(l_[i_].z - o_.z) < 1.15: bad_ += 1
+				print("DEV boxes looked at ", n_, " inside each other ", bad_)
+			"extras_": G.options(); await w(.2); G.sheet.get_child(0)._tab(4) if G.sheet.get_child(0).has_method("_tab") else print("DEV sheet ", G.sheet.get_children())
 			"farewell": G.screen._favours()
 			"buyit":
 				G.players[0].tips = int(a[1])

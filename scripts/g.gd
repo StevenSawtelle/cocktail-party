@@ -17,7 +17,8 @@ var players: Array = []   ## {ch, name, human, slot, sips, tips, shakers, pos, p
 var OPTIONS := "user://options.cfg"     ## tests save theirs somewhere else
 ## The settings, as the options page keeps them: volumes from 0 to 10, and which choice is picked for the rest.
 var opt := {master = 10, tune = 8, fx = 10, vox = 10, song = 0, away = true, full = false, turn = 0, shake = true, smooth = 2, rate = 0, fps = false,
-	clean = 0, bots = 1, limit = 1, who = 2, learn = true, keys = true, buzz = true, name = ""}
+	clean = 0, bots = 1, limit = 1, who = 2, learn = true, keys = true, buzz = true, name = "",
+	dev = OS.has_feature("dev") or OS.has_feature("editor")}     # on from the start in the maker's own copy, off in everybody else's
 ## [file, name] of every song you can choose.
 const SONGS := [["theme", "Cocktail Party"], ["board", "Starlite Lounge"], ["party", "Dust Devil Surf"], ["palms", "Palm Shadows"], ["getaway", "The Getaway Car"], ["chacha", "Cha Cha Cactus"],
 	["torch", "Torchlight"], ["booth", "The Corner Booth"], ["mambo", "Motel Mambo"], ["vacancy", "Vacancy Shuffle"], ["rocket", "Rocket Lounge"]]
@@ -504,11 +505,12 @@ func _process(dt: float) -> void:
 func _input(e: InputEvent) -> void:
 	_watch(e)
 	if e is InputEventPanGesture: _roll(e)
-	if e is InputEventKey and e.pressed and not e.echo and not notes:
+	if opt.dev and e is InputEventKey and e.pressed and not e.echo and not notes:
 		if notes_key(e):
 			get_viewport().set_input_as_handled()
 			take_notes()
 		elif e.physical_keycode == KEY_F7: knobs()
+		elif e.physical_keycode == KEY_K and dev() and not busy and not sheet and not _pause and N.game is Mini and N.game.embedded and N.game.phase != "teach": _skip()
 	if notes: return
 	if sheet: return
 	if busy or not (e is InputEventKey or e is InputEventJoypadButton or e is InputEventJoypadMotion) or get_viewport().gui_get_focus_owner(): return
@@ -568,6 +570,7 @@ func toggle_pause() -> void:
 	# for trying things out: the same as F7 and \, for keyboards that keep those keys for themselves
 	var more := [["Leave a note", func(): toggle_pause(); take_notes()], ["Change the words", func(): toggle_pause(); take_notes(true)]]
 	if N.game is Mini and not N.game is Terminal: more.push_front(["Game settings", knobs])
+	if not opt.dev: more.clear()
 	for i in more.size(): Btn.make(c, more[i][0], Vector2(m.x + (i - more.size() / 2.0) * 256 + 8, m.y * 2 - 104), Vector2(240, 52), more[i][1], i, 23)
 	c.draw.connect(func(): UI.hints(c, [["Arrows", "Stick", "Choose"], ["Enter", "A", "Select"], ["Esc", "Start", "Close"]]))
 	var all := c.get_children()
@@ -577,6 +580,9 @@ func toggle_pause() -> void:
 	b.grab_focus()
 
 # ---------- trying things out ----------
+## Dev mode can also bend the game itself: skip mini games on the board, choose the dice. Online that is up to the host.
+func dev() -> bool: return opt.dev and N.host if N.on else opt.dev
+
 var notes: Notes          ## the feedback page, while it is open
 var again := false        ## this game was started over, so go straight in
 

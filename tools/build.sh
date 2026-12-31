@@ -35,9 +35,10 @@ V=(voices/say_*.wav(N)); echo "recorded lines going in: ${#V}"
 "$G4" --headless --path "$PWD" --export-release "Windows" "$OUT/win/Cocktail Party/Cocktail Party.exe" 2>&1 | grep -iE "^ERROR|SCRIPT ERROR" || true
 cp "tools/Read me first.txt" "$OUT/win/Cocktail Party/"
 (cd "$OUT/win" && rm -f "../Cocktail Party Windows.zip" && zip -qr "../Cocktail Party Windows.zip" "Cocktail Party")
-# the same Mac app, zipped for a friend. ditto keeps the signature whole
+# the same Mac app for a friend, with dev mode off until they turn it on. ditto keeps the signature whole
 mkdir -p "$OUT/macfriend/Cocktail Party"
-ditto "$OUT/mac/Cocktail Party.app" "$OUT/macfriend/Cocktail Party/Cocktail Party.app"
+"$G4" --headless --path "$PWD" --export-release "Mac friend" "$OUT/macfriend/Cocktail Party/Cocktail Party.app" 2>&1 | grep -iE "^ERROR|SCRIPT ERROR" || true
+codesign --verify --deep --strict "$OUT/macfriend/Cocktail Party/Cocktail Party.app" && echo "friend's mac app signed"
 cp "tools/Read me first (Mac).txt" "$OUT/macfriend/Cocktail Party/Read me first.txt"
 rm -f "$OUT/Cocktail Party Mac.zip"
 ditto -c -k --norsrc --keepParent "$OUT/macfriend/Cocktail Party" "$OUT/Cocktail Party Mac.zip"

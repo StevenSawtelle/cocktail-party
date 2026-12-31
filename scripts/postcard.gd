@@ -168,9 +168,9 @@ func _draw() -> void:
 		var w := UI.keycap(self, G.cap(m.me.p, Mini.READY), c, 30)
 		UI.text(self, "when you're ready", c + Vector2(w + 14, 0), 25, red, null, 0)
 	c.y += 57
-	if not m.embedded:
+	if not m.embedded or m.can_skip():
 		var kw := -6.0
-		for l in [["K", "Back", "Skip" if N.host else "Ask to skip"]] + ([] if m.demo_ or free_.is_empty() or G.only_phones() else [Mini.WATCH]):
+		for l in [["K", "Back", "Skip" if N.host else "Ask to skip"]] + ([] if m.embedded or m.demo_ or free_.is_empty() or G.only_phones() else [Mini.WATCH]):
 			for q in Mini.caps(l): kw += UI.keycap(self, q, c + Vector2(kw + 6, 0), 17) + 8
 			kw += 6 + UI.text(self, l[2], c + Vector2(kw + 8, 0), 19, UI.INK, UI.body(), 0) + 20
 	# somebody is ready: a pint goes down while they wait for the rest

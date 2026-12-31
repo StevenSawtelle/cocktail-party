@@ -163,29 +163,36 @@ static func _along(u: float) -> Array:
 func _on_belt(p: Vector2) -> bool: return ((p - BELT) / BELT_R).length() < 1
 ## Round with the belt, whatever ring of it you are standing on.
 func _ride(p: Vector2, dt: float) -> Vector2: return BELT + ((p - BELT) / BELT_R).rotated(.11 * TAU * dt) * BELT_R
-## Anywhere a body would touch one: as wide as the arms and as deep as the back and the seat, and a bit for your own size.
-func _couch(x: float, z: float) -> bool: return z > COUCH_Z - .78 and z < COUCH_Z + 1.02 and COUCH.any(func(c): return absf(x - c) < 2.62)
+## A sofa is one solid thing you jump on. From the floor it is in the way; land on it and it throws you back up.
+func _couch(x: float, z: float) -> bool: return z > COUCH_Z - .6 and z < COUCH_Z + .86 and COUCH.any(func(c): return absf(x - c) < 2.45)
 func _seat_x(x: float) -> float: return COUCH[0] if x < 0 else COUCH[1]
 
 func floor_at(x: float, z: float) -> float:
-	# a sofa is a seat you can stand on anywhere, with an arm at each end and a back behind
-	if _couch(x, z): return 2.05 if z < COUCH_Z + .16 else 1.46 if absf(x - _seat_x(x)) > 1.8 else 1.06
+	# the seat, an arm at each end and a back behind
+	if _couch(x, z): return 2.05 if z < COUCH_Z + .06 else 1.46 if absf(x - _seat_x(x)) > 1.8 else 1.06
 	if _on_belt(Vector2(x, z)): return BELT_Y
 	return 0.0
 
-## The cushions are springy: a jump off them goes higher. Nobody balances on the back.
+## The cushions throw you back up, a little lower each time. Hold jump and you keep going. Nobody balances on the back.
 func grounded(s: Dictionary) -> bool:
 	if _couch(s.x, s.z):
-		if s.z < COUCH_Z + .16: s.vz = 4.0
-		elif s.vy < -7:
+		if s.z < COUCH_Z + .06: s.vz = -4.0 if s.vz < -1 else 4.0
+		elif s.vy < -5 and s.stun <= 0:
+			var again_: bool = s.p.human and not G._pause and holds(s, "hop")
+			s.vy = 11.6 if again_ else -s.vy * .74
+			s.y = floor_at(s.x, s.z)
+			s.on = false
 			s.g.pop(9)
-			if s.p.human: G.sfx("jump", .8)
+			G.sfx("jump", .8 if s.p.human else .7)
+			return false
 	return true
 
-## Walk into a seat, an arm or the belt and you hop up. The back of a sofa stays a back.
+## Walk into the belt and you hop up, and from a seat onto an arm. A sofa you have to jump on.
 func climbs(f: float) -> bool: return f < 1.9
+func _onto(s: Dictionary) -> void: if s.y > .9 or not _couch(s.x, s.z): super(s)
 
-func spring(s: Dictionary) -> float: return 1.35 if _couch(s.x, s.z) else 1.0
+## Off the cushions a jump goes higher. So does one from right behind, enough to come over the back.
+func spring(s: Dictionary) -> float: return 1.35 if _couch(s.x, s.z) or s.z < COUCH_Z and _couch(s.x, s.z + 1.0) else 1.0
 
 ## Suitcases go round for ever, until somebody pushes them off. Left on the floor, they find their own way back.
 func _bags_go() -> void:

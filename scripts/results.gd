@@ -37,7 +37,7 @@ func _ready() -> void:
 		var x: float = [-5.0, -1.6, 1.7, 5.0][i]
 		var b := Kit.grp(self, x, 0, 1)
 		Kit.add(b, Kit.lathe([[0, 0], [1.45, 0], [1.3, h], [0, h]], 40), ["mustard", "orange", "tomato", "deep"][place[i]])
-		Kit.text3(b, str(place[i] + 1), h * .75 + .1, "fff0d0", Vector3(0, h * .45, 1.5))
+		Kit.text3(b, str(place[i] + 1), h * .55 + .15, "fff0d0", Vector3(0, h * .62, 1.5))
 		var q := Garnish.make(self, order[i].ch, Vector3(x, h, 1), [1.25 if firsts.size() == 1 else 1.0, .95, .85, .8][place[i]])
 		q.mood = ["happy", "idle", "idle", "sad"][place[i]]
 		g.append(q)
@@ -73,7 +73,7 @@ func _paint() -> void:
 		var a := at(Vector3(g[i].position.x, -.05, 3))
 		var s := "%d pt%s" % [p.pts, "" if p.pts == 1 else "s"]
 		if G.mode == "board": s = "%d shaker%s, %d tips" % [p.shakers, "" if p.shakers == 1 else "s", p.tips]
-		UI.cut(ui, Rect2(a - Vector2(78, 30), Vector2(156, 88)), G.colour(p), i)
-		UI.text(ui, p.name, a - Vector2(0, 8), UI.fit(p.name, 28, 136), UI.INK)
-		UI.text(ui, s, a + Vector2(0, 17), 16, UI.INK, UI.body())
-		UI.text(ui, G.drinks(p.sips), a + Vector2(0, 38), 16, UI.INK, UI.body())
+		UI.cut(ui, Rect2(a - Vector2(78, 18), Vector2(156, 88)), G.colour(p), i)
+		UI.text(ui, p.name, a + Vector2(0, 4), UI.fit(p.name, 28, 136), UI.INK)
+		UI.text(ui, s, a + Vector2(0, 29), 16, UI.INK, UI.body())
+		UI.text(ui, G.drinks(p.sips), a + Vector2(0, 50), 16, UI.INK, UI.body())

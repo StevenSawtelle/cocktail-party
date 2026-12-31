@@ -178,7 +178,7 @@ func _draw() -> void:
 		var fs := 62.0
 		var f := UI.display()
 		var wide := func(s: String, k: float) -> float: return f.get_string_size(Words.t(s), HORIZONTAL_ALIGNMENT_LEFT, -1, int(k)).x
-		var gap := 16.0 if lines[2] != "" else 0.0
+		var gap := 26.0 if lines[2] != "" else 0.0
 		var full: float = wide.call(lines[1], fs) + wide.call(lines[2], fs) + gap
 		if full > 1050:
 			fs = floorf(fs * 1050 / full)

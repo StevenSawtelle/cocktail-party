@@ -14,10 +14,13 @@ vec2 tag_of(vec2 uv, vec2 uv2, mat4 m) {
 	return vec2((step_ + .04 + .92 * floor(q.x * 20.) / 20.) / 48., q.y);
 }
 
+// How wide a line is depends on how far away it is. A flat lens has no far away: there it goes by how much of the world fits in
+float reach(mat4 proj, float d) { return proj[3][3] > .5 ? 3.73 / abs(proj[1][1]) : max(d, .1); }
+
 // A line is never wide compared with the thing it goes round, as that thing looks from here
 float slim(float line, vec2 uv2, mat4 m, mat4 proj, float d) {
 	float thick = uv2.y * max(length(m[0].xyz), max(length(m[1].xyz), length(m[2].xyz)));
-	return line <= 0. || thick <= 0. ? line : min(line, .4 * thick / (proj[3][3] > .5 ? 1. : max(d, .1)));
+	return line <= 0. || thick <= 0. ? line : min(line, .4 * thick / reach(proj, d));
 }
 
 // The name of an object as two colours: how big it is (48 steps), and which one of that size, plus whether it has a line

@@ -101,7 +101,9 @@ func _build(k: int) -> void:
 		for i in 3: flat(Kit.rrect(1.1, .16, .08), "9ff0ee", Vector3((q[0] + q[1]) / 2 + (i - 1) * w * .27, .035, (q[2] + q[3]) / 2 + (i % 2 - .5) * d * .4), 0.0, 0.0)
 	for q in spins:
 		q.n = Kit.grp(W, q.x, 0, q.z)
-		Kit.add(q.n, Kit.lathe([[0, 0], [.42, 0], [.36, .9], [0, .9]], 24), "mustard", Vector3.ZERO, 1.0, {line = .003})
+		# a post below the arm and a cap on top of it: nothing runs through anything
+		Kit.add(q.n, Kit.lathe([[0, 0], [.42, 0], [.36, .34], [0, .34]], 24), "mustard", Vector3.ZERO, 1.0, {line = .003})
+		Kit.add(q.n, Kit.lathe([[0, .765], [.46, .765], [.46, .95], [.36, 1.05], [0, 1.05]], 28), "mustard", Vector3.ZERO, 1.0, {line = .003})
 		Kit.add(q.n, Kit.extrude(Kit.rrect(q.l * 2, .42, .2), .4), "cream", Vector3(0, .55, 0), 1.0, {line = .003, rx = -PI / 2})
 		for d in [-1, 1]: Kit.add(q.n, Kit.extrude(Kit.rrect(.5, .43, .1), .41), Kit.flat("f03a22"), Vector3(d * (q.l - .4), .555, 0), 1.0, {line = 0.0, rx = -PI / 2})
 		Kit.bake(q.n)

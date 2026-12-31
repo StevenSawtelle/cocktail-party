@@ -32,7 +32,7 @@ void vertex() {
 	td = -p.z;
 	vec3 n = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
 	vec2 a = n.xy / max(length(n.xy), .3);
-	float per = PROJECTION_MATRIX[3][3] > .5 ? 1. : d;
+	float per = reach(PROJECTION_MATRIX, d);
 	// a long way off the line gets finer, or small things turn into blobs. And it is a brush: a little heavier lower right
 	float far = per < 60. ? per : 60. + (per - 60.) * .3;
 	own = PROJECTION_MATRIX * p;
