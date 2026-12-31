@@ -5,6 +5,7 @@ uniform vec4 c : source_color;
 void vertex() {
 	tg = tag_of(UV, UV2, MODEL_MATRIX);
 	td = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.)).z;
+	if (ASKED) tg.y = slim(tg.y, UV2, MODEL_MATRIX, PROJECTION_MATRIX, td);
 }
 void fragment() {
 	ALBEDO = c.rgb;

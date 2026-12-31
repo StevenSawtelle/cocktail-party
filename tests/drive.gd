@@ -1293,12 +1293,22 @@ func run(plan: PackedStringArray) -> void:
 			"tallies":
 				for i_ in 4: G.players[i_].wins = [2, 1, 2, 0][i_]; G.players[i_].sips = [3, 5, 2, 1][i_]
 			"prize": G.screen._place(int(a[2]) if a.size() > 2 else 0, int(a[1]))
+			"ids":
+				# what the ink is told along a column of the picture: ids:X:FROM:TO
+				RenderingServer.force_draw()
+				for c_ in get_viewport().get_camera_3d().get_children():
+					if c_ is Ink:
+						var im_: Image = c_.sub.get_texture().get_image()
+						for y_ in range(int(a[2]), int(a[3])):
+							var q_ := im_.get_pixel(int(a[1]), y_)
+							print("IDS %d number %.5f line %.5f z %.5f far %.3f" % [y_, q_.r, q_.g, q_.b, 1.0 / maxf(q_.b * q_.b, .00001)])
 			"jitter":
 				# stand still, then nudge the camera by a hair: anything that changes colour is two surfaces fighting
 				var c_ := get_viewport().get_camera_3d()
 				if c_:
+					while G.busy: await get_tree().process_frame
 					get_tree().paused = true
-					await get_tree().process_frame
+					for z_ in 20: await get_tree().process_frame   # until nothing moves any more
 					var home_ := c_.global_position
 					# a hundredth of a pixel at the distance it is looking from
 					var look_ := -c_.global_basis.z
@@ -1337,6 +1347,7 @@ func run(plan: PackedStringArray) -> void:
 				print("SPILLED %s: %d" % [a[1], seen_.size()])
 			"leak":
 				# the same picture with the ink lines and without them
+				while G.busy: await get_tree().process_frame
 				get_tree().paused = true
 				for k_ in 2:
 					Ink.on = k_ == 0

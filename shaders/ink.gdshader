@@ -10,12 +10,16 @@ varying flat vec2 fit;   // dots of the asking picture for every dot of this one
 
 void vertex() { POSITION = vec4(VERTEX.xy, 0., 1.); fit = vec2(textureSize(ids, 0)) / VIEWPORT_SIZE; }
 
-vec3 raw(vec2 p) { return texelFetch(ids, ivec2(clamp((p + .5) * fit, vec2(0.), vec2(textureSize(ids, 0)) - 1.)), 0).rgb; }
+const float LESS = .045;   // the same as in tag.gdshaderinc
+vec3 raw(vec2 p) {
+	vec3 q = texelFetch(ids, ivec2(clamp((p + .5) * fit, vec2(0.), vec2(textureSize(ids, 0)) - 1.)), 0).rgb;
+	return q.x < .05 ? q : q + vec3(0., 0., LESS);
+}
 
 // number, line, and 1 over the distance (0 where there is nothing)
 vec3 far(vec3 q) {
 	// the engine turns the colour one way with one sum and back with a slightly different one; this is the difference
-	float x = q.z + .026 * exp(-9.5 * q.z);
+	float x = q.z + .026 * exp(-9.5 * (q.z - LESS));
 	return vec3(q.xy, q.x < .05 ? 0. : x * x);
 }
 vec3 none(vec3 q) { return q.x < .05 ? vec3(2., 0., 0.) : q; }
@@ -70,10 +74,12 @@ void fragment() {
 	vec3 p = far(here);
 	float a = 0.;
 	float deep = p.z;
-	for (int i = 0; i < 12; i++) {
+	// eight looks round are right to within a dot
+	const int looks = 8;
+	for (int i = 0; i < looks; i++) {
 		// all black already
 		if (a > .99) break;
-		float an = float(i * 5 % 12) * .5236 + .1;
+		float an = float(i * 3 % looks) * .785398 + .1;
 		vec2 d = vec2(cos(an), sin(an));
 		float last = 0.;
 		vec3 inner = here;

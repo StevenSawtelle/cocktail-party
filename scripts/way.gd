@@ -20,7 +20,8 @@ const UP := .5           ## how tall a space is
 ##   5. A border is solid. A rim, a frame, a kerb or an edge stops every pattern of what it holds: paint lying on a face
 ##      ends where that face ends (Kit.inside), and never runs over the line round it. This one holds in the mini games too.
 ##   6. Nobody draws an outline. A thing says how wide its line is and shaders/ink.gdshader draws it from the finished
-##      picture: every edge between two things has one line, outside the one in front. No black shapes behind things.
+##      picture: every edge between two things has one line, outside the one in front, and never wide
+##      compared with the thing it goes round. No black shapes behind things.
 ## tools/art_check/check.sh measures these on the real shapes, and a release waits until it finds nothing.
 ##
 ## Names starting with ~ are paint: flat colour lying on something. "air" in `to` means it hangs or flies.
@@ -360,8 +361,8 @@ static func steps(g: Node3D, a: Vector3, b: Vector3, wide: float, top: String, s
 		# the first step down is level with the floor it leaves, and every step is solid to the ground
 		var y := h - r * i if b.y < a.y else r * (i + 1)
 		var x := l * (i + .5) / n
-		Kit.add(u, Kit.extrude(Kit.poly([[-l / n / 2, 0], [l / n / 2, 0], [l / n / 2, y - .1], [-l / n / 2, y - .1]]), wide), Kit.flat(side), Vector3(x, 0, 0), 1.0, {line = .003})
-		Kit.add(u, Kit.extrude(Kit.rrect(l / n + .06, .16, .05), wide), Kit.flat(top), Vector3(x + .04, y - .08, 0), 1.0, {line = .003})
+		Kit.add(u, Kit.extrude(Kit.poly([[-l / n / 2, 0], [l / n / 2, 0], [l / n / 2, y - .1], [-l / n / 2, y - .1]]), wide), Kit.flat(side), Vector3(x, 0, 0), 1.0, {line = .0022})
+		Kit.add(u, Kit.extrude(Kit.rrect(l / n + .06, .16, .05), wide), Kit.flat(top), Vector3(x + .04, y - .08, 0), 1.0, {line = .0022})
 		if runner: lay(u, Kit.rrect(l / n - .14, wide * .6, .02), runner, y + .02, Vector2(x + .04, 0))
 	if not rail_: return
 	var m := h / l

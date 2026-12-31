@@ -12,6 +12,7 @@ void vertex() {
 	tg = tag_of(UV, UV2, MODEL_MATRIX);
 	float d;
 	POSITION = place(MODELVIEW_MATRIX * vec4(VERTEX, 1.), PROJECTION_MATRIX, ASKED, tg.y, d);
+	if (ASKED) tg.y = slim(tg.y, UV2, MODEL_MATRIX, PROJECTION_MATRIX, d);
 	td = d;
 }
 void fragment() {

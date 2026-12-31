@@ -7,7 +7,7 @@ extends Node
 signal changed            ## who is here has changed
 signal lost(why: String)  ## we are no longer together
 
-const VERSION := "31"
+const VERSION := "32"
 const LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const BOARDS := ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"]
 const STUN := [["stun.l.google.com", 19302], ["stun.cloudflare.com", 3478]]

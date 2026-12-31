@@ -290,7 +290,7 @@ static func done() -> void:
 	hold = false
 	thing = ""
 	# anything added to a group after it was closed moves on its own, and stays loose
-	for q in later: bake(q[0], q[0].get_children().filter(func(c): return not c in q[1] and not c.has_meta("foot")))
+	for q in later: bake(q[0], q[0].get_children().filter(func(c): return not c in q[1]))
 	later.clear()
 static func bake(root: Node3D, skip: Array = []) -> void:
 	if raw: return
@@ -323,10 +323,10 @@ static func number(m: Node) -> float:
 
 ## A part with no line of its own that sits inside something with a line belongs to it: the drink in a glass, the band
 ## round a hat. It shares that thing's number, so the line goes round both together and never between them.
-## Answers what the ink needs to know about this part: [number, width of line, size].
+## Answers what the ink needs to know about this part: [number, width of line, size, thickness].
 static func _whose(m: MeshInstance3D) -> Array:
 	var q: Vector2 = m.get_meta("tag")
-	var out := [number(m), q.x, q.y]
+	var out := [number(m), q.x, q.y, _thick(m.mesh)]
 	if q.x > 0 or m.material_override == flat(INK) or not m.get_parent(): return out
 	var mine := (m.transform * m.mesh.get_aabb()).grow(.001)
 	var best := INF
@@ -341,7 +341,7 @@ static func _whose(m: MeshInstance3D) -> Array:
 	if best < INF or q.x >= 0: return out
 	# paint is part of whatever it is painted on
 	var g := _ground(m)
-	return out if g == m else [number(g), g.get_meta("tag").x, g.get_meta("tag").y * _big(g) / _big(m)]
+	return out if g == m else _as(g, m, g.get_meta("tag").x)
 
 ## What a piece of paint is painted on, through any number of layers. Itself if it hangs free.
 static func _ground(m: MeshInstance3D, deep := 0) -> MeshInstance3D:
@@ -353,7 +353,8 @@ static func _ground(m: MeshInstance3D, deep := 0) -> MeshInstance3D:
 	for c in m.get_parent().get_children():
 		if c == m or not c is MeshInstance3D or not c.has_meta("tag") or not c.visible: continue
 		var box: AABB = c.transform * c.mesh.get_aabb()
-		if box.size.length() < mine.size.length() * 1.02: continue
+		# a rim may be painted right out to the edge of its floor, so an outlined thing need not be bigger
+		if box.size.length() < mine.size.length() * (.98 if c.get_meta("tag").x > 0 else 1.02): continue
 		# on the floor only the top of a thing below counts: paint running under a mat is not on the mat
 		var gap := mid - box.end[thin]
 		if thin != 1: gap = minf(absf(gap), absf(mid - box.position[thin]))
@@ -368,7 +369,24 @@ static func _ground(m: MeshInstance3D, deep := 0) -> MeshInstance3D:
 	return under if under.get_meta("tag").x > 0 else _ground(under, deep + 1)
 
 static func _big(m: Node3D) -> float: return maxf(.0001, m.scale.abs()[m.scale.abs().max_axis_index()])
-static func _as(c: MeshInstance3D, m: MeshInstance3D, w: float) -> Array: return [number(c), w, c.get_meta("tag").y * _big(c) / _big(m)]
+static func _as(c: MeshInstance3D, m: MeshInstance3D, w: float) -> Array: return [number(c), w, c.get_meta("tag").y * _big(c) / _big(m), _thick(c.mesh) * _big(c) / _big(m)]
+
+## How thick a shape is, however it is turned: a post is as thick as it is wide, a card about a third of its size.
+## A line is never wide compared with the thing it goes round, so thin parts close together do not fill up with black.
+static func _thick(q: Mesh) -> float:
+	if q.has_meta("thick"): return q.get_meta("thick")
+	var arr := q.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx = arr[Mesh.ARRAY_INDEX]
+	var n: int = (idx.size() if idx else v.size()) / 3
+	var step := maxi(1, n / 48)      # a sample is enough on a shape with many corners
+	var a := 0.0
+	for i in range(0, n, step):
+		var o := v[idx[i * 3]] if idx else v[i * 3]
+		a += ((v[idx[i * 3 + 1]] if idx else v[i * 3 + 1]) - o).cross((v[idx[i * 3 + 2]] if idx else v[i * 3 + 2]) - o).length() / 2 * step
+	var out := a / maxf(.0001, 4 * q.get_aabb().size.length())
+	q.set_meta("thick", out)
+	return out
 
 ## Something that moves by itself gets its number here. G calls this when it appears, unless it was merged first.
 static var _own := {}
@@ -393,14 +411,14 @@ static func _tagged(c: MeshInstance3D, t: Transform3D, w: Array) -> Mesh:
 	var u2 := PackedVector2Array()
 	if c.mesh.has_meta("tagged"):
 		u2 = arr[Mesh.ARRAY_TEX_UV2]
-		for i in n: u2[i].x *= k
+		for i in n: u2[i] *= k
 	elif w.is_empty(): return c.mesh
 	else:
 		var uv := PackedVector2Array()
 		uv.resize(n)
 		uv.fill(Vector2(w[0], w[1]))
 		u2.resize(n)
-		u2.fill(Vector2(w[2] * k, 0))
+		u2.fill(Vector2(w[2], w[3]) * k)
 		arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_TEX_UV2] = u2
 	var out := ArrayMesh.new()

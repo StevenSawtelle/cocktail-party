@@ -8,11 +8,17 @@ for n in want:
     try: im = [np.asarray(Image.open(f'{D}/jit_{n}_{k}.png').convert('RGB')).astype(int) for k in range(6)]
     except FileNotFoundError: print(f'{n}: NOT PHOTOGRAPHED'); bad += 1; continue
     if not any((x != im[0]).any() for x in im[1:]): print(f'{n}: the camera never moved, so this proves nothing'); bad += 1; continue
-    s = np.stack(im); d = (s.max(0) - s.min(0)).max(-1) > 100
-    # lone dots along an edge are invisible; only solid clumps count
-    c = d[:-1, :-1] & d[1:, :-1] & d[:-1, 1:] & d[1:, 1:]; d = np.zeros_like(d); d[:-1, :-1] = c
+    # a line may move over by a dot. A fault shows a colour that was nowhere near before
+    d = np.zeros(im[0].shape[:2], bool)
+    for x in im[1:]:
+        if not (x != im[0]).any(): continue
+        near = np.full(d.shape, 999)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1): near = np.minimum(near, np.abs(x - np.roll(im[0], (dy, dx), (0, 1))).max(-1))
+        near[[0, -1]] = 0; near[:, [0, -1]] = 0
+        d |= near > 90
     h, w = d.shape; b = 16; g = d[:h//b*b, :w//b*b].reshape(h//b, b, w//b, b).sum((1, 3))
-    ys, xs = np.where(g >= 4)
+    ys, xs = np.where(g > 16)      # a row of single dots along an edge is 16
     if len(ys) == 0: continue
     bad += 1
     p = Image.fromarray(im[0].astype('uint8')); r = ImageDraw.Draw(p)

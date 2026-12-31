@@ -7,14 +7,16 @@
 #            Both must end in "0 to look at". The rule they measure is at the top of scripts/way.gd
 #   boards   flicker on the three boards
 #   0 to 8   flicker on a ninth of the mini games
-#   ink 0-5  is any black showing through the front of anything (cups, stems)? a sixth of the mini games; "ink b" the boards
+#   tags     does everything drawn have a number? Without one it gets no ink line, or a wrong one. Every line must say 0
+#   ink 0-5  are the ink lines clean: no solid black patches, no loose crumbs? a sixth of the mini games; "ink b" the boards
 #   border 0-8  does any pattern run over the border of what it lies on? a ninth of the mini games; "border b" the boards
 #            What may stick out on purpose is listed, with the reason, in loose.txt
 #   look     compare the pictures
 # With no part it does everything. Never more than two windows at once.
 O=${1:?where should the pictures go}; mkdir -p $O; export SHOTS=$O
 GD="${GODOT:-$HOME/Downloads/Godot 2.app/Contents/MacOS/Godot}"; ME=${0:A}
-win() { PLAN="$1" perl -e 'alarm 75; exec @ARGV' "$GD" --audio-driver Dummy --path "$PWD" --resolution 1280x720 res://tests/drive.tscn 2>&1 | grep -E "SCRIPT|gd:[0-9]" | sort | uniq -c; }
+# a window behind another one is not drawn unless the Mac is told not to let it nap
+win() { PLAN="$1" perl -e 'alarm 75; exec @ARGV' "$GD" --audio-driver Dummy --path "$PWD" --resolution ${SIZE:-1280x720} res://tests/drive.tscn -- -NSAppSleepDisabled YES 2>&1 | grep -E "SCRIPT|gd:[0-9]" | sort | uniq -c; }
 case $2 in
  feet) for b in air pool star; do (PLAN="raw still mode:board set:rounds:3 on:$b go:board wait:1 footing" perl -e 'alarm 40; exec @ARGV' "$GD" --headless --audio-driver Dummy --path "$PWD" res://tests/drive.tscn 2>&1 | grep "FOOT\|SCRIPT" | sed "s/^/$b /") & done; wait;;
  solids) for b in air star pool; do $ME $O sol1 $b 0 0 5 1.3 & done; wait;;
@@ -24,10 +26,13 @@ case $2 in
  sol1) D=$O/solid_$3_$4; mkdir -p $D; export OPENBLAS_NUM_THREADS=1; E=""; [[ $4 != 0 ]] && E="spots:$5 evgo:$4"
    SHOTS=$D PLAN="raw set:auto:1 mode:board set:rounds:3 on:$3 go:board wait:1 $E solids:$3:$6:$7" perl -e 'alarm 60; exec @ARGV' "$GD" --headless --audio-driver Dummy --path "$PWD" res://tests/drive.tscn 2>&1 | grep -E "SCRIPT|gd:[0-9]"
    python3 ${ME:h}/solid.py $D $3 ${4:#0}; rm -f $D/*.bin;;
- boards) for b in air pool star; do win "still mode:board set:rounds:3 on:$b go:board wait:3.4 see:0:0:112 wait:.3 jitter:${b}_0 see:-40:-6:46 wait:.2 jitter:${b}_1 see:0:-6:46 wait:.2 jitter:${b}_2 see:40:-4:46 wait:.2 jitter:${b}_3"; done;;
+ boards) for b in air pool star; do win "still mode:board set:rounds:3 on:$b go:board wait:4.5 see:0:0:112 wait:.3 jitter:${b}_0 see:-40:-6:46 wait:.2 jitter:${b}_1 see:0:-6:46 wait:.2 jitter:${b}_2 see:40:-4:46 wait:.2 jitter:${b}_3"; done;;
  [0-8]) P="set:auto:1 set:rounds:1"; i=0
    for g in $(cat ${ME:h}/games.txt); do (( i++ % 9 == $2 )) && P="$P speed:8 go:$g until:$g playing jitter:$g"; done; win "$P";;
- ink) if [[ $3 == b ]]; then for b in air pool star; do win "still mode:board set:rounds:3 on:$b go:board wait:3 leak:$b"; done
+ tags) one() { PLAN="$1" perl -e 'alarm 75; exec @ARGV' "$GD" --headless --audio-driver Dummy --path "$PWD" res://tests/drive.tscn 2>&1 | grep "TAGS\|gd:[0-9]" | cut -c1-200; }
+   G=($(cat ${ME:h}/games.txt)); for k in 0 1 2; do P="set:auto:1 set:rounds:1"; for ((i=k+1;i<=$#G;i+=3)); do P="$P speed:8 go:$G[$i] until:$G[$i] playing tags:$G[$i]:1"; done; one "$P" & done
+   P=""; for b in air pool star; do P="$P mode:board set:rounds:3 on:$b go:board wait:1 tags:$b:1"; done; one "$P" & wait;;
+ ink) SIZE=1440x900; if [[ $3 == b ]]; then for b in air pool star; do win "still mode:board set:rounds:3 on:$b go:board wait:4.5 leak:$b see:-30:-6:46 wait:.2 leak:${b}1 see:30:-6:46 wait:.2 leak:${b}2"; done
    else P="set:auto:1 set:rounds:1"; i=0; for g in $(cat ${ME:h}/games.txt); do (( i++ % 6 == $3 )) && P="$P speed:8 go:$g until:$g playing leak:$g"; done; win "$P"; fi;;
  border) spill() { PLAN="$1" perl -e 'alarm 75; exec @ARGV' "$GD" --headless --audio-driver Dummy --path "$PWD" res://tests/drive.tscn 2>&1 | grep -E "SPILL|SCRIPT|gd:[0-9]"; }
    if [[ $3 == b ]]; then for b in air pool star; do spill "raw mode:board set:rounds:3 on:$b go:board wait:1 spill:$b"; done
@@ -35,5 +40,5 @@ case $2 in
  borders) printf '%s\n' b 0 1 2 3 4 5 6 7 8 | xargs -P 4 -n 1 $ME $O border > $O/borders.txt; python3 ${ME:h}/borders.py $O;;
  inks) rm -f $O/leak*.png(N); printf '%s\n' b 0 1 2 3 4 5 | xargs -P 2 -n 1 $ME $O ink; python3 ${ME:h}/leak.py $O;;
  look) python3 ${ME:h}/look.py $O;;
- *) rm -f $O/jit_*.png(N) $O/flicker_*.png(N); $ME $O feet; $ME $O solids; $ME $O events; $ME $O borders; $ME $O inks; printf '%s\n' boards 0 1 2 3 4 5 6 7 8 | xargs -P 2 -n 1 $ME $O; $ME $O look;;
+ *) rm -f $O/jit_*.png(N) $O/flicker_*.png(N); $ME $O feet; $ME $O solids; $ME $O events; $ME $O borders; $ME $O tags; $ME $O inks; printf '%s\n' boards 0 1 2 3 4 5 6 7 8 | xargs -P 2 -n 1 $ME $O; $ME $O look;;
 esac

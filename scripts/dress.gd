@@ -164,16 +164,13 @@ static func say(c: Dictionary, s: String) -> void:
 static func burst(par: Node, pos: Vector3, s := 1.0) -> void:
 	var b := Kit.grp(par, pos.x, pos.y, pos.z)
 	b.scale = Vector3.ONE * s
-	for g in 2:
-		var grow := 0.0 if g else .05
-		var z := g * .04
-		for i in 12:
-			var v := Vector2.from_angle(PI / 2 + i * TAU / 12)
-			var l := .62 if i % 2 else .94
-			var side := v.orthogonal() * (.034 + grow)
-			Kit.paper(b, PackedVector2Array([side, v * l + side, v * l - side, -side]), "ffa92e" if g else Kit.INK, Vector3(0, 0, z))
-			Kit.paper(b, Kit.ell(.115 + grow, .115 + grow, 24), ("fff0d0" if i % 2 else "ffb81c") if g else Kit.INK, Vector3(v.x * l, v.y * l, z + .015))
-		Kit.paper(b, Kit.ell(.25 + grow, .25 + grow, 36), "f03a22" if g else Kit.INK, Vector3(0, 0, .07 + z))
+	for i in 12:
+		var v := Vector2.from_angle(PI / 2 + i * TAU / 12)
+		var l := .62 if i % 2 else .94
+		var side := v.orthogonal() * .034
+		Kit.add(b, Kit.extrude(PackedVector2Array([side, v * l + side, v * l - side, -side]), .02), Kit.flat("ffa92e"))
+		Kit.add(b, Kit.extrude(Kit.ell(.115, .115, 24), .02), Kit.flat("fff0d0" if i % 2 else "ffb81c"), Vector3(v.x * l, v.y * l, .03))
+	Kit.add(b, Kit.extrude(Kit.ell(.25, .25, 36), .02), Kit.flat("f03a22"), Vector3(0, 0, .06))
 
 static func shaker(par: Node, pos: Vector3, s := 1.0) -> Node3D: return Props.shaker(par, pos, s)
 
