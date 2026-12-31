@@ -9,6 +9,7 @@
 #   0 to 8   flicker on a ninth of the mini games
 #   tags     does everything drawn have a number? Without one it gets no ink line, or a wrong one. Every line must say 0
 #   ink 0-5  are the ink lines clean: no solid black patches, no loose crumbs? a sixth of the mini games; "ink b" the boards
+#   card 0-5 the ink lines on the rule cards, where the same game plays in a small window. A sixth of the games
 #   border 0-8  does any pattern run over the border of what it lies on? a ninth of the mini games; "border b" the boards
 #            What may stick out on purpose is listed, with the reason, in loose.txt
 #   moving   the game as it really runs, camera and all: is every ink line where its object is, in every frame? Must be 0.
@@ -41,6 +42,8 @@ case $2 in
  border) spill() { PLAN="$1" perl -e 'alarm 75; exec @ARGV' "$GD" --headless --audio-driver Dummy --path "$PWD" res://tests/drive.tscn 2>&1 | grep -E "SPILL|SCRIPT|gd:[0-9]"; }
    if [[ $3 == b ]]; then for b in air pool star train; do spill "raw mode:board set:rounds:3 on:$b go:board wait:1 spill:$b"; done
    else P="raw set:auto:1 set:rounds:1"; i=0; for g in $(cat ${ME:h}/games.txt); do (( i++ % 9 == $3 )) && P="$P speed:8 go:$g until:$g playing spill:$g"; done; spill "$P"; fi;;
+ card) SIZE=1440x900; P="set:rounds:1 opt:learn:1"; i=0; for g in $(cat ${ME:h}/games.txt); do (( i++ % 6 == $3 )) && P="$P go:$g wait:3.2 leak:card_$g"; done; win "$P";;
+ cards) printf '%s\n' 0 1 2 3 4 5 | xargs -P 2 -n 1 $ME $O card; python3 ${ME:h}/leak.py $O;;
  borders) printf '%s\n' b 0 1 2 3 4 5 6 7 8 | xargs -P 4 -n 1 $ME $O border > $O/borders.txt; python3 ${ME:h}/borders.py $O;;
  inks) rm -f $O/leak*.png(N); printf '%s\n' b 0 1 2 3 4 5 | xargs -P 2 -n 1 $ME $O ink; python3 ${ME:h}/leak.py $O;;
  moving) mkdir -p $O/moving; m() { SHOTS=$O/moving PLAN="$1" perl -e 'alarm 75; exec @ARGV' "$GD" --audio-driver Dummy --path "$PWD" --resolution 700x437 --always-on-top --position $2 res://tests/drive.tscn -- -NSAppSleepDisabled YES 2>&1 | grep -E "SCRIPT|gd:[0-9]|itself false" | sort | uniq -c; }
@@ -49,5 +52,5 @@ case $2 in
    python3 ${ME:h}/moving.py $O/moving;;
  glide) mkdir -p $O/glide; SIZE=1440x900 SHOTS=$O/glide win "still mode:board set:rounds:3 on:star go:board wait:4 see:0:-6:46 wait:.2 glide:star:12 on:air go:board wait:4 see:-40:-6:46 wait:.2 glide:air:12"; python3 ${ME:h}/glide.py $O/glide; rm -f $O/glide/*.raw;;
  look) python3 ${ME:h}/look.py $O;;
- *) rm -f $O/jit_*.png(N) $O/flicker_*.png(N); $ME $O feet; $ME $O solids; $ME $O events; $ME $O borders; $ME $O tags; $ME $O inks; $ME $O moving; $ME $O glide; printf '%s\n' boards 0 1 2 3 4 5 6 7 8 | xargs -P 2 -n 1 $ME $O; $ME $O look;;
+ *) rm -f $O/jit_*.png(N) $O/flicker_*.png(N); $ME $O feet; $ME $O solids; $ME $O events; $ME $O borders; $ME $O tags; $ME $O inks; $ME $O cards; $ME $O moving; $ME $O glide; printf '%s\n' boards 0 1 2 3 4 5 6 7 8 | xargs -P 2 -n 1 $ME $O; $ME $O look;;
 esac

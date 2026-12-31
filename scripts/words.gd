@@ -123,6 +123,9 @@ static func _signs(n: Node) -> void:
 	for c in n.get_children(): _signs(c)
 
 static func signs(n: Node) -> void:
+	if n.has_meta("lettering") and n.is_visible_in_tree() and _letters(n.get_meta("lettering")) and not seen.has(n.get_meta("lettering")):
+		var c_ := n.get_viewport().get_camera_3d()
+		if c_ and c_.is_position_in_frustum(n.global_position): seen[n.get_meta("lettering")] = Rect2()
 	if n is Label3D and n.has_meta("words") and n.is_visible_in_tree() and _letters(n.text):
 		var cam := n.get_viewport().get_camera_3d()
 		var s: String = n.get_meta("words")

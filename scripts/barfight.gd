@@ -48,7 +48,7 @@ func _play() -> void:
 	for d in [-1, 1]: Kit.stick(sign_, Vector2(d * 1.1, 0), Vector2(d * 1.1, -ARM + .8), .06, .06)
 	Props.cut(sign_, Kit.poly([[-1.9, -.95], [1.8, -1.0], [1.95, .95], [-1.8, 1.0]]), "tomato", Vector3(0, -ARM, 0), .5, {inset = .07})
 	Kit.paper(sign_, Kit.poly([[-1.55, -.7], [1.5, -.74], [1.6, .7], [-1.5, .74]]), "8f1030", Vector3(0, -ARM, .28))
-	Kit.text3(sign_, "BAR", 1.25, "ffe9a8", Vector3(0, -ARM, .32))
+	Letters.write(sign_, "Bar", "western", 2.7, 1.16, "ffe9a8", Vector3(0, -ARM, .29), {drop = "4a0a1c", by = .02, bend = {flare = .15}})
 	sign_.visible = false
 	for i in S.size():
 		var s: Dictionary = S[i]

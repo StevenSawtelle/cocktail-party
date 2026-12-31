@@ -28,8 +28,7 @@ static func make(par: Node, c: int, pos := Vector3.ZERO, s := 1.0) -> Node3D:
 	n.scale = Vector3.ONE * s
 	Kit.paper(n, Kit.rrect(1.62, 2.22, .2), Kit.INK, Vector3(0, 0, .0))
 	Kit.paper(n, Kit.rrect(1.5, 2.1, .16), "fff0d0", Vector3(0, 0, .01))
-	var l := Kit.text3(n, RANKS[rank(c)], .95, "f03a22" if red(c) else Kit.INK, Vector3(-.02, .42, .03))
-	l.double_sided = false
+	Letters.write(n, RANKS[rank(c)], "western", 1.2, .82, "f03a22" if red(c) else Kit.INK, Vector3(0, .45, .014))
 	pip(n, suit(c), Vector3(0, -.48, .02), .8)
 	var b := Kit.grp(n, 0, 0, -.01)
 	b.rotation.y = PI

@@ -5,8 +5,8 @@ class_name Mini extends Stage
 signal over(order: Array)
 
 ## How each kind of game is won and lost: every one for themselves, pairs, or one against three.
-const KINDS := {ffa = "Free for all", duo = "2 v 2", solo = "1 v 3"}
-const TEAMS := [["Team Tomato", "f03a22"], ["Team Teal", "0fa39a"]]
+const KINDS := {ffa = "Free for all", duel = "1 v 1", duo = "2 v 2", solo = "1 v 3"}
+const TEAMS := [["Team Tomato", "f03a22"], ["Team Teal", "0fa39a"], ["Watching", "8a7a9a"]]
 
 const LIST := [
 	{id = "conga", name = "Conga Line", how = "Grow your line. Hit no one, not even yourself.", feel = "Steering", sips = 1},
@@ -54,13 +54,13 @@ const LIST := [
 	{id = "governor", name = "Cheers, Governor", how = "Count to 21. Then change the rules.", feel = "Memory", sips = 1},
 	{id = "spoons", name = "Spoons", how = "Four of a kind. Sneak a spoon.", feel = "Quick hands", sips = 1},
 	{id = "pyramid", name = "Pyramid", how = "Remember your own three cards.", feel = "Memory", sips = 1},
-	{id = "highnoon", name = "High Noon", how = "Two against two. Pop your cork on Draw.", feel = "Quick reactions", sips = 1, side = "duo", trial = true},
-	{id = "lastolive", name = "Last Olive", how = "One martini. Two toothpicks. One soft spot.", feel = "Fencing", sips = 1, trial = true},
-	{id = "pourdecisions", name = "Pour Decisions", how = "Fill past the lines. Do not spill it.", feel = "Nerve", sips = 1, trial = true},
-	{id = "blindbar", name = "Blind Bartender", how = "Hide the shot. Shuffle the cups.", feel = "Sharp eyes", sips = 1, trial = true},
+	{id = "highnoon", name = "High Noon", how = "Face to face. Pop your cork on Draw.", feel = "Quick reactions", sips = 1, side = "duel", trial = true},
+	{id = "lastolive", name = "Last Olive", how = "Hook it, then haul it out.", feel = "Fencing", sips = 1, side = "duel", trial = true},
+	{id = "pourdecisions", name = "Pour Decisions", how = "One glass. Everybody pours. Who lets go?", feel = "Nerve", sips = 1, trial = true},
+	{id = "blindbar", name = "Blind Bartender", how = "One hides the shot. Everybody else hunts it.", feel = "Sharp eyes", sips = 1, trial = true},
 	{id = "champagne", name = "Champagne Tower", how = "Fill the most glasses. Spill none.", feel = "Pouring", sips = 1, trial = true},
 	{id = "bill", name = "Last One Paying", how = "Holding the bill pays. Until it doesn't.", feel = "Hot potato", sips = 1, trial = true},
-	{id = "dancefloor", name = "Dance Floor Freeze", how = "Find the lead dancer. Or look like it.", feel = "Bluffing", sips = 1, alone = true, trial = true},
+	{id = "dancefloor", name = "Dance Floor Freeze", how = "Everybody looks the same. Four are real.", feel = "Bluffing", sips = 1, alone = true, trial = true},
 	{id = "cartderby", name = "Shopping Cart Derby", how = "One steers, one pushes. Downhill.", feel = "Teamwork", sips = 1, side = "duo", trial = true},
 	{id = "hangover", name = "Hangover Kitchen", how = "Cook your breakfast. Or steal one.", feel = "Scramble", sips = 1, trial = true},
 ]
@@ -72,13 +72,13 @@ const KEY_SHOVE := ["X or click", "X", "Shove"]
 ## The how to play page: the goal, two or three short tips of one thing each, and what to press on keys or a pad.
 ## Keep it short. Anything you find out by playing for ten seconds does not belong here.
 const HELP := {
-	highnoon = {goal = "Pop your cork the moment it says Draw", tips = ["Your two times are added up. Quickest pair wins", "Too soon counts as a whole second", "First to five"], keys = [["Space or click", "A", "Pop"]]},
-	lastolive = {goal = "Spear three olives", tips = ["Only the red end is soft", "Hit the skin and it spins away", "Jab their toothpick to knock it back"], keys = [["Arrows", "Stick", "Move"], ["Space or click", "A", "Jab"]]},
-	pourdecisions = {goal = "Fill past the lines. Don't spill", tips = ["Every line you pass scores", "It holds a little more than you think", "Spill it and they get 3"], keys = [["Space", "A", "Hold to pour"], ["X or click", "X", "Slide it back, once"]]},
-	blindbar = {goal = "Hide the shot, then find theirs", tips = ["One shuffles, one follows. Then you swap", "Fakes look just like the real thing", "Not playing? Back a winner, then heckle"], keys = [["Arrows", "Stick", "Swap, or pick"], ["Space", "A", "Fake a swap"]]},
-	champagne = {goal = "Fill the most glasses", tips = ["Overflow runs down to the glasses below", "The last drop in a glass takes the point", "Gold scores 3. Pour on the floor and you lose 1"], keys = [["Left, Right", "Stick", "Slide along"], ["Space or click", "A", "Hold to pour"]]},
+	highnoon = {goal = "Pop your cork the moment it says Draw", tips = ["Wait for the word Draw. Other words are a trick", "Too soon and you lose the round", "First to five"], keys = [["Space or click", "A", "Pop"]]},
+	lastolive = {goal = "Get four olives out of the glass", tips = ["Jab the red end to hook it. The skin is too tough", "Then lift it out over the rim. It is heavy", "They have got it? Two jabs and it drops"], keys = [["Arrows", "Stick", "Move"], ["Space or click", "A", "Jab"]]},
+	pourdecisions = {goal = "Pour the most without a spill", tips = ["You all pour into the same glass", "Let go to keep what you poured", "Still pouring when it spills? Nothing. Last to let go gets 3 more"], keys = [["Space or click", "A", "Hold to pour"]]},
+	blindbar = {goal = "Follow the shot. Then hide it yourself", tips = ["Everybody picks at once. Find it for a point", "In the middle, score for each one you fool", "Fake a swap, or cut the lights once"], keys = [["Arrows", "Stick", "Swap, or pick"], ["Space", "A", "Fake a swap"], ["X", "X", "Lights out"]]},
+	champagne = {goal = "Fill the most glasses", tips = ["The last drop in a glass takes the point. Gold scores 3", "Pour on the floor and you lose 1", "Climb up and you can pour on their heads"], keys = [["Arrows", "Stick", "Walk, climb"], ["Space or click", "A", "Hold to pour"]]},
 	bill = {goal = "Hold the bill, but not for too long", tips = ["Holding it pays you $1 at a time", "The waiter comes? Whoever has it pays the lot", "Grab before it lands and you fumble"], keys = [["Arrows", "Stick", "Send it that way"]]},
-	dancefloor = {goal = "Find the lead dancer", tips = ["One of you leads. The rest copy", "Anyone can change when the lights go out", "Voted for, and it wasn't you? You score"], keys = [["Arrows", "Stick", "Strike a pose, or vote"]]},
+	dancefloor = {goal = "Steal drinks. Don't get noticed", tips = ["Step on a drink to pocket it", "When the music stops, splash somebody real for 3", "Get splashed and your pocket is empty"], keys = [["Arrows", "Stick", "Dance, or aim"], ["Space or click", "A", "Splash"]]},
 	cartderby = {goal = "Most shopping wins", tips = ["One steers, one pushes. You swap halfway", "Ice 1, limes 2, golden bottles 3", "Crash and you drop some"], keys = [["Left, Right", "Stick", "Steer"], ["Space", "A", "Hold to push"], ["X or click", "X", "Hop"]]},
 	hangover = {goal = "Serve the most breakfasts", tips = ["Bring what your order shows to your own pan", "Steal from any pan that isn't yours", "All three in? Guard it until it's done"], keys = [KEY_MOVE, KEY_HOP, ["X or click", "X", "Shove or steal"]]},
 	conga = {goal = "Be the last line dancing", tips = ["Hit no line, even your own", "Stay off the edge. It closes in"], keys = [["Arrows", "Stick", "Steer"], ["X or click", "X", "Dash. Costs a guest"]]},
@@ -106,7 +106,7 @@ const HELP := {
 	bus = {goal = "Stand on the right answer", tips = ["Get four in a row to get off", "One wrong and you start again", "Aces are high"], keys = [KEY_MOVE, KEY_HOP, KEY_SHOVE]},
 	rocks = {goal = "Be the last one out of the drink", tips = ["Every cube you touch melts", "Four floors. Fall slowly"], keys = [KEY_MOVE, KEY_HOP, KEY_SHOVE]},
 	flipcup = {goal = "Reach the glass first", tips = ["Only one colour of shelf is solid", "A flip swaps them for everyone", "Golden glasses score 3"], keys = [KEY_MOVE, KEY_HOP, ["X or click", "X", "Flip"]]},
-	flipcup2 = {goal = "Land ten cups before they do", tips = ["Hold to drink it. Hold again, let go to flick", "The mark is your last flick"], keys = [["Space or click", "A", "Drink, then flick"]]},
+	flipcup2 = {goal = "Land fifteen cups before they do", tips = ["Hold to drink it. Hold again, let go to flick", "The mark is your last flick"], keys = [["Space or click", "A", "Drink, then flick"]]},
 	kingscup = {goal = "Do what the card says", tips = ["Slow or wrong? You drink", "First full mug ends it"], keys = [["Arrows", "Stick", "Pick, or point"], ["Space or click", "A", "Take, or cheers"]]},
 	rackem = {goal = "Clear their six cups first", tips = ["The mark shows your last throw", "Both of you score? Throw again", "Both in one cup? Three cups go"], keys = [["Left, Right", "Stick", "Aim"], ["Space or click", "A", "Hold for power"]]},
 	ragecage = {goal = "Be the last one in", tips = ["Sink it and your cup moves on", "Get caught and you drink one from the middle", "Drink the death cup and you're out"], keys = [["Space or click", "A", "Bounce, choose"], ["Arrows", "Stick", "Point at a rival"]]},
@@ -303,9 +303,22 @@ func draw_sides() -> void:
 	won = -1
 	one = -1
 	tally = ["", ""]
-	if kind() == "duo":
-		var l := [0, 1, 2, 3]
-		l.shuffle()
+	# what the host picked, if this is not the board. It lasts for every round, except that being on your own goes round
+	var pick_: Array = [] if embedded or G.mode == "board" else G.picked(kind())
+	if kind() == "duel":
+		var l := pick_
+		if l.is_empty():
+			l = range(S.size())
+			l.shuffle()
+			l.sort_custom(func(a, b): return int(S[a].p.owner != 0) > int(S[b].p.owner != 0))
+		if practice and me.p.slot not in l.slice(0, 2): l = [me.p.slot, l[0]]
+		for i in S.size(): team[i] = 2
+		for k in 2: team[l[k]] = k
+		tabs = [S[l[0]].p.name, S[l[1]].p.name]
+	elif kind() == "duo":
+		var l := pick_ if pick_ else [0, 2, 1, 3]
+		if pick_: l = [l[0], l[2], l[1], l[3]]
+		else: l.shuffle()
 		for i in 4: team[l[i]] = i % 2
 		var two := locals()
 		if two.size() == 2 and together and team[two[0].p.slot] != team[two[1].p.slot]:
@@ -320,9 +333,10 @@ func draw_sides() -> void:
 		if may.is_empty(): may = S
 		var least: int = may.map(func(s): return s.p.get("ones", 0)).min()
 		one = may.filter(func(s): return s.p.get("ones", 0) == least).pick_random().p.slot
-		if practice and may.size() < 4: pass
+		if pick_ and round_no == 1 and S[pick_[0]] in may: one = pick_[0]
+		elif practice and may.size() < 4: pass
 		elif practice: one = me.p.slot if turns_ % 2 == 0 else (me.p.slot + 1 + turns_ / 2 % 3) % 4
-		else: S[one].p.ones = least + 1
+		if not practice: S[one].p.ones = S[one].p.get("ones", 0) + 1
 		turns_ += 1
 		stand_alone(one)
 	var d: Array = await N.agree("sides", [one, team])
@@ -338,6 +352,9 @@ func stand_alone(i: int) -> void:
 ## Show the two sides face to face. In practice the sign says it instead.
 func versus(names: Array, jobs: Array, secs := 2.7) -> void:
 	tabs = names
+	if practice and kind() == "duel":
+		Dress.say(top, "%s v %s" % names)
+		return
 	if practice:
 		var l := locals()
 		Dress.say(top, "You: " + names[side_of(me)] if not G.duo else ("Both of you: " if l.size() == 2 else "All of you: ") + names[side_of(me)] if l.all(func(s): return side_of(s) == side_of(me)) else "%s v %s" % ([l[0].p.name, l[1].p.name] if l.size() == 2 else names))
@@ -422,9 +439,13 @@ static func after(id: String) -> Dictionary:
 
 static func next_up() -> void:
 	G.say("next")
-	G.mini = after(G.mini).id
+	open_up(after(G.mini).id)
+
+## On to a game from the list, by way of who's playing if it needs asking.
+static func open_up(id: String) -> void:
+	G.mini = id
 	G.fresh()
-	G.go(G.mini)
+	G.go("sides" if load("res://scripts/sides.gd").asks(LIST.filter(func(q): return q.id == id)[0]) else id)
 
 ## On the board every mini game counts, so only dev mode can drop one there.
 func can_skip() -> bool: return not closed and (not embedded or G.dev()) and phase not in ["done", "press"]
@@ -545,7 +566,12 @@ func _stop_practice() -> void:
 	if demo_: G.auto = auto_was
 	demo_ = false
 	if is_instance_valid(tryout) and N.solo == tryout: N.solo = null
-	if is_instance_valid(card_): card_.get_parent().free()
+	if is_instance_valid(card_):
+		# the game inside may be part way through something, so it goes at the end of the frame and not under its own feet
+		var l: Node = card_.get_parent()
+		l.process_mode = Node.PROCESS_MODE_DISABLED
+		l.visible = false
+		l.queue_free()
 	card_ = null
 	tryout = null
 
@@ -671,8 +697,8 @@ const TIES := {
 	pubgolf = [["shots", -1, "fewest strokes"]], rings = [["big_", 1, "biggest flood"]],
 	rocks = [["total", 1, "longest dry"]], shakeit = [["burst", -1, "fewest bursts"]], topshelf = [["late_", 1, "last climb"]], traychic = [["late_", 1, "last tray"]],
 	chandelier = [["hits_", 1, "most cups hit"]], medusa = [["caught_", 1, "most caught"]], walkline = [["falls", -1, "fewest falls"]], walkline2 = [["falls", -1, "fewest falls"]], fakeid = [["right", 1, "most right"]], maze = [["late_", 1, "nearest the shaker"]],
-	lastolive = [["rounds_", 1, "most olives"]], pourdecisions = [["rounds_", 1, "most matches won"]], blindbar = [["rounds_", 1, "most rounds won"]],
-	champagne = [["gold_", 1, "most golden glasses"]], bill = [["paid_", -1, "fewest bills paid"]], dancefloor = [["spot_", 1, "most right votes"]], hangover = [["stole_", 1, "most stolen"]]}
+	pourdecisions = [["last_", 1, "last to let go most"]], blindbar = [["eye_", 1, "most found"]],
+	champagne = [["gold_", 1, "most golden glasses"]], bill = [["paid_", -1, "fewest bills paid"]], dancefloor = [["hits_", 1, "best aim"]], hangover = [["stole_", 1, "most stolen"]]}
 var because := ["", ""]   ## what settled first place and last place, when the scores were level
 ## After its own reasons a game asks who got to their score first, and after that who was quicker with their answers.
 func _split(a: Dictionary, b: Dictionary) -> Array:
@@ -714,7 +740,8 @@ func finish(order: Array) -> void:
 	if practice:
 		phase = "wait"
 		G.sfx("ding")
-		Dress.say(top, ("A tie. Again!" if place[1] == 0 else "%s wins. Again!" % order[0].p.name) if won < 0 else "%s: %s!" % [tabs[won], "they win" if G.duo or side_of(me) != won else "you win"])
+		if kind() == "duel": Dress.say(top, "%s wins. Again!" % tabs[won])
+		else: Dress.say(top, ("A tie. Again!" if place[1] == 0 else "%s wins. Again!" % order[0].p.name) if won < 0 else "%s: %s!" % [tabs[won], "they win" if G.duo or side_of(me) != won else "you win"])
 		await wait(1.6)
 		_play()
 		return
@@ -782,6 +809,7 @@ func finish(order: Array) -> void:
 func _toast_sides(order: Array) -> Verdict:
 	var up_ := order.filter(func(s): return side_of(s) == won)
 	var down := order.filter(func(s): return side_of(s) != won)
+	if kind() == "duel": down = down.filter(func(s): return side_of(s) == 1 - won)    # nobody drinks for watching
 	tips = [8, 8, 2, 2] if up_.size() == 2 else [12, 2, 2, 2] if up_.size() == 1 else [7, 7, 7, 2]
 	for s in up_:
 		s.g.mood = "happy"
@@ -898,16 +926,17 @@ const NOTED := ["bus"]     ## the few games where a line under the name tells yo
 func paint_cards() -> void:
 	# in practice the postcard already lists everyone underneath, and at the end the big card does
 	if practice or phase in ["done", "press"]: return
-	var sided: bool = tabs[0] != ""
+	var duel_ := kind() == "duel"     # two cards: whoever is watching has nothing to count
+	var sided: bool = tabs[0] != "" and not duel_
 	var gap := 46.0 if sided else 0.0
-	var n := S.size()
+	var n := 2 if duel_ else S.size()
 	# more than four: narrower cards, with the name along the top and the score under it
 	var slim := n > 4
 	var space := 8.0 if slim else 14.0
 	var more := 10.0 if slim else 20.0
 	var w := minf(270, (ui.size.x - (40 + space * (n - 1) if slim else 70.0) - more * locals().size() - gap) / n)
 	var x := ui.size.x / 2 - (w * n + space * (n - 1) + more * locals().size() + gap) / 2
-	var l := on_side(0) + on_side(1) if sided else S
+	var l := on_side(0) + on_side(1) if sided or duel_ else S
 	var from := x
 	for i in l.size():
 		var s: Dictionary = l[i]

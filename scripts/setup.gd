@@ -220,9 +220,7 @@ func _blank(p: Button) -> void:
 
 func _start(id: String) -> void:
 	G.sfx("pick")
-	G.fresh()
-	G.mini = id
-	G.go(id)
+	Mini.open_up(id)
 
 # ---------- the board game: which board, and how long ----------
 func _tables() -> void:

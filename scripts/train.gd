@@ -168,6 +168,8 @@ static func _swap(b: Node, st: Dictionary) -> void:
 		# straight out, along, and straight back in, so it never touches its neighbours
 		_put(b.parts, a, from[0] + Vector3(PITCH * smoothstep(.3, .72, u), 0, LANE * smoothstep(0, .3, u) * smoothstep(1, .72, u)))
 		_put(b.parts, c, from[1] - Vector3(PITCH * smoothstep(.36, .68, u), 0, 0))
+		# the bellows fold up while they are apart
+		for q in [a, c]: b.parts.joins[q].scale.x = clampf(maxf(1 - u / .1, (u - .9) / .1), .04, 1)
 		stuck.call(), 0.0, 1.0, 2.9)
 	tw.parallel().tween_callback(G.sfx.bind("whoosh", .6)).set_delay(.7)
 	await tw.finished
@@ -338,7 +340,7 @@ static func build(w: Node3D) -> Dictionary:
 	order = [0, 1, 2, 3]
 	off = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 	Way.fresh_()
-	var out := {wheels = [], puffs = [], lamps = [], cars = [], spaces = {}, dark = false}
+	var out := {wheels = [], puffs = [], lamps = [], cars = [], joins = [], spaces = {}, dark = false}
 	_desert(w, out)
 	var gs := []
 	for c in 4:
@@ -432,6 +434,31 @@ static func _shell(g: Node3D, out: Dictionary, par: Node3D, x0: float, x1: float
 		_wheel(n, 1.5)
 		out.wheels.append(n)
 
+## What holds a car to the next one: a plate to walk over, folding bellows round the way through, and a bar with a pin in it
+## under the floor. It belongs to the car on the left, and goes along when that car changes places.
+const JOIN := PITCH - WIDTH
+## On a car it is a piece of its own, so it can fold away while the cars change places.
+static func _coupling(par: Node3D, x: float, c: int) -> Node3D:
+	Way.it("coupling %d" % c, ["caboose", "engine", "car 0", "car 1", "car 2", "car 3"])
+	var g := Kit.grp(par, x)
+	x = 0.0
+	# it belongs to the car on its left, and stops a hair short of the next one
+	var w := JOIN - .12
+	var mid := x + .02 + w / 2
+	# the plate, with a gold edge and treads
+	Kit.add(g, Kit.extrude(Kit.rrect(w, .5, .06), 11.6), Kit.flat("3a1c4e"), Vector3(mid, -.29, 5.4), 1.0, {line = .003})
+	for i in 7: Kit.add(g, Kit.extrude(Kit.rrect(w - .34, .3, .08), 0), Kit.flat("7a4a98"), Vector3(mid, -.032, .9 + i * 1.5), 1.0, {line = 0.0, rx = -PI / 2})
+	Kit.paper(g, Kit.rrect(w - .1, .16, .05), "ffb81c", Vector3(mid, -.29, 11.215))
+	# the bellows, as tall as the wall
+	Kit.add(g, Kit.extrude(Kit.rrect(w, HIGH - .5, .1), 8.6), Kit.flat("2a1240"), Vector3(mid, (HIGH - .5) / 2 - .02, -5.7), 1.0, {line = .003})
+	for i in 3: Kit.paper(g, Kit.rrect(.2, HIGH - .9, .08), "5c3478", Vector3(mid + (i - 1) * .4, (HIGH - .5) / 2 - .02, -1.385))
+	# the bar and its pin
+	Kit.add(g, Kit.extrude(Kit.rrect(w, .8, .14), 1.5), Kit.flat("ffb81c"), Vector3(mid, -2.0, 10.2), 1.0, {line = .0032})
+	Kit.paper(g, Kit.ell(.27, .27, 20), Kit.INK, Vector3(mid, -2.0, 10.96))
+	Kit.paper(g, Kit.ell(.19, .19, 20), "f03a22", Vector3(mid, -2.0, 10.97))
+	Kit.bake(g)
+	return g
+
 static func _wheel(n: Node3D, r: float) -> void:
 	Kit.add(n, Kit.lathe([[0, -.5], [r, -.5], [r, .5], [0, .5]], 32), Kit.flat("2a1024"), Vector3.ZERO, 1.0, {line = .0034, rx = PI / 2})
 	Kit.paper(n, Kit.ell(r * .78, r * .78, 30), "f0641c", Vector3(0, 0, .51))
@@ -454,12 +481,31 @@ const LOOK := [
 	{floor = "ffc9a0", rim = "fff0d0", side = "a81c2c", roof = "f03a22", wall = "c42a2c"},
 	{floor = "e0a058", rim = "7d1f44", side = "c4560a", roof = "ffb81c", wall = "e8821c"}]
 
+## The name on the side of a car. Every car was painted by somebody else, in its own colours.
+const PAINT := [["Cocktail Express", "script", 13.6, 1.95, "ffe9a8", "3f0a22", {}], ["Bar car", "deco", 9.0, 1.4, "ffe9a8", "", {}],
+	["Sleeper", "brush", 8.4, 1.9, "ffd84a", "2a1152", {wave = .1}], ["Dining car", "western", 11.0, 1.4, "fff0d0", "5c0f1a", {flare = .12}],
+	["Baggage", "stencil", 9.6, 1.4, "fff0d0", "", {}]]
+static func _painted(g: Node3D, i: int, x: float) -> void:
+	var q: Array = PAINT[i]
+	var o := {bend = q[6], step = .012}
+	if q[5]: o.merge({drop = q[5], by = .025})
+	Letters.write(g, q[0], q[1], q[2], q[3], q[4], Vector3(x, -2.1, 12.52), o)
+	# a painted flourish at each end of the name
+	for d in [-1, 1]:
+		var e: float = x + d * minf(8.2, q[2] / 2 + 1.2)
+		if i == 0: Kit.paper(g, Kit.star(5, .55, .24), q[4], Vector3(e, -2.1, 12.53), {rz = PI / 2})
+		elif i == 1: for k in 3: Kit.paper(g, Kit.rrect(1.5 - k * .4, .14, .05), q[4], Vector3(e + d * .2 * k, -1.75 - k * .35, 12.53))
+		elif i == 2: Kit.paper(g, Kit.arc(.62, .42, PI * .6, PI * 1.95), q[4], Vector3(e, -2.1, 12.53))
+		elif i == 3: Kit.paper(g, Kit.poly([[-.75, 0], [0, .42], [.75, 0], [0, -.42]]), "ffb81c", Vector3(e, -2.1, 12.53))
+		else: Kit.paper(g, Kit.poly([[-.6, -.5], [.6, -.5], [0, .6]]), q[4], Vector3(e, -2.1, 12.53))
+
 static func _car(g: Node3D, out: Dictionary, c: int) -> void:
 	var X := home(c)
 	var L: Dictionary = LOOK[c]
 	Way.it("car %d" % c)
 	_shell(g, out, out.cars[c], X - WIDTH / 2, X + WIDTH / 2, L)
-	Kit.text3(g, NAMES[c], 1.5, "fff0d0", Vector3(X, -2.08, 12.54))
+	_painted(g, c + 1, X)
+	out.joins.append(_coupling(out.cars[c], X + WIDTH / 2, c))
 	# up on the roof: two vents at the back, out of the way
 	for x in [-3.2, 3.2]:
 		Way.it("vent %d %d" % [c, x], ["car %d" % c])
@@ -562,7 +608,8 @@ static func _caboose(g: Node3D, out: Dictionary, w: Node3D) -> void:
 	var L := {floor = "ff9a5c", rim = "fff0d0", side = "8f1f4a", roof = "ff6f9c", wall = "a81c55"}
 	Way.it("caboose")
 	_shell(g, out, w, -60.2, -40.7, L, -53.2, -40.7)
-	Kit.text3(g, "Cocktail Express", 1.5, "fff0d0", Vector3(-50.4, -2.08, 12.54))
+	_painted(g, 0, -50.4)
+	_coupling(w, -40.7, 9)
 	Way.it("~wall caboose")
 	for x in [-50.4, -43.6]: _window(g, x, 4.9, 3.6, 3.2, "ffd84a")
 	Kit.paper(g, Kit.rrect(2.3, 5.4, .3), Kit.INK, Vector3(-47.0, 2.9, -.96))

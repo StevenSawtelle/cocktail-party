@@ -149,7 +149,7 @@ func _road() -> void:
 		for t in 2:
 			_slab(g, LANE * 3 - .1, DEEP * 1.1, "ffb81c" if b < 3 else "fff0d0", MIDS[t], .035, z)
 			_slab(g, LANE * 3 - .4, DEEP * .9, "8f1030", MIDS[t], .045, z)
-			var w := Kit.text3(W, ["", "Bar one", "Bar two", "Last bar"][b], 1.25, "ffd84a" if b < 3 else "fff0d0", Vector3(MIDS[t], .06, z))
+			var w := Letters.write(g, ["", "Bar one", "Bar two", "Last bar"][b], "stencil", LANE * 3 - 1.4, 1.1, "ffd84a" if b < 3 else "fff0d0", Vector3(MIDS[t], .055, z), {own = true})
 			w.rotation.x = -PI / 2
 		for d in [-1, 1]: Sets.road_sign(m, Vector3(d * 10.6 - .3, 2.2, z - .6), .62, ["", "cactus", "sun", "martini"][b], ["", "teal", "berry", "tomato"][b])
 	# flower beds down the middle, and a kerb on the outside

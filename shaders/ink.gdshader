@@ -55,10 +55,12 @@ void fragment() {
 		// floor seen from low down is a little nearer than the floor itself
 		if (ahead < .0135) z = max(td, there) * 1.002 + min(fwidth(td), td * .01);
 	} else if (q.x > .05) {
+		// two small things of a size, like cups in a rack: whichever stands in front has the line, however close they are
+		bool twins = lined(q.xy) && abs(q.x - me.x) < .008 && me.x < .3;
 		// a side seen edge on runs away from one dot to the next: then count it as the farther of the two
-		if (lined(q.xy)) ahead -= fwidth(td) / td;
+		if (lined(q.xy) && !twins) ahead -= fwidth(td) / td;
 		// (a floor never inks over what lies flat on it, however much of the floor shows beside it)
-		if (ahead < (!lined(q.xy) ? (smaller(q.xy, me) ? -.002 : -.022) : smaller(me, q.xy) ? -.022 : .022)) discard;
+		if (ahead < (twins ? (smaller(me, q.xy) ? -.004 : .003) : !lined(q.xy) ? (smaller(q.xy, me) ? -.002 : -.022) : smaller(me, q.xy) ? -.022 : .022)) discard;
 		vec2 o = own.xy / own.w * .5 + .5;
 		vec2 in_ = (o - SCREEN_UV) * VIEWPORT_SIZE;
 		in_ = in_ / max(length(in_), .01) / VIEWPORT_SIZE;

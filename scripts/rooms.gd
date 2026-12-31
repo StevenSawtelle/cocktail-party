@@ -138,14 +138,14 @@ static func ballroom(W: Node3D) -> Dictionary:
 	var g := Sets.hall(W, 24, 12.6, {floor = "0f6a70", alt = "137a7e", style = "star", alt2 = "ffb81c", trim = "ffd84a", rim = "0b4a58", carpet = "0d3040", carpet2 = "0d3040", wall = "123a5a", glow = "1f7a80", glowh = 6.0, wall2 = "184a6a", paper = "none"})
 	var m := Sets.mover(W)
 	# tall arched windows with the night in them
-	for x in [-9.3, -6.0, 6.0, 9.3]:
+	for x in [-10.5, -6.0, 6.0, 10.5]:
 		Kit.paper(g, Places.arch(1.25, 5.1), "ffd84a", Vector3(x, .6, -7.1))
 		Kit.paper(g, Places.arch(1.12, 4.9), "1a1040", Vector3(x, .7, -7.08))
 		Kit.paper(g, Places.arch(1.12, 2.0), "3a1a5e", Vector3(x, .7, -7.07))
 		Kit.paper(g, Sets.slab(-.05, .72, .05, 5.56), "ffd84a", Vector3(x, 0, -7.05))
 		for y in [2.4, 4.1]: Kit.paper(g, Sets.slab(-1.12, y, 1.12, y + .1), "ffd84a", Vector3(x, 0, -7.05))
-	Sets.stars(m, Rect2(-10.1, 2.9, 1.6, 1.9), -7.06, 9)
-	Sets.stars(m, Rect2(8.5, 2.9, 1.6, 1.9), -7.06, 9, "ffe9a8", 1.0, 9)
+	Sets.stars(m, Rect2(-11.3, 2.9, 1.6, 1.9), -7.06, 9)
+	Sets.stars(m, Rect2(9.7, 2.9, 1.6, 1.9), -7.06, 9, "ffe9a8", 1.0, 9)
 	# balloons in the corners
 	for d in [-1, 1]:
 		for q in [[10.9, 2.2, .72, "f03a22"], [10.0, 2.9, .62, "ffb81c"], [11.4, 3.5, .66, "ff6f9c"], [10.5, 4.2, .56, "fff0d0"]]:
@@ -156,7 +156,7 @@ static func ballroom(W: Node3D) -> Dictionary:
 			m.add(n, "bob", .07, 1.2, q[0] + q[1])
 	# the long table it stands on
 	Kit.add(g, Kit.extrude(Kit.rrect(14.6, 2.7, .3), 1.0), Kit.flat("fff0d0"), Vector3(0, .5, 1.0), 1.0, {line = .0036, rx = -PI / 2})
-	for i in 9: Kit.add(g, Kit.extrude(Kit.bez(-.78, 0, [[.78, 0], [.7, -.62, -.7, -.62, -.78, 0]]), .06), Kit.flat("ffb81c"), Vector3(-6.4 + i * 1.6, .98, 2.4), 1.0, {line = .0026})
+	for i in 9: Kit.add(g, Kit.extrude(Kit.bez(-.78, 0, [[.78, 0], [.7, -.62, -.7, -.62, -.78, 0]]), .06), Kit.flat("ffb81c"), Vector3(-6.4 + i * 1.6, .95, 2.4), 1.0, {line = .0026})
 	Kit.add(g, Kit.extrude(Kit.rrect(15.0, 3.0, .4), .14), Kit.flat("fff8e4"), Vector3(0, 1.07, 1.0), 1.0, {line = .0034, rx = -PI / 2})
 	Kit.bake(g)
 	return {m = m}

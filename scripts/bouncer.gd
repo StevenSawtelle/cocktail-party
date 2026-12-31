@@ -72,7 +72,7 @@ func _build(k: int) -> void:
 		Kit.add(g, Kit.cyl(.12, .16, 1.5, 12), "brass", Vector3(ROPE + .35, .75, z * 2.6), 1.0, {line = .003})
 		Kit.add(g, Kit.cyl(.12, .16, 1.5, 12), "brass", Vector3(ROPE + .35, .75, z * 5.8), 1.0, {line = .003})
 		Kit.add(g, Kit.extrude(Kit.rrect(.16, 3.2, .06), .16), "cherry", Vector3(ROPE + .35, 1.2, z * 4.2), 1.0, {line = .003, rx = -PI / 2})
-	var l := Kit.text3(g, "VIP", 1.6, "fff0d0", Vector3(ROPE + 2.2, .05, 0))
+	var l := Letters.write(g, "VIP", "deco", 3.2, 1.7, "fff0d0", Vector3(ROPE + 2.2, .03, 0), {own = true})
 	l.rotation.x = -PI / 2
 	boxes.clear()
 	for i in int(tu("boxes")):

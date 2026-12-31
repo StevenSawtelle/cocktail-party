@@ -65,10 +65,6 @@ static func shape(k: int) -> PackedVector2Array:
 static func _clip(par: Node, p: PackedVector2Array, mask: PackedVector2Array, c, z: float) -> void:
 	for q in Geometry2D.intersect_polygons(p, mask): if q.size() > 2 and absf(_area(q)) > .002: Kit.paper(par, q, c, Vector3(0, 0, z))
 
-static func _word(par: Node, s: String, wide: float, high: float, c, x: float, y: float, z: float) -> void:
-	var w := UI.display().get_string_size(Words.t(s), HORIZONTAL_ALIGNMENT_LEFT, -1, 160).x / 160.0
-	Kit.text3(par, s, minf(wide / w, high), c, Vector3(x, y, z))
-
 static func bottle(par: Node, pos: Vector3, k: int, s := 1.0) -> Node3D:
 	k = posmod(k, 10)
 	var pair: Array = BRANDS[k].c
@@ -92,7 +88,8 @@ static func bottle(par: Node, pos: Vector3, k: int, s := 1.0) -> Node3D:
 			Kit.paper(b, Kit.poly([[-.37, .62], [.43, .6], [.43, .74], [.1, .8], [-.37, .72]]), "a3261f", Vector3(0, 0, z + .022))
 			Kit.paper(b, Kit.bez(-.12, .7, [[.0, .7], [0, 1.3], [0, 1.42, -.12, 1.42, -.12, 1.3]]), "deep", Vector3(0, 0, z + .03))
 			for d in [-1, 1]: Kit.paper(b, Kit.poly([[0, 0], [d * .17, 0], [d * .17, .24], [d * .1, .24], [d * .1, .09], [0, .09]]), "deep", Vector3(-.06, .95 + d * .06, z + .031))
-			_word(b, "Dry Spell", .8, .27, "a3261f", .02, .4, z + .02)
+			Kit.paper(b, Kit.poly([[-.5, .2], [.56, .17], [.5, .4], [.56, .66], [-.5, .68], [-.44, .43]]), "a3261f", Vector3(0, 0, z + .034))
+			Letters.write(b, "Dry Spell", "western", .84, .3, "ffe9a8", Vector3(.02, .425, z + .042), {bend = {flare = .35}, rz = -.025})
 			cut(g, Kit.poly([[-.27, 0], [.28, -.01], [.26, .44], [-.26, .46]]), "orange", Vector3(0, 2.88, .02), .46, {inset = .04})
 		RUM: # round island label, cork
 			Kit.paper(b, Kit.ell(.64, .55), "cream", Vector3(.05, .74, z), {rz = -.05})
@@ -100,8 +97,8 @@ static func bottle(par: Node, pos: Vector3, k: int, s := 1.0) -> Node3D:
 			Kit.paper(b, Kit.bez(-.36, 0, [[-.2, .2, .2, .2, .38, -.02]]), "mustard", Vector3(.05, .62, z + .016))
 			Kit.paper(b, Kit.poly([[-.03, 0], [.04, 0], [.1, .34], [.05, .35]]), "wood", Vector3(.02, .72, z + .02))
 			for q in [-.2, .7, 1.7, 2.7, 3.5]: Kit.paper(b, Kit.bez(0, 0, [[.08, .1, .2, .08, .27, -.03], [.16, .02, .08, 0, 0, -.03]]), "leaf", Vector3(.1, 1.06, z + .025), {rz = q})
-			Kit.paper(b, Kit.poly([[-.86, -.15], [.86, -.18], [.78, 0], [.88, .16], [-.86, .18], [-.76, 0]]), "tomato", Vector3(.03, .44, z + .03))
-			_word(b, "Castaway", 1.2, .32, "cream", .02, .455, z + .045)
+			var r := cut(b, Kit.poly([[-.9, -.2], [.9, -.23], [.8, 0], [.92, .2], [-.9, .23], [-.8, 0]]), ["f03a22", "8f1b14"], Vector3(.03, .46, .26), .1, {inset = .03})
+			Letters.write(r, "Castaway", "brush", 1.3, .34, "cream", Vector3(0, .0, .066), {bend = {wave = .08}, drop = "8f1b14", by = .02, rz = -.01})
 			cut(g, Kit.poly([[-.17, -.1], [.17, -.1], [.24, .42], [-.23, .44]]), "cork", Vector3(0, 2.1, 0), .34, {inset = .04})
 			cut(g, Kit.poly([[-.26, 0], [.27, -.02], [.25, .13], [-.25, .14]]), "mustard", Vector3(0, 1.72, .02), .46, {inset = .02})
 		BITTERS: # paper wrap far too big for the bottle, dice, yellow cap
@@ -109,40 +106,44 @@ static func bottle(par: Node, pos: Vector3, k: int, s := 1.0) -> Node3D:
 			for d in [-1, 1]:
 				Kit.paper(w, Kit.rrect(.38, .38, .06), Kit.INK, Vector3(d * .22, 1.38 + d * .05, .07 + d * .005), {rz = d * .2})
 				Kit.paper(w, Kit.ell(.075, .075, 14), "cream", Vector3(d * .22, 1.38 + d * .05, .085))
-			_word(w, "Snake", .92, .36, "tomato", 0, .92, .08)
-			_word(w, "Eyes", .8, .36, "tomato", 0, .6, .08)
+			Letters.write(w, "Snake", "thorn", .96, .4, "tomato", Vector3(0, .94, .08), {bend = {wave = .16, flare = .2}})
+			Letters.write(w, "Eyes", "thorn", .86, .36, "tomato", Vector3(0, .57, .08), {bend = {wave = -.12, flare = .2}})
 			Kit.paper(w, Kit.poly([[-.42, .24], [.42, .22], [.42, .34], [-.42, .36]]), "tomato", Vector3(0, 0, .075))
 			cut(g, Kit.poly([[-.22, 0], [.23, -.01], [.25, .4], [-.24, .42]]), "zest", Vector3(0, 2.34, 0), .4, {inset = .04})
 		MELON: # a wedge of melon hung round the neck, name across the middle bulge
 			Kit.paper(b, Kit.poly([[-.6, .7], [.6, .67], [.59, 1.16], [-.59, 1.18]]), "pink", Vector3(0, 0, z))
-			_word(b, "Moon", .9, .3, "cream", 0, 1.05, z + .015)
-			_word(b, "Melon", .95, .3, "cream", 0, .82, z + .015)
+			Letters.write(b, "Moon", "fat", .92, .27, "cream", Vector3(-.02, 1.05, z + .01), {edge = "b81f55", by = .05, bend = {arch = .03, swell = .2}})
+			Letters.write(b, "Melon", "fat", 1.04, .25, "cream", Vector3(0, .8, z + .01), {edge = "b81f55", by = .05, bend = {arch = -.03, swell = .2}})
 			var m := cut(g, Kit.bez(-.55, .2, [[-.5, -.5, .5, -.5, .56, .18]]), "leaf", Vector3(.12, 2.0, .3), .1, {rz = -.18, inset = .02})
 			Kit.paper(m, Kit.bez(-.44, .16, [[-.4, -.36, .4, -.36, .46, .14]]), "ff5d6c", Vector3(0, 0, .07))
 			for x in [-.2, .02, .24]: Kit.paper(m, Kit.ell(.03, .055, 10), Kit.INK, Vector3(x, .02, .08))
 			cut(g, Kit.ell(.3, .28), "pink", Vector3(0, 2.8, 0), .36, {inset = .04})
 		WHISKEY: # square decanter, diamond label, glass ball
 			for d in [-1, 1]: for y in 3: Kit.paper(b, Kit.poly([[0, -.13], [.09, 0], [0, .13], [-.09, 0]]), pair[1], Vector3(d * .69, .4 + y * .32, z))
-			Kit.paper(b, Kit.poly([[0, -.66], [.62, 0], [0, .66], [-.62, 0]]), "deep", Vector3(0, .76, z))
-			Kit.paper(b, Kit.poly([[0, -.56], [.52, 0], [0, .56], [-.52, 0]]), "cream", Vector3(0, .76, z + .008))
-			for i in 3: Kit.paper(b, Kit.arc(.24 - i * .06, .05, i * 1.2, i * 1.2 + 5.2), "wood", Vector3(0, .98, z + .016 + i * .003))
-			Kit.paper(b, Kit.poly([[-.76, -.14], [.76, -.16], [.76, .14], [-.76, .16]]), "deep", Vector3(0, .62, z + .025))
-			_word(b, "Tumbleweed", 1.36, .27, "mustard", 0, .63, z + .04)
+			# a round badge with the weed rolling through the middle and the name bent round it, top and bottom
+			Kit.paper(b, Kit.ell(.66, .64, 40), "7d2410", Vector3(0, .74, z))
+			Kit.paper(b, Kit.ell(.6, .58, 40), "cream", Vector3(0, .74, z + .008))
+			Kit.paper(b, Kit.ell(.23, .21, 26), "f0941f", Vector3(0, .74, z + .014))
+			for i in 3: Kit.paper(b, Kit.arc(.19 - i * .05, .04, i * 1.2, i * 1.2 + 5.2), "7d2410", Vector3(0, .74, z + .02 + i * .003))
+			Letters.write(b, "Tumble", "western", 1.0, .32, "a3261f", Vector3(0, 1.07, z + .016), {bend = {arch = .13}})
+			Letters.write(b, "Weed", "western", .72, .3, "a3261f", Vector3(0, .41, z + .016), {bend = {arch = -.14}})
+			for d in [-1, 1]: Kit.paper(b, Kit.star(5, .07, .03), "a3261f", Vector3(d * .43, .74, z + .016), {rz = PI / 2})
 			cut(g, Kit.poly([[-.3, 0], [.31, -.01], [.28, .16], [-.28, .17]]), "deep", Vector3(0, 1.96, .01), .44, {inset = .03})
 			cut(g, Kit.ell(.33, .3), ["ffd98a", "d9781c"], Vector3(0, 2.38, 0), .36, {inset = .06})
 		WINE: # quiet night label, long red foil
 			Kit.paper(b, Kit.poly([[-.44, .35], [.47, .33], [.46, 1.7], [-.43, 1.68]]), "cream", Vector3(0, 0, z))
 			Kit.paper(b, Kit.bez(-.32, .82, [[.36, .8], [.35, 1.3], [.34, 1.7, -.3, 1.7, -.31, 1.3]]), "deep", Vector3(0, 0, z + .008))
 			Kit.paper(b, Kit.arc(.2, .15, PI * .55, PI * 1.95), "mustard", Vector3(.02, 1.26, z + .016))
-			_word(b, "Notte", .74, .34, "cherry", .02, .57, z + .015)
+			Letters.write(b, "Notte", "deco", .74, .3, "cherry", Vector3(.02, .6, z + .012))
+			Kit.paper(b, Kit.rrect(.5, .03, .01), "cherry", Vector3(.02, .41, z + .012))
 			cut(g, Kit.poly([[-.2, -1.0], [.21, -1.02], [.2, .1], [-.2, .12]]), "cherry", Vector3(0, 3.42, .02), .46, {inset = .04})
 		FIZZ: # wide gold foil, burst label
 			var st := PackedVector2Array()
 			for i in 24: st.append(Vector2.from_angle(i * TAU / 24) * (.6 if i % 2 else .44))
 			Kit.paper(b, st, "mustard", Vector3(.02, .85, z))
 			Kit.paper(b, Kit.ell(.42, .42), "tomato", Vector3(.02, .85, z + .008))
-			_word(b, "Big", .5, .34, "cream", .02, 1.0, z + .02)
-			_word(b, "Pop", .6, .4, "cream", .02, .73, z + .02)
+			Letters.write(b, "Big", "fat", .56, .3, "cream", Vector3(-.03, 1.02, z + .016), {edge = "7d1420", by = .07, rz = .12})
+			Letters.write(b, "Pop", "fat", .78, .36, "ffd84a", Vector3(.05, .72, z + .024), {edge = "7d1420", by = .07, rz = .12, bend = {swell = .35}})
 			for q in [[-.3, 1.65, .07], [.18, 1.75, .05], [.05, 1.52, .04]]: Kit.paper(b, Kit.ell(q[2], q[2], 14), light, Vector3(q[0], q[1], z))
 			cut(g, Kit.bez(-.42, -1.02, [[-.2, -.9, 0, -1.12, .42, -1.0], [.26, -.6, .24, -.3, .24, 0], [.36, .1], [.36, .5, -.34, .52, -.36, .12], [-.24, 0], [-.24, -.3, -.28, -.6, -.42, -1.02]]), "mustard", Vector3(0, 2.92, .03), .48, {inset = .06})
 		AGAVE: # wide flask, agave leaves straight on the glass
@@ -150,14 +151,15 @@ static func bottle(par: Node, pos: Vector3, k: int, s := 1.0) -> Node3D:
 				var a := (i - 3) * .42
 				Kit.paper(b, Kit.bez(-.09, 0, [[-.13, .3, -.03, .5, 0, .66], [.03, .5, .13, .3, .09, 0]]), ["leaf", "olive"][i % 2], Vector3(0, .5, z + .003 * (3 - absi(i - 3))), {rz = -a})
 			Kit.paper(b, Kit.poly([[-.8, -.17], [.82, -.2], [.82, .16], [-.8, .19]]), "zest", Vector3(0, .43, z + .02))
-			_word(b, "Blue Agave", 1.44, .32, "deep", 0, .43, z + .035)
+			Letters.write(b, "Blue Agave", "script", 1.5, .34, "deep", Vector3(-.01, .43, z + .028))
 			cut(g, Kit.poly([[-.22, -.08], [.22, -.08], [.36, .42], [-.34, .45]]), "wood", Vector3(0, 1.86, .01), .42, {inset = .05})
 		BEER: # stripes, sun label, crown cap
 			Kit.paper(b, Kit.poly([[-.47, .25], [.48, .23], [.48, 1.28], [-.47, 1.3]]), "tomato", Vector3(0, 0, z))
 			for i in 9: Kit.paper(b, Kit.poly([[-.03, .2], [.03, .2], [.07, .44], [-.07, .44]]), "mustard", Vector3(0, .86, z + .008), {rz = i * TAU / 9})
 			Kit.paper(b, Kit.ell(.2, .2, 20), "mustard", Vector3(0, .86, z + .01))
 			Kit.paper(b, Kit.poly([[-.47, .3], [.48, .28], [.48, .72], [-.47, .75]]), "cream", Vector3(0, 0, z + .018))
-			_word(b, "Pils", .74, .42, "tomato", 0, .52, z + .03)
+			Letters.write(b, "Pils", "brush", .74, .36, "tomato", Vector3(0, .55, z + .026), {rz = .12, drop = "ffb81c", by = .02})
+			Kit.paper(b, Kit.bez(-.3, .34, [[-.1, .36, .1, .4, .34, .47], [.1, .36, -.1, .31, -.3, .34]]), "tomato", Vector3(0, 0, z + .026))
 			Kit.paper(b, Kit.poly([[-.2, 2.1], [.2, 2.08], [.18, 2.4], [-.18, 2.42]]), "cream", Vector3(0, 0, z))
 			cut(g, Kit.poly([[-.25, -.02], [-.17, .02], [-.09, -.03], [0, .02], [.09, -.03], [.17, .02], [.26, -.03], [.2, .2], [-.19, .22]]), "mustard", Vector3(0, 2.92, .01), .44, {inset = .03})
 	if k == VIOLET: # a flask with a night sky in it
@@ -165,7 +167,7 @@ static func bottle(par: Node, pos: Vector3, k: int, s := 1.0) -> Node3D:
 		Kit.paper(b, Kit.arc(.24, .17, PI * .6, PI * 2.0), "zest", Vector3(-.02, 1.02, z + .01))
 		for q in [[.24, 1.2, .08], [-.2, 1.36, .06], [.08, 1.56, .07], [.34, .82, .06], [-.42, .8, .07]]: Kit.paper(b, Kit.star(4, q[2] * 1.3, q[2] * .45), "cream", Vector3(q[0], q[1], z + .01))
 		Kit.paper(b, Kit.poly([[-.82, .16], [.86, .13], [.76, .52], [-.72, .55]]), "aqua", Vector3(0, 0, z + .012))
-		_word(b, "Night Shift", 1.26, .3, "3d1768", 0, .34, z + .025)
+		Letters.write(b, "Night Shift", "tall", 1.3, .27, "3d1768", Vector3(.01, .345, z + .02), {bend = {swell = .25}})
 		cut(g, Kit.star(5, .38, .19), "zest", Vector3(0, 2.52, 0), .3, {rz = PI / 2, inset = .03})
 	Kit.trim(g)
 	return g
@@ -180,7 +182,7 @@ static func mixer(par: Node, pos: Vector3, k: String, s := 1.0) -> Node3D:
 			var b := cut(g, Kit.bez(-.56, 0, [[.58, -.03], [.6, 1.2], [.58, 1.6, .3, 1.7, .28, 2.1], [.34, 2.36], [-.34, 2.38], [-.28, 2.12], [-.3, 1.7, -.58, 1.62, -.6, 1.22]]), ["fffaf0", "e3b78c"], Vector3.ZERO, .42)
 			for q in [[-.3, 1.3, .16, .12], [.34, 1.12, .13, .17], [-.34, .2, .14, .1], [.3, .16, .17, .1]]: Kit.paper(b, Kit.ell(q[2], q[3], 14), Kit.INK, Vector3(q[0], q[1], z))
 			Kit.paper(b, Kit.poly([[-.52, .4], [.53, .36], [.52, .92], [-.5, .95]]), "2f9bd0", Vector3(0, 0, z + .01))
-			_word(b, "Moo", .8, .44, "fff0d0", 0, .66, z + .025)
+			Letters.write(b, "Moo", "fat", .92, .42, "fff0d0", Vector3(0, .66, z + .02), {bend = {wave = .1, swell = .3}, drop = "14507a", by = .02})
 			cut(g, Kit.poly([[-.4, 0], [.4, -.02], [.36, .24], [-.36, .26]]), "tomato", Vector3(0, 2.34, .01), .44, {inset = .03})
 		"orange":
 			var b := cut(g, Kit.poly([[-.62, 0], [.64, -.03], [.64, 1.6], [.36, 2.2], [.36, 2.5], [-.38, 2.52], [-.38, 2.22], [-.64, 1.64]]), ["ff8a1f", "b8380c"], Vector3.ZERO, .5)
@@ -189,19 +191,19 @@ static func mixer(par: Node, pos: Vector3, k: String, s := 1.0) -> Node3D:
 			Kit.paper(b, Kit.ell(.46, .46, 30), "fff0d0", Vector3(0, 1.0, z))
 			Kit.paper(b, Kit.ell(.38, .38, 30), "ffb24d", Vector3(0, 1.0, z + .01))
 			for i in 8: Kit.paper(b, Kit.poly([[.06, -.02], [.36, -.022], [.36, .022], [.06, .02]]), "fff0d0", Vector3(0, 1.0, z + .02), {rz = i * TAU / 8})
-			_word(b, "Sunny", 1.0, .36, "fff0d0", 0, .32, z + .02)
+			Letters.write(b, "Sunny", "brush", 1.0, .42, "fff0d0", Vector3(0, .31, z + .02), {bend = {arch = -.05}, drop = "a3300a", by = .03})
 		"cola":
 			var b := cut(g, Kit.bez(-.46, 0, [[.48, -.02], [.6, .4, .3, .7, .46, 1.1], [.56, 1.5, .24, 1.7, .2, 2.2], [.2, 2.5], [-.2, 2.52], [-.2, 2.22], [-.26, 1.7, -.56, 1.5, -.46, 1.1], [-.3, .7, -.6, .4, -.46, 0]]), ["6e2f17", "33100f"], Vector3.ZERO, .42)
 			for x in [-.22, 0, .22]: Kit.paper(b, Kit.poly([[x - .03, .1], [x + .03, .1], [x + .03, .44], [x - .03, .44]]), "9a4a26", Vector3(0, 0, z))
 			Kit.paper(b, Kit.poly([[-.5, .6], [.52, .55], [.54, 1.16], [-.5, 1.2]]), "tomato", Vector3(0, 0, z + .01))
-			_word(b, "Kick", .84, .46, "fff0d0", 0, .88, z + .025)
+			Letters.write(b, "Kick", "block", .8, .42, "fff0d0", Vector3(.01, .88, z + .02), {bend = {rise = .16, flare = .3}, drop = "5c0f0a", by = .03})
 			cut(g, Kit.poly([[-.26, -.02], [-.13, .03], [0, -.02], [.13, .03], [.27, -.03], [.21, .2], [-.2, .22]]), "cream", Vector3(0, 2.46, .01), .44, {inset = .03})
 		_:
 			var b := cut(g, Kit.bez(0, -.02, [[.8, -.02, 1.0, 1.3, .3, 1.66], [.18, 1.9], [-.18, 1.92], [-.3, 1.68], [-1.0, 1.3, -.8, 0, 0, -.02]]), "leaf", Vector3.ZERO, .5)
 			z = .29
 			for q in [[-.4, 1.2], [.42, 1.24], [-.5, .5], [.48, .42], [.05, 1.42], [-.1, .2]]: Kit.paper(b, Kit.ell(.05, .04, 10), "2b7d3a", Vector3(q[0], q[1], z))
 			Kit.paper(b, Kit.poly([[-.66, .56], [.68, .52], [.66, 1.04], [-.64, 1.07]]), "zest", Vector3(0, 0, z + .01))
-			_word(b, "Limey", 1.1, .42, "1d5a2a", 0, .8, z + .025)
+			Letters.write(b, "Limey", "thorn", 1.12, .36, "1d5a2a", Vector3(0, .8, z + .02), {bend = {swell = .35}})
 			cut(g, Kit.poly([[-.2, 0], [.2, -.01], [.12, .42], [-.12, .43]]), "zest", Vector3(0, 1.88, .01), .4, {inset = .03})
 	Kit.trim(g)
 	return g
@@ -353,8 +355,9 @@ static func party_cup(par: Node, pos: Vector3, s := 1.0, c := "tomato", full := 
 	var n := Kit.grp(par, pos.x, pos.y, pos.z)
 	n.scale = Vector3.ONE * s
 	var b := Kit.grp(n)
-	Kit.add(b, Kit.lathe([[0, 0], [.33, 0], [.355, .3], [.385, .31], [.42, .62], [.45, .63], [.5, 1.0], [.44, 1.0], [.36, .4], [0, .4]], 28), c, Vector3.ZERO, 1.0, {line = .003})
-	Kit.add(b, Kit.lathe([[.5, .95], [.535, .965], [.535, 1.015], [.5, 1.03], [.45, 1.01]], 28), "cream", Vector3.ZERO, 1.0, {line = .0024})
+	Kit.add(b, Kit.lathe([[0, 0], [.33, 0], [.355, .3], [.385, .31], [.42, .62], [.45, .63], [.5, 1.0], [.44, 1.0], [.36, .4], [0, .4]], 28, false,
+		[[0, 0], [.33, 0], [.355, .3], [.385, .31], [.42, .62], [.45, .63], [.5, .95], [.535, .965], [.535, 1.015], [.5, 1.03], [0, 1.03]]), c, Vector3.ZERO, 1.0, {line = .003})
+	Kit.add(b, Kit.lathe([[.5, .95], [.535, .965], [.535, 1.015], [.5, 1.03], [.45, 1.01]], 28), "cream", Vector3.ZERO, 1.0, {line = 0.0})
 	if full > 0: Kit.add(b, Kit.lathe([[lerpf(.34, .46, full), lerpf(.4, .95, full)], [0, lerpf(.4, .95, full)]], 28), Kit.flat(drink), Vector3.ZERO, 1.0, {line = 0.0})
 	Kit.bake(b)
 	return n

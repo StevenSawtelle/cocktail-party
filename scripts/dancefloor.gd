@@ -1,253 +1,402 @@
 extends Parlor
-## Dance Floor Freeze. One of them secretly leads and the rest copy. The lights keep cutting out, and anybody may change in
-## the dark. When the music stops everybody votes. Every wrong vote pays whoever it lands on, so it is worth looking like
-## the lead when you are not. Each of them leads once.
-const KEYS := [["Left", "Left", ""], ["Up", "Up", ""], ["Down", "Down", ""], ["Right", "Right", ""]]
-var lead := 0             ## the seat that leads
-var step_ := 0            ## how many moves the lead has made
+## Dance Floor Freeze. Everybody on the floor is dressed the same, and four of them are you. Dance about with the crowd and
+## step on drinks to pocket them without looking as if you are after them. When the music stops, throw one at whoever you
+## think is really playing. Hit somebody and they lose what they pocketed. Hit a stranger and you pay for it.
+const COLS := 7
+const ROWS := 4
+const CROWD := 12
+const GX := 2.05
+const GZ := 1.78
+const Z0 := -2.0
+const FLOOR := .16
+const DIRS := {left = Vector2i(-1, 0), right = Vector2i(1, 0), fwd = Vector2i(0, -1), back = Vector2i(0, 1)}
+const HIT := 3
+var D := []               ## the dancers: {g, c: square, from, u, seat, dir, left}
+var who := []             ## seat to dancer
+var drinks := []          ## [square, golden]
+var glass := []           ## the drinks you can see
+var n_beat := 0
+var beat_t := 0.0
 var dancing := false
-var voting := false
-var dark := []            ## when the lights go out, and for how long: [start, length]
-var was_dark := false
-var last := 0.0           ## when the lead last moved
-var tiles := []
-var beam: Node3D
-var order_ := []
-var plan := {}            ## bots: seat to [when, which move]
-var shown := -1           ## who led, once it is out
+var aiming := false
+var mark := {}            ## seat to the dancer they are pointing at
+var want := {}            ## host: seat to the way they are going
+var sent := {}
+var sus := []             ## how often each dancer has stepped on a drink. Bots keep count, and so can you
+var lights := []
+var ring := []            ## where each of us is aiming
+var out_ := false         ## the disguises are off
+var host_ := 0            ## which character everybody has come as
 
 func _ready() -> void:
-	close_up(18.5, 11.0, Vector3(0, 1.75, .5))
+	close_up(18.0, 10.8, Vector3(0, .95, .15))
 	_begin()
+
+func _at(c: Vector2i, y := FLOOR) -> Vector3: return Vector3((c.x - (COLS - 1) / 2.0) * GX, y, Z0 + c.y * GZ)
 
 func _play() -> void:
 	await deal()
 	level()
-	Rooms.disco(W)
-	tiles = []
-	for i in 4:
-		var x := -5.85 + i * 3.9
-		var n := Kit.grp(W, x, 0, 1.2)
-		Kit.add(n, Kit.extrude(Kit.rrect(3.3, 3.0, .25), .14), Kit.flat("fff0d0"), Vector3(0, .07, 0), 1.0, {line = .0034, rx = -PI / 2})
-		var off := Kit.add(n, Kit.extrude(Kit.rrect(2.9, 2.6, .18), 0), Kit.flat("4a2f9a"), Vector3(0, .15, 0), 1.0, {line = 0.0, rx = -PI / 2})
-		var on_ := Kit.add(n, Kit.extrude(Kit.rrect(2.9, 2.6, .18), 0), Kit.flat("ffd84a"), Vector3(0, .156, 0), 1.0, {line = 0.0, rx = -PI / 2})
-		on_.visible = false
-		tiles.append([on_, off])
-	beam = Kit.grp(W, 0, 0, 1.0)
-	Kit.paper(beam, Kit.poly([[-1.75, 0], [1.75, 0], [.5, 11], [-.5, 11]]), "ffe08a", Vector3(0, .2, -1.2), {a = .42})
-	beam.visible = false
-	for i in 4:
-		var s: Dictionary = S[i]
-		s.merge({score = 0, card = "", spot_ = 0, still = true, big = 1.6, dx = 0.0, dz = .6, move_ = 0, lit = 99.0, since = 0.0}, true)
-		put(s, -5.85 + i * 3.9, 1.1, .15)
-		s.on = true
-		s.g.mood = "idle"
-	order_ = await N.agree("order", _order())
-	await countdown("Copy the lead dancer")
-	var rounds := 1 if practice else 4
-	for k in rounds:
-		stands(k + 1, rounds)
-		await _song(k)
-	live = false
 	low = false
+	dancing = false
+	aiming = false
+	out_ = false
+	Rooms.disco(W)
+	_floor()
+	for s in S:
+		s.merge({score = 0, card = "", hits_ = 0, bank = 0, still = true, big = .95, sip_ = 0.0, hot = false, quick_ = 0.0, dx = 0.0, dz = .6}, true)
+		s.g.visible = false
+		s.shadow.visible = false
+	# somebody none of you came as
+	var free_: Array = range(Garnish.CAST.size()).filter(func(i): return S.all(func(s): return s.p.ch != i))
+	host_ = await N.agree("as", free_.pick_random())
+	D = []
+	for i in CROWD:
+		var g := Garnish.make(W, host_, Vector3.ZERO, .86)
+		D.append({g = g, c = Vector2i.ZERO, from = Vector2i.ZERO, u = 1.0, seat = -1, dir = "", left = 0})
+	ring.clear()
+	for i in 4:
+		# one inside the other, so two people can aim at the same dancer
+		ring.append(Kit.grp(W))
+		Kit.add(ring[i], Kit.extrude(Kit.arc(.86 - i * .13, .1 if locals().size() > 1 else .16, 0, TAU * .999), 0), Kit.flat(G.colour(S[i].p).to_html(false) if locals().size() > 1 else "ffd84a"), Vector3.ZERO, 1.0, {line = 0.0, rx = -PI / 2})
+		ring[i].visible = false
+	await _seat_()
+	await countdown("Blend in")
+	live = true
+	var rounds := 1 if practice else int(tu("songs"))
+	for k in rounds:
+		stands(k + 1, rounds, "Song")
+		if k: await _again_()
+		await _song()
+	live = false
 	rank()
 
-func _order() -> Array:
-	var l := [0, 1, 2, 3]
-	l.shuffle()
-	return l
+func _floor() -> void:
+	var g := Kit.grp(W)
+	Kit.add(g, Kit.extrude(Kit.rrect(COLS * GX + .5, ROWS * GZ + .5, .3), .13), Kit.flat("fff0d0"), Vector3(0, .065, Z0 + (ROWS - 1) * GZ / 2), 1.0, {line = .0036, rx = -PI / 2})
+	Kit.bake(g)
+	lights = []
+	for k in 2:
+		var n := Kit.grp(W)
+		for x in COLS: for z in ROWS:
+			var on_ := (x + z) % 2 == k
+			Kit.add(n, Kit.extrude(Kit.rrect(GX - .16, GZ - .16, .16), 0), Kit.flat(["ff4f9a", "ffb81c", "20c0b4"][(x + z * 2) % 3] if on_ else "4a2f9a"), Vector3((x - (COLS - 1) / 2.0) * GX, .14, Z0 + z * GZ), 1.0, {line = 0.0, rx = -PI / 2})
+		Kit.bake(n)
+		n.visible = k == 0
+		lights.append(n)
 
-func _song(k: int) -> void:
-	lead = order_[k]
-	shown = -1
-	step_ = 0
-	plan = {}
-	beam.visible = false
+## Everybody takes a square, and nobody but you knows which one is you.
+func _seat_() -> void:
+	var cells := []
+	for x in COLS: for z in ROWS: cells.append(Vector2i(x, z))
+	cells.shuffle()
+	var l := range(CROWD)
+	l.shuffle()
+	var a: Array = await N.agree("floor", [cells.slice(0, CROWD), l.slice(0, S.size()), [[cells[CROWD], false], [cells[CROWD + 1], false], [cells[CROWD + 2], true]]])
+	who = a[1]
+	drinks = a[2]
+	sus = []
+	sus.resize(CROWD)
+	sus.fill(0.0)
+	for i in CROWD: D[i].merge({c = a[0][i], from = a[0][i], u = 1.0, seat = who.find(i), dir = "", left = 0}, true)
+	for d in D:
+		d.g.visible = true
+		d.g.mood = "idle"
+	for s in S: s.bank = 0
+	want = {}
+	sent = {}
+	mark = {}
+	n_beat = 0
+	_pour_()
+
+func _again_() -> void:
+	await sweep()
+	out_ = false
 	for s in S:
-		s.move_ = 0
-		s.solo_ = 0
-		s.lit = INF
+		s.g.visible = false
 		s.g.mood = "idle"
-	Dress.say(top, "You lead this one" if S[lead] == me else "One of them is leading")
-	notice("Strike a pose" if S[lead] == me else "Copy the lead dancer", "Keep changing. Don't get caught" if S[lead] == me else "Fool somebody and score. Watch who moves first", ["Arrows", "Stick", ""], true)
-	G.sfx("ding" if S[lead] == me else "blip")
-	await wait(1.7)
-	if S[lead] != me: board = {}
-	var cuts := []
-	var u := randf_range(1.5, 2.4)
-	while u < tu("dance") - .9:
-		cuts.append([u, tu("dark") * randf_range(.85, 1.2)])
-		u += randf_range(1.9, 3.0) / maxf(.2, tu("cuts"))
-	cuts = await N.agree("dark", cuts)
-	var t: float = await N.meet("dance")
-	G.sfx("go")
-	dark = cuts.map(func(q): return [t + q[0], q[1]])
-	was_dark = false
-	last = t - .8
-	dancing = true
-	live = true
+	await _seat_()
+	unsweep()
+
+## Put out the glasses that are on the floor now.
+func _pour_() -> void:
+	for n in glass: if is_instance_valid(n): n.queue_free()
+	glass = []
+	for q in drinks:
+		var n := Kit.grp(W)
+		n.position = _at(q[0], .145)
+		Kit.add(n, Kit.extrude(Kit.ell(.62, .5, 30), 0), Kit.flat("fff0d0" if not q[1] else "ffd84a"), Vector3(0, .004, 0), 1.0, {line = 0.0, rx = -PI / 2})
+		Props.shot(n, "ffd84a" if q[1] else "ff6a13", .2, .26, .5)
+		Kit.bake(n)
+		glass.append(n)
+
+func _song() -> void:
 	Dress.say(top, "Dance!")
-	while N.clock() < t + tu("dance"):
-		drain(t + tu("dance") - N.clock(), tu("dance"))
+	var t: float = await N.meet("dance")
+	beat_t = t + .5
+	dancing = true
+	G.sfx("go")
+	var secs: float = tu("dance")
+	while N.clock() < t + secs:
 		await get_tree().process_frame
+		var c := N.clock()
+		drain(t + secs - c, secs)
+		_steer()
+		if (N.boss or practice) and c > beat_t and t + secs - c > .3:
+			beat_t += tu("beat")
+			_beat()
 	dancing = false
-	dark = []
 	board = {}
-	plan = {}
 	Dress.say(top, "Freeze!")
 	G.sfx("lose", 1.4)
 	kick(.15)
-	await wait(.8)
-	# who was it?
-	Dress.say(top, "Who was leading?")
-	voting = true
-	var r := await gather(tu("vote"), _vote)
-	voting = false
+	await wait(.9)
+	Dress.say(top, "Who is real?")
+	mark = {}
+	for s in S: mark[s.p.slot] = -1
+	for s in locals(): mark[s.p.slot] = _near(who[s.p.slot])
+	aiming = true
+	var r := await gather(tu("vote"), _bot_aim)
+	aiming = false
 	most_ = 0.0
 	board = {}
-	Dress.say(top, "It was...")
-	G.sfx("drum")
-	await wait(.9)
-	shown = lead
-	beam.position.x = S[lead].x
-	beam.visible = true
-	var l: Dictionary = S[lead]
-	Dress.say(top, "%s!" % name_(l))
-	G.sfx("ding")
-	G.sfx("cheer")
-	l.g.pop(12)
-	var fooled := 0
-	for s in S:
-		if s == l: continue
-		var v = r[s.p.slot][0]
-		if v != null and int(v) == lead:
-			s.score += 2
-			s.spot_ += 1
-			s.g.mood = "happy"
-			pop("Spotted! +2", s.x, s.z, G.loud(s.p), .4)
-		else:
-			fooled += 1
-			s.g.mood = "sad"
-			pop("Fooled", s.x, s.z, Color("ff8d74"), .4)
-	# a wrong finger pays whoever it is pointing at
-	for o in S:
-		if o == l: continue
-		var n: int = S.filter(func(s): return s != l and s != o and r[s.p.slot][0] != null and int(r[s.p.slot][0]) == o.p.slot).size()
-		if n == 0: continue
-		o.score += n
-		o.g.mood = "happy"
-		pop("Looked guilty +%d" % n, o.x, o.z, G.loud(o.p), 1.3)
-	if fooled:
-		l.score += fooled
-		l.g.mood = "happy"
-		pop("+%d" % fooled, l.x, l.z, G.loud(l.p), .9)
-	for s in S: s.move_ = 0
-	await wait(1.9)
-	if N.wired: await N.meet("next")
+	for q in ring: q.visible = false
+	await _splash(r)
 
-func _vote(s: Dictionary) -> void:
-	if s.p.slot == lead:
-		say(s, -1)
-		return
-	await wait(randf_range(.6, 2.2))
-	if not voting: return
-	# whoever moved about the most on their own looks guilty to a bot as well
-	var l := range(4).filter(func(i): return i != s.p.slot and i != lead)
-	l.sort_custom(func(a, b): return S[a].get("solo_", 0) > S[b].get("solo_", 0))
-	l.append(l[0])
-	say(s, lead if randf() < skill01(.12, .42) else l.pick_random())
+# ---------- dancing ----------
+## Which way the people here want to go. The step itself comes on the beat, with everybody else's.
+func _steer() -> void:
+	if G.auto: return
+	for s in locals():
+		var i: int = s.p.slot
+		var w := ""
+		for k in DIRS: if holds(s, k): w = k
+		if w == "" and G.mouse(s.p) and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			var v := mouse_() - at(D[who[i]].g.position + Vector3(0, .6, 0))
+			if v.length() > 34: w = ("left" if v.x < 0 else "right") if absf(v.x) > absf(v.y) else "fwd" if v.y < 0 else "back"
+		for k in DIRS: if pressed(s, k): s.tap_ = [k, n_beat]
+		# a quick tap counts for the next beat
+		if w == "" and s.get("tap_", ["", -1])[1] == n_beat: w = s.tap_[0]
+		if sent.get(i, "") != w:
+			sent[i] = w
+			N.req("want", [i, w])
 
-const SPOT := [0, 3, 1, 2]    ## left, right, up, down: which place in the row
-func heard(s: Dictionary) -> Variant:
-	if not voting: return null
-	if s.p.slot == lead: return -1
-	if poked(s) >= 0: return poked(s)
-	var w := way(s)
-	return null if w < 0 or SPOT[w] == s.p.slot else SPOT[w]
+func _taken(c: Vector2i) -> bool: return D.any(func(d): return d.c == c)
+func _in(c: Vector2i) -> bool: return c.x >= 0 and c.y >= 0 and c.x < COLS and c.y < ROWS
 
-func _process(dt: float) -> void:
-	super(dt)
-	if tiles.size() < 4 or not is_instance_valid(tiles[0][0]): return
-	var c := N.clock()
-	for i in 4:
-		var s: Dictionary = S[i]
-		if not s.has("move_"): continue
-		s.g.pose = s.move_
-		s.shadow.position.y = .17
-		tiles[i][0].visible = (dancing and c > s.lit) or shown == i
-	if not dancing or phase != "play": return
-	var off_ := out_now()
-	if off_ != was_dark:
-		was_dark = off_
-		G.sfx("tick", .55 if off_ else 1.1)
-	if not G.auto:
-		for s in locals():
-			var w := way(s)
-			if w >= 0 and w + 1 != s.move_: _strike(s, w + 1)
-	for s in bots():
-		if s.p.slot == lead:
-			# a good lead waits for the dark
-			var next: Array = dark.filter(func(q): return q[0] > c - .1)
-			if not plan.has(lead): plan[lead] = [next[0][0] + randf_range(.1, .4) if next and next[0][0] - c < tu("least_") - .3 and randf() < skill01(.35, .8) else last + randf_range(.85, 1.45), _other(s.move_)]
-		elif not plan.has(s.p.slot) and randf() < dt * (1.6 if off_ else skill01(.05, .14)): plan[s.p.slot] = [c + .05, _other(s.move_)]     # shows off, and looks guilty
-		if plan.has(s.p.slot) and c > plan[s.p.slot][0]:
-			var m: int = plan[s.p.slot][1]
-			plan.erase(s.p.slot)
-			if m != s.move_: _strike(s, m)
-	# somebody who only stands there gives the game away, so the music moves them on
-	if N.boss and c > last + tu("least_"): ask("push%d" % step_, "move", [lead, _other(S[lead].move_), step_])
+## A dancer nobody is playing, or a bot: a few steps one way, a rest, and sometimes toward a drink, like anybody.
+func _wander(d: Dictionary, keen: float) -> String:
+	if randf() < .2: return ""
+	if d.left <= 0:
+		d.left = randi_range(1, 3)
+		d.dir = DIRS.keys().pick_random()
+		if randf() < keen:
+			var best := 99
+			for q in drinks:
+				var v: Vector2i = q[0] - d.c
+				var far := absi(v.x) + absi(v.y)
+				if far == 0 or far >= best or far > 5: continue
+				best = far
+				d.dir = ("left" if v.x < 0 else "right") if absi(v.x) > absi(v.y) else "fwd" if v.y < 0 else "back"
+				d.left = maxi(1, maxi(absi(v.x), absi(v.y)))
+	d.left -= 1
+	if not _in(d.c + DIRS[d.dir]): d.left = 0
+	return d.dir
 
-func out_now() -> bool:
-	var c := N.clock()
-	return dark.any(func(q): return c > q[0] and c < q[0] + q[1])
-
-func _move(s: Dictionary, _i: Dictionary) -> void: s.punch = maxf(0, s.punch - STEP)
-
-func _other(m: int) -> int: return ([1, 2, 3, 4].filter(func(i): return i != m)).pick_random()
-func _strike(s: Dictionary, m: int) -> void: N.req("move", [s.p.slot, m, -1])
+## Host: everybody steps at once, and nobody steps on anybody.
+func _beat() -> void:
+	var l := range(CROWD)
+	l.shuffle()
+	var took := []
+	var left_ := drinks.duplicate(true)
+	for i in l:
+		var d: Dictionary = D[i]
+		var bot_: bool = d.seat >= 0 and (G.auto or not S[d.seat].p.owner)
+		var w: String = _wander(d, skill01(.55, .75) if bot_ else tu("keen")) if d.seat < 0 or bot_ else want.get(d.seat, "")
+		if w == "": continue
+		var to: Vector2i = d.c + DIRS[w]
+		if not _in(to) or _taken(to): continue
+		d.c = to      # so the next one along sees it. Everybody else hears about it below
+		for q in left_: if q[0] == to:
+			took.append([i, q[1]])
+			left_.erase(q)
+			break
+	while left_.size() < int(tu("drinks")):
+		var c := Vector2i(randi() % COLS, randi() % ROWS)
+		if _taken(c) or left_.any(func(q): return q[0] == c): continue
+		left_.append([c, randf() < .2])
+	N.tell("beat", [n_beat + 1, D.map(func(d): return d.c), left_, took])
 
 func allow(n: String, a: Array) -> bool:
-	if n == "move": return dancing and (a[2] < 0 or a[2] == step_)
+	if n == "want": return dancing
 	return super(n, a)
 
 func on_ev(n: String, a: Array) -> void:
 	super(n, a)
-	if n != "move" or not dancing: return
-	var s: Dictionary = S[a[0]]
-	var c := N.clock()
-	s.move_ = a[1]
-	s.g.pop(7)
-	if not out_now() or s in locals(): G.sfx("blip", [0, .8, 1.0, 1.25, .65][a[1]])
-	if a[0] == lead:
-		step_ += 1
-		last = c
-		# the lead's own tile goes dark for a moment as well, or it would be the only one always lit
-		s.lit = c + .35 + fposmod(step_ * .37 + lead * .21, .5)
-		for o in S:
-			if o == s: continue
-			o.lit = c if o.move_ == s.move_ else INF
-			if N.drives(o.p) and (not o.p.human or G.auto):
-				plan[o.p.slot] = [c + tu("late") + randf_range(0, skill01(.7, .4)), a[1] if randf() < skill01(.8, .95) else _other(a[1])]
-	else:
-		s.lit = c + .05 if s.move_ == S[lead].move_ else INF
-		if s.move_ != S[lead].move_: s.solo_ = s.get("solo_", 0) + 1
+	match n:
+		"want": want[int(a[0])] = a[1]
+		"beat":
+			if D.size() < CROWD: return
+			n_beat = a[0]
+			for i in CROWD:
+				var d: Dictionary = D[i]
+				d.from = d.get("was", d.from)
+				d.c = a[1][i]
+				d.u = 0.0
+				d.g.pop(4)
+			for k in 2: lights[k].visible = k == n_beat % 2
+			var fresh_: bool = a[2] != drinks
+			drinks = a[2]
+			if fresh_: _pour_()
+			for q in a[3]:
+				sus[q[0]] += 1.0
+				G.sfx("pluck", .8)
+				Fx.burst(W, _at(D[q[0]].c, .6), ["ffd84a", "ff6a13"], 6, 3.0, .08, .15)
+				var k := who.find(q[0])
+				if k < 0: continue
+				S[k].bank += 3 if q[1] else 1
+
+# ---------- throwing ----------
+## The dancer nearest to this one, to start from.
+func _near(i: int) -> int:
+	var l := range(CROWD).filter(func(k): return k != i)
+	l.sort_custom(func(a, b): return (D[a].c - D[i].c).length_squared() < (D[b].c - D[i].c).length_squared())
+	return l[0]
+
+func heard(s: Dictionary) -> Variant:
+	if not aiming: return null
+	var i: int = s.p.slot
+	if G.mouse(s.p):
+		var best := 70.0
+		var m := mouse_()
+		var on_ := -1
+		for k in CROWD:
+			var far := m.distance_to(at(D[k].g.position + Vector3(0, .9, 0)))
+			if k != who[i] and far < best:
+				best = far
+				on_ = k
+		if on_ >= 0 and Input.get_last_mouse_velocity().length() > 4: mark[i] = on_
+		if on_ >= 0 and pressed(s, "shove") and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): return on_
+	for k in DIRS:
+		if not pressed(s, k): continue
+		var v := Vector2(DIRS[k])
+		var best := 99.0
+		var to: int = mark[i]
+		for j in CROWD:
+			if j == who[i] or j == mark[i]: continue
+			var d := Vector2(D[j].c - D[mark[i]].c)
+			if d.dot(v) <= .01: continue
+			var far := d.dot(v) + absf(d.dot(v.orthogonal())) * 1.9
+			if far < best:
+				best = far
+				to = j
+		mark[i] = to
+		G.sfx("blip")
+	if pressed(s, "hop"): return mark[i]
+	return null
+
+func _bot_aim(s: Dictionary) -> void:
+	await wait(randf_range(1.0, 3.0))
+	if not aiming: return
+	var l := range(CROWD).filter(func(k): return k != who[s.p.slot])
+	var see := {}
+	for k in l: see[k] = sus[k] * skill01(.5, 1.0) + randf() * skill01(3.2, 1.6)
+	l.sort_custom(func(a, b): return see[a] > see[b])
+	say(s, l[0])
+
+func _splash(r: Array) -> void:
+	G.sfx("whoosh")
+	var hit := {}
+	for s in S:
+		var v = r[s.p.slot][0]
+		if v == null or int(v) < 0: continue
+		var k := int(v)
+		var a: Vector3 = D[who[s.p.slot]].g.position + Vector3(0, 1.2, .3)
+		var b: Vector3 = D[k].g.position + Vector3(0, .9, .3)
+		for j in 10:
+			var n := Kit.add(W, Kit.ball(), Kit.flat(G.colour(s.p)), a, randf_range(.12, .2), {line = .002})
+			var e := b + Vector3(randf_range(-.25, .25), randf_range(-.3, .3), 0)
+			var tw := n.create_tween()
+			tw.tween_interval(j * .012)
+			tw.tween_method(func(u: float): n.position = a.lerp(e, u) + Vector3(0, sin(u * PI) * 1.6, 0), 0.0, 1.0, .45)
+			tw.tween_callback(n.queue_free)
+		if not hit.has(k): hit[k] = []
+		hit[k].append(s)
+	await wait(.5)
+	G.sfx("splash")
+	kick(.2)
+	for k in hit:
+		D[k].g.pop(-9)
+		Fx.burst(W, D[k].g.position + Vector3(0, .9, .4), ["ffd27a", "ff8a1f", "ffffff"], 12, 5.0, .13, .15)
+	await wait(.55)
+	# off with the disguises
+	out_ = true
+	Dress.say(top, "There you are!")
+	G.sfx("cheer")
+	for s in S:
+		var d: Dictionary = D[who[s.p.slot]]
+		put(s, d.g.position.x, d.g.position.z, FLOOR)
+		s.on = true
+		s.big = 1.05
+		d.g.visible = false
+		s.g.visible = true
+		s.g.pop(10)
+	await wait(.7)
+	for s in S:
+		var i: int = s.p.slot
+		var by: Array = hit.get(who[i], [])
+		var v = r[i][0]
+		var got_ := 0
+		if v != null and int(v) >= 0: got_ = HIT if who.has(int(v)) else -1
+		s.hits_ += int(got_ > 0)
+		var kept: int = 0 if by else s.bank
+		s.score = maxi(0, s.score + kept + got_)
+		s.g.mood = "sad" if by else "happy"
+		var y := 1.1
+		if by: pop("Lost %d" % s.bank if s.bank else "Splashed!", s.x, s.z, Color("ff8d74"), y)
+		else: pop("Kept %d" % kept, s.x, s.z, Color("ffd84a"), y)
+		if got_: pop("Hit +%d" % got_ if got_ > 0 else "Stranger -1", s.x, s.z, G.loud(s.p) if got_ > 0 else Color("ff8d74"), y + .75)
+		if by and s in locals(): G.buzz(s.p)
+	G.sfx("coin")
+	await wait(2.3)
+	if N.wired: await N.meet("next")
+
+# ---------- picture ----------
+func _process(dt: float) -> void:
+	super(dt)
+	if D.size() < CROWD or not is_instance_valid(D[0].g): return
+	for d in D:
+		if d.u < 1:
+			d.u = minf(1, d.u + dt / .26)
+			if d.u >= 1: d.from = d.c
+		var u := smoothstep(0, 1, d.u)
+		var p := _at(d.from).lerp(_at(d.c), u)
+		d.was = d.c
+		d.g.position = p + Vector3(0, sin(u * PI) * (.42 if d.from != d.c else .12), 0)
+		d.g.face = lerpf(d.g.face, clampf((d.c.x - d.from.x) * .8, -.8, .8) if d.u < 1 else .1, minf(1, dt * 12))
+	for i in glass.size(): if is_instance_valid(glass[i]): glass[i].position.y = .145 + absf(sin(now * 3 + i)) * .05
+	for s in S: if s.has("shadow"): s.shadow.visible = out_
+	if aiming and not G.auto:
+		for s in locals():
+			var q: Node3D = ring[s.p.slot]
+			q.visible = not mine.has(s.p.slot) and mark.get(s.p.slot, -1) >= 0
+			if q.visible: q.position = _at(D[mark[s.p.slot]].c, .15 + s.p.slot * .004)
+			q.scale = Vector3.ONE * (1 + .06 * sin(now * 9))
 
 func draw_on() -> void:
-	if dancing and out_now():
-		# lights out: only their eyes, and you cannot tell what they are up to
-		ui.draw_rect(Rect2(Vector2.ZERO, ui.size), Color("120a2c"))
-		for s in S:
-			var e := at(spot(s) + Vector3(0, 1.55, .3))
-			var shut := fposmod(now * .9 + s.p.slot * .37, 1.0) < .08
-			for d in [-1, 1]:
-				if shut: continue
-				ui.draw_circle(e + Vector2(d * 15, 0), 12, UI.CREAM, true, -1, true)
-				ui.draw_circle(e + Vector2(d * 15 + 2, 1), 5, UI.INK, true, -1, true)
-	if voting and not mine.has(me.p.slot) and S[lead] != me and not G.auto:
-		for i in 4:
-			if S[i] == me: continue
-			var k: Array = KEYS[i]
-			var c := at(Vector3(S[i].x, 0, 3.1)) + Vector2(0, 8)
-			var w := UI.capw(G.cap(me.p, k), 34)
-			UI.keycap(ui, G.cap(me.p, k), c - Vector2(w / 2, 0), 34)
-	elif voting and S[lead] == me: tag(me, "Look innocent", Color("ffd84a"), 2.0)
+	if D.size() < CROWD or G.auto and not practice: return
+	if out_ or phase != "play": return
+	var us := locals()
+	if aiming and us.any(func(s): return not mine.has(s.p.slot)): notice("Splash somebody real", "Get it right for %d. A stranger costs you 1" % HIT, ["Space or click", "A", ""])
+	# whoever you are aiming at, over their head where the crowd cannot hide it
+	if aiming: for s in us:
+		var m: int = mark.get(s.p.slot, -1)
+		if m >= 0 and not mine.has(s.p.slot): pointer(at(D[m].g.position + Vector3(0, 2.0, 0)) + Vector2((us.find(s) - (us.size() - 1) / 2.0) * 26, sin(now * 9) * 4), s, G.colour(s.p) if us.size() > 1 else Color("ffd84a"))
+	# sharing a screen? Then nobody is pointed out, or everybody would know. You find yourself by how you move
+	if us.size() != 1: return
+	var s: Dictionary = us[0]
+	pointer(at(D[who[s.p.slot]].g.position + Vector3(0, 1.85, 0)) + Vector2(0, sin(now * 6) * 3), s, G.colour(s.p))
+	if dancing or aiming: UI.small(ui, "Pocketed: %d" % s.bank, Vector2(26, ui.size.y - 122), 24)
+
+## The arrow over your seat would give you away, so there is none.
+func arrow(_s: Dictionary, _c: Color) -> void: pass

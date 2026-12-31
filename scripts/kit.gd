@@ -182,8 +182,10 @@ static func soft_cube(p := 7.0) -> ArrayMesh:
 	_soft = _mesh(vs, ns, idx)
 	return _soft
 
-static func lathe(prof: Array, seg := 36, smooth := false) -> ArrayMesh:
-	var key := "l%s%d%s" % [prof, seg, smooth]
+## Something you can look into gets its line from its outside only, with a lid on. Its inside wall would grow a line of its
+## own that fights with the rim. around: the outside to draw round, when a rim or a band sticks out further.
+static func lathe(prof: Array, seg := 36, smooth := false, around := []) -> ArrayMesh:
+	var key := "l%s%d%s%s" % [prof, seg, smooth, around]
 	if _geo.has(key): return _geo[key]
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -208,7 +210,21 @@ static func lathe(prof: Array, seg := 36, smooth := false) -> ArrayMesh:
 			if prof[k][0] > .0001: idx.append_array([a, a + 1, b])
 			if prof[k + 1][0] > .0001: idx.append_array([a + 1, b + 1, b])
 	_geo[key] = _mesh(v, n, idx)
+	if around.is_empty(): around = _outside(prof)
+	if around: _geo[key].set_meta("outline", outline(lathe(around, seg)))
 	return _geo[key]
+
+## The outside of an open vessel, closed at the top. Nothing for a shape that is not open.
+static func _outside(p: Array) -> Array:
+	var k := 0
+	var low: float = p[0][1]
+	for i in p.size():
+		if p[i][1] >= p[k][1]: k = i
+		low = minf(low, p[i][1])
+	var in_: float = p[k][1]
+	for i in range(k, p.size()): in_ = minf(in_, p[i][1])
+	if k == p.size() - 1 or p[k][0] < .05 or p[k][1] - in_ < .1 * (p[k][1] - low) or p[-1][0] > p[k][0]: return []
+	return p.slice(0, k + 1) + [[0, p[k][1]]]
 
 static func ball() -> ArrayMesh:
 	var p := []

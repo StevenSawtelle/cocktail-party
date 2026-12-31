@@ -144,7 +144,7 @@ func _half(k: int, most: int) -> int:
 	Dress.say(top, "%s to bat" % tabs[k] if k == 0 and inning == 1 else "Swap! %s to bat" % tabs[k])
 	G.sfx("ding")
 	await wait(1.6)
-	while out_ < int(tu("outs")) and ups < mini(most, 7):
+	while out_ < int(tu("outs")) and ups < mini(most, 4):
 		var got_: int = await _up()
 		best = maxi(best, got_)
 		ups += 1

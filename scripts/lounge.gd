@@ -536,7 +536,7 @@ static func _shelf(g: Node3D, out: Dictionary, w: Node3D) -> void:
 	var s := Kit.grp(g, -31.0, 17.0, -17.4)
 	s.scale = Vector3.ONE * .68
 	Kit.add(s, Kit.extrude(Kit.poly([[-19, -2.8], [16, -3.6], [22, .4], [16.6, 3.8], [-18, 3.0]]), .8), Kit.flat("0b4a58"), Vector3.ZERO, 1.0, {line = .004})
-	Kit.text3(w, "Starlite Lounge", 2.86, "ffd84a", Vector3(-31.4, 17.14, -17.06))
+	Letters.write(s, "Starlite Lounge", "script", 32, 5.6, "ffd84a", Vector3(-.6, .15, .42), {drop = "f0641c", by = .015, step = .02})
 	out.blink = []
 	for i in 18:
 		var u := i / 17.0

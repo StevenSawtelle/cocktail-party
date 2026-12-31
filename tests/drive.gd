@@ -598,6 +598,10 @@ func run(plan: PackedStringArray) -> void:
 				await w(.12)
 			"who_": print("SEATS ", G.hands, " ", G.players.map(func(p): return [p.name, p.human, p.hand]), " screen ", G.screen.get_script().resource_path.get_file(), " picks ", G.screen.get("claimed"))
 			"mode": G.mode = a[1]
+			"sides":
+				# the picker for one game
+				if G.players.is_empty(): G.seat([0])
+				Mini.open_up(a[1]); await w(1.2)
 			"crew":
 				# this many people at this computer: two on the keyboard, the rest on pads
 				var all_ := ["wasd", "arrows", "pad0", "pad1"].slice(0, int(a[1]))

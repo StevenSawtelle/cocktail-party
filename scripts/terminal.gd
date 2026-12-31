@@ -612,7 +612,7 @@ func _desk(g: Node3D, m: Sets.Mover) -> void:
 	for x in [-1.5, 1.5]: Kit.add(d, Kit.extrude(Kit.rrect(.2, 3.3, .06), .2), Kit.flat("fff0d0"), Vector3(x, 1.65, -.75), 1.0, {line = .003})
 	Kit.add(d, Kit.extrude(Kit.bez(-1.95, 2.85, [[1.95, 2.85], [2.1, 3.3, 2.0, 3.7, 1.7, 3.8], [.9, 4.15, -.9, 4.15, -1.7, 3.8], [-2.0, 3.7, -2.1, 3.3, -1.95, 2.85]]), .25), Kit.flat("ffb81c"), Vector3(0, 0, -.75), 1.0, {line = .0036})
 	Kit.paper(d, Kit.bez(-1.75, 2.98, [[1.75, 2.98], [1.88, 3.3, 1.8, 3.58, 1.55, 3.66], [.8, 3.96, -.8, 3.96, -1.55, 3.66], [-1.8, 3.58, -1.88, 3.3, -1.75, 2.98]]), "f03a22", Vector3(0, 0, -.6))
-	Kit.text3(d, "Check-in", .62, "fff0d0", Vector3(0, 3.38, -.57))
+	Letters.write(d, "Check-in", "brush", 3.0, .62, "fff0d0", Vector3(0, 3.4, -.59), {drop = "8f1b14", by = .02})
 	# the counter: a rounded front in stripes, a gold kick rail and a pale top
 	Kit.add(d, Kit.extrude(Kit.rrect(3.5, 1.3, .55), 1.0), Kit.flat("0b5f66"), Vector3(0, .66, 0), 1.0, {line = .0036})
 	for i in 7: Kit.paper(d, Kit.rrect(.3, .98, .1), "0fa39a" if i % 2 == 0 else "14b3a8", Vector3((i - 3) * .42, .7, .52))
@@ -649,8 +649,8 @@ func _gate(g: Node3D, i: int) -> void:
 	for x in [-1.95, 1.95]: Kit.add(n, Kit.extrude(Kit.rrect(.6, 3.6, .1), .5), Kit.flat(a), Vector3(x, 1.8, 0), 1.0, {line = .003})
 	Kit.add(n, Kit.extrude(Kit.rrect(5.0, 1.9, .16), .6), Kit.flat(a), Vector3(0, 4.35, .1), 1.0, {line = .004})
 	Kit.paper(n, Kit.rrect(4.66, 1.56, .1), "fff0d0", Vector3(0, 4.35, .42))
-	Kit.text3(n, "Gate %d" % (i + 1), .84, a, Vector3(0, 4.66, .45))
-	Kit.text3(n, q.name, .5, Kit.INK, Vector3(0, 3.95, .45))
+	Letters.write(n, "Gate %d" % (i + 1), "tall", 4.0, .66, a, Vector3(0, 4.66, .43))
+	Letters.write(n, q.name, "block", 4.2, .36, Kit.INK, Vector3(0, 3.93, .43))
 	# the way out to the plane
 	Kit.add(n, Kit.extrude(Kit.rrect(3.4, 3.2, .05), 0), Kit.flat("d98a4c"), Vector3(0, -.01, -1.6), 1.0, {line = 0.0, rx = -PI / 2})
 	# the mat you stand on
@@ -658,7 +658,7 @@ func _gate(g: Node3D, i: int) -> void:
 	for k in [[MAT, Kit.INK], [MAT - .1, a], [MAT - .5, "fff0d0"], [MAT - .66, a]]:
 		Kit.add(g, Kit.extrude(Kit.ell(k[0], k[0], 48), 0), Kit.flat(k[1]), Vector3(q.x, y, q.z), 1.0, {line = 0.0, rx = -PI / 2})
 		y += .006
-	Kit.text3(g, str(i + 1), 2.6, "fff0d0", Vector3(q.x - .08, y + .01, q.z + .1)).rotation.x = -PI / 2
+	Letters.write(g, str(i + 1), "western", 1.9, 1.9, "fff0d0", Vector3(q.x, y + .004, q.z + .1), {own = true}).rotation.x = -PI / 2
 
 func _bag(i: int) -> Node3D:
 	var n := Kit.grp(W)

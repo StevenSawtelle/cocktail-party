@@ -24,6 +24,5 @@ traychic ffd35c               # a car headlight
 corkpop 5c2718 8a441b 783818  # planks in the end of a cask, under its hoop
 bouncer ffd84a                # the beam of the torch
 rocks fff0d0 ffd9a0           # a splash of foam in the air
-pourdecisions ffffff          # the shine down the front of the glass, crossing the top of the drink
-champagne 12102a              # the badge on a glass somebody has filled
+pourdecisions ffffff 9fd6da   # the shine down the front of the glass; the open top, where a glass has no rim to close it
 barcrawl ffb81c               # a pennant on its pole

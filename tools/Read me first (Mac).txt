@@ -1,4 +1,4 @@
-COCKTAIL PARTY - test version 0.37.0
+COCKTAIL PARTY - test version 0.38.0
 
 START
 1. Unzip this folder and drag "Cocktail Party" into Applications.

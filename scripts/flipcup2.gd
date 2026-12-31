@@ -1,6 +1,6 @@
 extends Arena
 ## Flip Cup 2. The real thing: drink it, hang it off the edge, flick it, and it has to land on its feet.
-## Two against two. First side to ten standing cups wins. The cup is really tumbling, corner by corner.
+## Two against two. First side to fifteen standing cups wins. The cup is really tumbling, corner by corner.
 var GOAL: int:
 	get: return int(tu("goal"))
 var TIME: float:

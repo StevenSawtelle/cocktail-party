@@ -1,11 +1,14 @@
 extends Parlor
-## Champagne Tower. Everybody walks along a plank over the same tower and pours. A full glass runs over into the two
-## below it. Whoever's drop fills a glass takes the point, and whoever pours on the floor loses one.
+## Champagne Tower. Two planks over one tower, with ladders between them. A full glass runs over into the two below it, and
+## whoever's drop fills a glass takes the point. Pour on the floor and you lose one. Down low you pour quicker. Up high you
+## can pour on somebody's head.
 const ROWS := [[4, 5, 6], [6, 7, 8], [5, 6, 7, 8]]    ## how many glasses in each row, top row first. Wide enough for four to work side by side
 const WIDE := 1.45        ## from one glass to the next
 const HIGH := 1.12        ## from one row to the next
 const FOOT := 1.68        ## where the bottom bowls sit
-const PLANK := 7.5
+const LV := [6.75, 9.45]   ## the two planks
+const LZ := [-.7, -1.95]
+const STEPS := [-5.0, 0.0, 5.0]   ## where the ladders are
 const END := 4.6
 var n_ := 0               ## rows in this tower
 var glasses := []         ## {x, y, n, drink, lv, by, gold, kids, over, drops}
@@ -18,57 +21,88 @@ var going := false
 var round_ := 0
 
 func _ready() -> void:
-	close_up(18.5, 12.9, Vector3(0, 5.55, .5))
+	close_up(20.4, 15.3, Vector3(0, 6.5, .5))
 	run = 7.0
 	_begin()
 
 func _play() -> void:
 	await deal()
 	level()
-	for s in S: s.merge({score = 0, card = "", gold_ = 0, pour = false, jam = 0.0, tx = 0.0, still = true, big = 1.15, dx = 0.0, dz = .6}, true)
+	for s in S: s.merge({score = 0, card = "", gold_ = 0, pour = false, jam = 0.0, tx = 0.0, lvl = 0, climb = 0.0, to_l = 0, wet = -9.0, still = true, big = 1.15, dx = 0.0, dz = .6}, true)
 	Rooms.ballroom(W)
 	_plank()
 	var rounds := 1 if practice else int(tu("rounds"))
 	for k in rounds:
-		round_ = k
 		stands(k + 1, rounds, "Tower")
-		if k: await sweep()
-		await _tower(ROWS[mini(k + (1 if practice else 0), 2)])
-		for i in 4:
-			put(S[i], [-4.5, -1.5, 1.5, 4.5][i], -.7 + i * .3 - .45, PLANK)
-			S[i].merge({on = true, pour = false, jam = 0.0, leap = {}}, true)
-			S[i].g.mood = "idle"
-		if k:
-			unsweep()
-			phase = "play"
-		else: await countdown("Fill the glasses. Not the floor")
-		await N.meet("pour")
-		clock = 0.0
-		live = true
-		going = true
-		Dress.say(top, "Pour!")
-		while going: await get_tree().process_frame
-		for s in S: s.pour = false
-		Dress.say(top, "All full!" if glasses.all(func(g): return g.lv >= 1) else "Last drop!")
-		G.sfx("glass")
-		G.sfx("cheer")
-		if practice:
-			for g in glasses: g.lv = 0.0
-		await wait(1.6)
+		await _round_of(k)
 	live = false
 	low = false
 	rank()
 
+## One tower, from standing up to the last drop.
+func _round_of(k: int) -> void:
+	round_ = k
+	if k: await sweep()
+	await _tower(ROWS[mini(k + (1 if practice else 0), 2)])
+	for i in 4:
+		# two up and two down, and the other way about next time
+		var up_: int = (i + k) % 2
+		put(S[i], [-3.6, -1.6, 1.6, 3.6][i], LZ[up_], LV[up_])
+		S[i].merge({on = true, pour = false, jam = 0.0, lvl = up_, climb = 0.0, to_l = up_, wet = -9.0}, true)
+		S[i].g.mood = "idle"
+	if k:
+		unsweep()
+		phase = "play"
+	else: await countdown("Fill the glasses. Not the floor")
+	await N.meet("pour")
+	clock = 0.0
+	live = true
+	going = true
+	Dress.say(top, "Pour!")
+	while going: await get_tree().process_frame
+	for s in S: s.pour = false
+	Dress.say(top, "All full!" if glasses.all(func(g): return g.lv >= 1) else "Last drop!")
+	G.sfx("glass")
+	G.sfx("cheer")
+	if practice:
+		for g in glasses: g.lv = 0.0
+	await wait(1.6)
+
 func _plank() -> void:
 	var g := Kit.grp(W)
-	Kit.add(g, Kit.extrude(Kit.rrect(13.2, 1.5, .12), .22), Kit.flat("ffb81c"), Vector3(0, PLANK - .11, -.7), 1.0, {line = .0034, rx = -PI / 2})
-	for i in 6: Places.lay(g, Kit.rrect(1.7, .12, .04), "d98a2c", -5.3 + i * 2.1, PLANK + .008, -.7 + (.3 if i % 2 else -.3))
-	# a ladder at each end holds it up
+	for k in 2:
+		Kit.add(g, Kit.extrude(Kit.rrect(13.2, 1.16, .12), .22), Kit.flat("ffb81c" if k == 0 else "ff6a13"), Vector3(0, LV[k] - .11, LZ[k]), 1.0, {line = .0034, rx = -PI / 2})
+		if k == 0: for i in 6: Places.lay(g, Kit.rrect(1.7, .1, .04), "d98a2c", -5.3 + i * 2.1, LV[k] + .008, LZ[k] + (.24 if i % 2 else -.24))
+	# a striped post at each end holds them up
 	for d in [-1, 1]:
-		var x: float = d * 7.15
-		for q in [-.38, .38]: Kit.add(g, Kit.extrude(Kit.rrect(.16, PLANK + .5, .05), .16), Kit.flat("f03a22"), Vector3(x + q, (PLANK + .5) / 2, -.7), 1.0, {line = .003})
-		for i in 11: Kit.add(g, Kit.extrude(Kit.rrect(.6, .1, .03), .1), Kit.flat("fff0d0"), Vector3(x, .5 + i * .7, -.7), 1.0, {line = .0026})
+		Kit.add(g, Kit.extrude(Kit.rrect(.42, LV[1] + .5, .08), .3), Kit.flat("f03a22"), Vector3(d * 6.86, (LV[1] + .5) / 2, -1.32), 1.0, {line = .0032})
+		for i in range(1, 9): Kit.paper(g, Kit.rrect(.4, .34, .02), "fff0d0", Vector3(d * 6.86, .8 + i * 1.05, -1.165))
+		Kit.add(g, Kit.ball(), Kit.flat("ffd84a"), Vector3(d * 6.86, LV[1] + .78, -1.32), .3, {line = .003})
+	# the ladders stand on the lower plank and lean on the upper one
+	for x in STEPS:
+		for q in [-.36, .36]: Kit.add(g, Kit.extrude(Kit.rrect(.13, LV[1] - LV[0] + .55, .05), .1), Kit.flat("0fa39a"), Vector3(x + q, (LV[0] + LV[1] + .55) / 2, -1.31), 1.0, {line = .003})
+		for i in 5: Kit.add(g, Kit.extrude(Kit.rrect(.6, .12, .03), .08), Kit.flat("fff0d0"), Vector3(x, LV[0] + .42 + i * .56, -1.31), 1.0, {line = .0026})
 	Kit.bake(g)
+
+const BANDS := 12
+## The outside of a bowl, from the stem up to the rim: a true curve, so no corners show on it.
+static func bowl() -> Array: return range(13).map(func(i): return [.05 + .6 * sin(i / 12.0 * PI / 2), .6 - .565 * cos(i / 12.0 * PI / 2)])
+static var _shells := []
+## The drink in a bowl, filled to so many twelfths: the shape of the bowl itself, a hair bigger, so it always fits it.
+static func shell(k: int) -> Mesh:
+	if _shells.is_empty():
+		var side := bowl()
+		for b in BANDS + 1:
+			var top_: float = lerpf(.07, .54, b / float(BANDS))
+			var l := []
+			for i in side.size():
+				if side[i][1] < top_ - .001: l.append([side[i][0] + .014, side[i][1]])
+				else:
+					var u: float = inverse_lerp(side[i - 1][1], side[i][1], top_)
+					l.append([lerpf(side[i - 1][0], side[i][0], u) + .014, top_])
+					break
+			_shells.append(Kit.lathe(l, 48))
+	return _shells[k]
 
 ## Three golden ones: the left, the middle and the right, and never two in the same row if it can be helped.
 func _golds(l: Array) -> Array:
@@ -97,18 +131,21 @@ func _tower(wide_: Array) -> void:
 		var b := Kit.grp(n)
 		var gd: bool = glasses.size() in gold
 		var c := "ffd84a" if gd else "e4f6f2"
-		Kit.add(b, Kit.lathe([[0, -.47], [.42, -.47], [.4, -.41], [.07, -.36], [.06, .04], [.3, .08], [.56, .26], [.65, .6], [.58, .6], [.5, .32], [0, .2]], 32), Kit.flat(c), Vector3.ZERO, 1.0, {line = .0028})
-		Kit.paper(b, Kit.poly([[-.24, .12], [.24, .12], [.49, .27], [.57, .52], [-.57, .52], [-.49, .27]]), "ee9a1c" if gd else "a9dcd8", Vector3(0, 0, .67))
+		Kit.add(b, Kit.lathe([[0, -.47], [.4, -.47], [.415, -.445], [.39, -.415], [.16, -.38], [.075, -.32], [.05, -.2], [.05, -.02]] + bowl() + [[.605, .605], [.59, .56], [.5, .3], [0, .2]], 48), Kit.flat(c), Vector3.ZERO, 1.0, {line = .0028})
+		# looking down into it, and a shine down one side
+		var in_ := Kit.add(n, Kit.lathe([[.597, .54], [0, .54]], 48), Kit.flat("d98f12" if gd else "8fcfcf"), Vector3.ZERO, 1.0, {line = 0.0})
+		var sh := []
+		for j in 9: sh.append([-.555 * sin(.75 + j * .085), .6 - .565 * cos(.75 + j * .085)])
+		for j in range(8, -1, -1): sh.append([-.555 * sin(.75 + j * .085) + .1 * sin(j / 8.0 * PI) + .012, .6 - .565 * cos(.75 + j * .085)])
+		Kit.paper(b, Kit.poly(sh), "ffffff", Vector3(.12, .02, .5))
 		Kit.bake(b)
-		var d := Kit.grp(n, 0, .12, .69)
-		Kit.paper(d, Kit.poly([[-.24, 0], [.24, 0], [.49, .15], [.57, .4], [-.57, .4], [-.49, .15]]), "ffb347")
-		Kit.paper(d, Kit.poly([[-.545, .32], [.545, .32], [.57, .4], [-.57, .4]]), "fff0b8", Vector3(0, 0, .01))
+		var d := Kit.add(n, shell(1), Kit.flat("ff9a1f"), Vector3.ZERO, 1.0, {line = 0.0})
 		d.visible = false
 		var over := Kit.grp(n)
 		for k in [-1, 1]: Kit.paper(over, Kit.rrect(.1, HIGH - .06, .05), "ffc46a", Vector3(k * .69, .1, .4))
 		over.visible = false
 		var kids := [] if r == rows - 1 else [glasses.size() + wide_[r], glasses.size() + wide_[r] + 1]
-		glasses.append({x = x, y = y, n = n, drink = d, lv = 0.0, show = 0.0, by = -1, gold = gd, kids = kids, t = -9.0, over = over})
+		glasses.append({x = x, y = y, n = n, drink = d, lv = 0.0, show = 0.0, by = -1, gold = gd, kids = kids, inside = in_, done = false, t = -9.0, over = over})
 	for i in 4:
 		var st := Kit.grp(W)
 		Kit.paper(st, Sets.slab(-.085, -1, .085, 0), "ffc46a")
@@ -120,7 +157,16 @@ func _tower(wide_: Array) -> void:
 		Kit.bake(q)
 		jug.append(q)
 
-func pointed(s: Dictionary) -> Vector2: return Vector2(clampf((mouse_().x - at(spot(s)).x) / 45, -1, 1), 0)
+func pointed(s: Dictionary) -> Vector2:
+	var v := mouse_() - at(spot(s) + Vector3(0, .9, 0))
+	# well above or below you is the other plank
+	return Vector2(clampf(v.x / 45, -1, 1), 0 if absf(v.y) < 85 or absf(v.x) > 70 else signf(v.y))
+
+## Whoever is standing under this one's bottle, on the plank below. Nobody, if they are down there themselves.
+func beneath(s: Dictionary) -> int:
+	if s.lvl == 0: return -1
+	for o in S: if o != s and o.lvl == 0 and o.climb <= 0 and absf(o.x - s.x) < .66: return o.p.slot
+	return -1
 
 ## The first glass under this spot. -1 is the floor.
 func under(x: float) -> int:
@@ -157,51 +203,49 @@ func tick() -> void:
 		if not N.drives(s.p) or s.is_empty() or not s.has("pour"): continue
 		s.jam = maxf(0, s.jam - STEP)
 		var want := 0.0
+		var up_ := 0.0
 		var go_ := false
 		if going and live:
 			if s.p.human and not G.auto:
 				want = lean(s, "left", "right")
+				up_ = -lean(s, "fwd", "back")
 				go_ = holding_(s) and not G._pause
 			else:
 				var b := _bot(s)
 				want = b[0]
 				go_ = b[1]
+				up_ = b[2]
 		s.pour = go_ and s.jam <= 0
 		s.vx += (want * run * tu("run") * (.55 if s.pour else 1.0) - s.vx) * minf(1, STEP * 9)
 		s.x += s.vx * STEP
 		if absf(s.x) > END + 1:
 			s.x = signf(s.x) * (END + 1)
 			s.vx = 0.0
-		# lean on somebody for a moment and you leapfrog over them, so nobody is ever stuck on the outside
-		if s.get("leap", {}):
-			var j: Dictionary = s.leap
-			j.t += STEP / .42
-			s.x = lerpf(j.a, j.b, smoothstep(0, 1, minf(1, j.t)))
-			s.y = PLANK + sin(minf(1, j.t) * PI) * 1.9
+		# up or down the nearest ladder
+		if s.climb > 0:
+			s.climb = maxf(0, s.climb - STEP / .3)
+			var u := 1.0 - s.climb as float
+			var a: int = 1 - s.lvl
+			s.y = lerpf(LV[a], LV[s.lvl], smoothstep(0, 1, u))
+			s.z = lerpf(LZ[a], LZ[s.lvl], smoothstep(0, 1, u))
 			s.vx = 0.0
 			s.pour = false
-			if j.t >= 1:
-				s.y = PLANK
-				s.leap = {}
-				G.sfx("land", 1.3)
 			continue
-		var by_ := {}
-		for o in S: if o != s and absf(want) > .4 and signf(o.x - s.x) == signf(want) and absf(o.x - s.x) < 1.3: by_ = o
-		s.shove_ = s.get("shove_", 0.0) + STEP if by_ else 0.0
-		if by_ and s.shove_ > .16:
-			var to_: float = by_.x + signf(want) * 1.2
-			# over as many as are standing shoulder to shoulder
-			for k in 3: for o in S: if o != s and absf(o.x - to_) < 1.0: to_ = o.x + signf(want) * 1.2
-			s.shove_ = 0.0
-			if absf(to_) <= END + 1:
-				s.leap = {a = s.x, b = to_, t = 0.0}
-				s.g.pop(9)
-				G.sfx("whoosh", 1.4)
+		s.y = LV[s.lvl]
+		s.z = LZ[s.lvl]
+		if absf(up_) > .5 and int(up_ > 0) != s.lvl:
+			var l := STEPS.filter(func(x): return absf(x - s.x) < .75)
+			if l:
+				s.x = l[0]
+				s.lvl = int(up_ > 0)
+				s.climb = 1.0
+				s.g.pop(7)
+				G.sfx("jump", 1.2)
 				continue
 		for o in S:
 			if o == s: continue
 			var d: float = s.x - o.x
-			if absf(d) < 1.15 and s.get("leap", {}).is_empty() and o.y < PLANK + .5:
+			if absf(d) < 1.15 and s.lvl == o.lvl and o.climb <= 0:
 				# they knock each other along the plank, harder the faster they came
 				var hit: float = absf(s.vx - o.vx)
 				var side := signf(d) if d else (1.0 if s.p.slot > o.p.slot else -1.0)
@@ -213,7 +257,10 @@ func tick() -> void:
 					s.g.pop(-5)
 				elif s.vx * side < 0: s.vx = 0.0
 	if going and N.boss:
-		for i in 4: if S[i].pour: _add(under(S[i].x), tu("flow") * .74 * STEP, i)
+		for i in 4: if S[i].pour:
+			var o := beneath(S[i])
+			if o < 0: _add(under(S[i].x), tu("flow") * (.88 if S[i].lvl == 0 else .7) * STEP, i)
+			elif now > S[o].wet + 1.6: ask("soak%d" % o, "soak", [round_, o, i])
 		for i in 4: if spill[i] > .16:
 			spill[i] = 0.0
 			N.tell("spilt", [round_, i])
@@ -238,14 +285,23 @@ func _bot(s: Dictionary) -> Array:
 				if v > best:
 					best = v
 					s.tx = x
-	if s.tx > 8: return [0.0, false]
+		# somebody in the way? The other plank, if it is clearer
+		var busy := func(k: int) -> int: return S.filter(func(o): return o != s and o.lvl == k and (absf(o.x - s.tx) < 1.1 or k == s.lvl and (o.x - s.x) * (o.x - s.tx) < 0)).size()
+		s.to_l = s.lvl
+		if s.tx < 8 and busy.call(s.lvl) > busy.call(1 - s.lvl) or randf() < .05: s.to_l = 1 - s.lvl
+	if s.tx > 8: return [0.0, false, 0.0]
+	if s.to_l != s.lvl:
+		var l := STEPS.duplicate()
+		l.sort_custom(func(a, b): return absf(a - s.x) + absf(a - s.tx) * .5 < absf(b - s.x) + absf(b - s.tx) * .5)
+		var e: float = l[0] - s.x
+		return [clampf(e * 3, -1, 1), false, (1.0 if s.to_l else -1.0) if absf(e) < .5 else 0.0]
 	var d: float = s.tx - s.x
-	return [clampf(d * 3, -1, 1), absf(d) < .3]
+	return [clampf(d * 3, -1, 1), absf(d) < .3, 0.0]
 
 ## They only ever walk along the plank, and tick() does that.
 func _move(s: Dictionary, _i: Dictionary) -> void: s.punch = maxf(0, s.punch - STEP)
 
-func pack(s: Dictionary) -> Array: return [snappedf(s.x, .001), snappedf(s.vx, .01), int(s.pour), snappedf(s.y, .01)] if s.has("pour") else []
+func pack(s: Dictionary) -> Array: return [snappedf(s.x, .001), snappedf(s.vx, .01), int(s.pour), snappedf(s.y, .01), s.lvl, snappedf(s.z, .01), snappedf(s.climb, .1)] if s.has("pour") else []
 func _ghost(s: Dictionary, dt: float) -> void:
 	var r := N.read(s.p.slot, dt)
 	if r.is_empty() or r[0].size() < 3 or r[1].size() < 3: return
@@ -253,7 +309,13 @@ func _ghost(s: Dictionary, dt: float) -> void:
 	s.qx = s.x
 	s.vx = r[1][1]
 	s.pour = bool(r[1][2])
-	if r[0].size() > 3 and r[1].size() > 3: s.y = lerpf(r[0][3], r[1][3], r[2])
+	if r[0].size() > 6 and r[1].size() > 6:
+		s.y = lerpf(r[0][3], r[1][3], r[2])
+		s.z = lerpf(r[0][5], r[1][5], r[2])
+		s.qy = s.y
+		s.qz = s.z
+		s.lvl = int(r[1][4])
+		s.climb = r[1][6]
 
 func world() -> Array: return [round_, glasses.map(func(g): return int(g.lv * 100)), glasses.map(func(g): return int(now - g.t < .2))]
 func on_world(_t: float, a: Array) -> void:
@@ -263,14 +325,24 @@ func on_world(_t: float, a: Array) -> void:
 		if a[2][i]: glasses[i].t = now
 
 func allow(n: String, a: Array) -> bool:
-	if n == "end": return going and a[0] == round_
+	if n == "end" or n == "soak": return going and a[0] == round_
 	return super(n, a)
 
 func on_ev(n: String, a: Array) -> void:
 	super(n, a)
-	if n in ["full", "spilt", "end"] and a[0] != round_: return
+	if n in ["full", "spilt", "end", "soak"] and a[0] != round_: return
 	match n:
 		"end": going = false
+		"soak":
+			var s: Dictionary = S[a[1]]
+			s.wet = now
+			s.jam = .9
+			s.g.pop(-11)
+			pop("Soaked!", s.x, LZ[0], Color("ffd84a"), LV[0] + .3)
+			G.sfx("splash", 1.3)
+			G.buzz(s.p)
+			S[a[2]].g.pop(6)
+			Fx.burst(W, Vector3(s.x, LV[0] + 2.2, LZ[0] + .5), ["ffc46a", "fff0b8"], 14, 4.5, .13, LV[0])
 		"full":
 			var g: Dictionary = glasses[a[1]]
 			var s: Dictionary = S[a[2]]
@@ -279,10 +351,12 @@ func on_ev(n: String, a: Array) -> void:
 			s.score += 3 if g.gold else 1
 			if g.gold: s.gold_ += 1
 			G.sfx("ding" if g.gold else "pong", 1 + a[1] * .03)
-			# a coaster of their colour on the glass, so everybody can see whose it is
-			Kit.paper(g.n, Kit.ell(.25, .25, 24), Kit.INK, Vector3(0, .31, .72))
-			Kit.paper(g.n, Kit.ell(.19, .19, 24), G.colour(s.p).to_html(false), Vector3(0, .31, .73))
-			if g.gold: Kit.paper(g.n, Kit.star(5, .15, .07), "fff0d0", Vector3(0, .31, .74), {rz = PI / 2})
+			# the drink turns their colour, all the way round, with a pale top. A golden glass keeps its gold rim and stem
+			g.drink.visible = false
+			g.inside.visible = false
+			g.done = true
+			Kit.add(g.n, shell(BANDS), Kit.flat(G.colour(s.p).to_html(false)), Vector3.ZERO, 1.0, {line = 0.0})
+			Kit.add(g.n, Kit.lathe([[.597, .55], [0, .55]], 48), Kit.flat(G.colour(s.p).lightened(.45).to_html(false)), Vector3.ZERO, 1.0, {line = 0.0})
 			pop("+3" if g.gold else "+1", g.x, 1.6, G.loud(s.p), g.y - 1.2)
 			s.g.pop(6)
 			var tw := create_tween()
@@ -293,7 +367,7 @@ func on_ev(n: String, a: Array) -> void:
 			s.score = maxi(0, s.score - 1)
 			s.jam = tu("jam")
 			s.g.pop(-10)
-			pop("-1", s.x, -.7, Color("ff8d74"), PLANK - .4)
+			pop("-1", s.x, LZ[s.lvl], Color("ff8d74"), LV[s.lvl] - .4)
 			G.sfx("splash", 1.2)
 			G.buzz(s.p)
 			Fx.burst(W, Vector3(clampf(s.x, -7, 7), 1.4, 1.8), ["ffc46a", "fff0b8"], 12, 4.5, .13, .1)
@@ -304,23 +378,39 @@ func _process(dt: float) -> void:
 	for i in 4:
 		var s: Dictionary = S[i]
 		if not s.has("pour"): continue
-		s.shadow.position.y = PLANK + .02
+		s.shadow.position.y = LV[s.lvl] + .02
+		s.shadow.visible = s.climb <= 0
 		s.g.pouring = s.pour
 		var tilt: float = lerpf(s.get("tilt", 0.0), 1.0 if s.pour else 0.0, 1 - exp(-dt * 16))
 		s.tilt = tilt
 		# held out in front, neck down when it pours
-		jug[i].position = Vector3(s.x + .55 - tilt * .55, s.y + .75 - tilt * .5 + s.g.hop, .72)
+		var jz: float = s.z + 1.42
+		jug[i].position = Vector3(s.x + .55 - tilt * .55, s.y + .75 - tilt * .5 + s.g.hop, jz)
 		jug[i].rotation.z = -tilt * PI + (sin(now * 40) * .12 if s.jam > 0 else 0.0)
 		streams[i].visible = s.pour and tilt > .7
+		if not streams[i].visible: continue
+		var o := beneath(s)
 		var u := under(s.x)
-		var to: float = glasses[u].y + (.5 if glasses[u].lv >= 1 else .15) if u >= 0 else 1.2
-		var y: float = PLANK + .75 - tilt * .5 - .72
-		streams[i].position = Vector3(s.x, y, 1.72 if u >= 0 else 1.9)
-		streams[i].scale = Vector3(1 + sin(now * 30 + i) * .12, y - to, 1)
+		var z_ := 1.72 if u >= 0 else 1.9
+		var to := 1.2
+		if o >= 0:
+			z_ = LZ[0] + .6
+			to = LV[0] + 2.0
+		elif u >= 0:
+			# into the open top, as it looks on your screen
+			var in_ := cam.global_position
+			to = in_.y + (glasses[u].y + .53 - in_.y) * (in_.z - z_) / (in_.z - 1.0)
+		# it is drawn in front of the glasses, and starts where the neck is on your screen
+		var from := Vector3(s.x, s.y + .75 - tilt * .5 - .72, jz)
+		var c := cam.global_position
+		from = c + (from - c) * (c.z - z_) / (c.z - from.z)
+		streams[i].position = from
+		streams[i].scale = Vector3(1 + sin(now * 30 + i) * .12, maxf(.05, from.y - to), 1)
 	for g in glasses:
 		g.show = lerpf(g.show, g.lv, 1 - exp(-dt * 14))
-		g.drink.visible = g.show > .02
-		g.drink.scale = Vector3(lerpf(.5, 1.0, sqrt(g.show)), maxf(.03, g.show), 1)
+		if not g.done:
+			g.drink.visible = g.show > .03
+			g.drink.mesh = shell(clampi(ceili(g.show * BANDS), 1, BANDS))
 		g.over.visible = now - g.t < .12 and going
 
 func extra() -> void:

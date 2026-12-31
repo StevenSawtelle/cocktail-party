@@ -514,7 +514,7 @@ static func _motel(g: Node3D, out: Dictionary, w: Node3D, m: Sets.Mover) -> void
 	Way.shade(g, s.x, 13, s.z + .6, 6.4, 1.2, "e0b98a")
 	for x in [-4.4, 4.4]: Kit.add(g, Kit.extrude(Way.block(.6, 5.0, .1), .6), Kit.flat("0b4a58"), s + Vector3(x, -3.08, -.75), 1.0, {line = .0036})
 	Kit.add(g, Kit.extrude(Kit.poly([[-8.2, -2.2], [7.0, -2.8], [9.0, .3], [7.2, 2.8], [-7.8, 2.3]]), .8), Kit.flat("f03a22"), s, 1.0, {line = .004})
-	Kit.text3(w, "Motel", 4.0, "fff0d0", s + Vector3(-.2, .1, .46))
+	Letters.write(g, "Motel", "western", 13.4, 3.7, "fff0d0", s + Vector3(-.2, .1, .42), {drop = "8f1b14", by = .02, step = .02, bend = {flare = .12}})
 	Kit.add(g, Kit.extrude(Lounge._burst(12, 2.2, .9), .4), Kit.flat("ffd84a"), s + Vector3(8.6, 3.0, .3), 1.0, {line = .0036})
 	# two flights of stairs down to the deck
 	for q in [[-50.0, 1.4], [49.6, .6]]:

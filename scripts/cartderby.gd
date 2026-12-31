@@ -163,11 +163,11 @@ func _ends() -> void:
 			var n := Kit.grp(C[t].lane, 0, 0, -e[0])
 			Kit.add(n, Kit.extrude(Kit.rrect(7.0, 2.6, .2), 0), Kit.flat(e[2]), Vector3(0, .012, 0), 1.0, {line = 0.0, rx = -PI / 2})
 			Kit.add(n, Kit.extrude(Kit.rrect(6.6, 2.2, .15), 0), Kit.flat(e[3]), Vector3(0, .018, 0), 1.0, {line = 0.0, rx = -PI / 2})
-			var w := Kit.text3(n, e[1], 1.7, e[2], Vector3(0, .03, 0))
+			var w := Letters.write(n, e[1], "stencil", 6.0, 1.3, e[2], Vector3(0, .022, 0), {own = true})
 			w.rotation.x = -PI / 2
 			for d in [-1, 1]: Kit.add(n, Kit.lathe([[0, 0], [.2, 0], [.12, .2], [.12, 3.0], [0, 3.1]], 16), Kit.flat(e[3]), Vector3(d * 3.75, 0, 0), 1.0, {line = .003})
 			Kit.add(n, Kit.extrude(Kit.rrect(7.9, .8, .12), .16), Kit.flat(e[3]), Vector3(0, 3.35, 0), 1.0, {line = .0032})
-			Kit.text3(n, e[1], .72, e[2], Vector3(0, 3.35, .1))
+			Letters.write(n, e[1], "block", 5.0, .5, e[2], Vector3(0, 3.35, .085))
 
 func _thing(par: Node, k: int, i: int) -> Node3D:
 	var g := Kit.grp(par)

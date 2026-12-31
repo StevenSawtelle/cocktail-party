@@ -152,7 +152,7 @@ func _floor(q: int) -> void:
 	for i in n:
 		var g := Kit.grp(tiles, -WIDE / 2 + w * (i + .5), .02, 0)
 		Kit.add(g, Kit.extrude(Kit.rrect(w - .24, DEEP - .2, .5), 0), Kit.flat(TINT[q][i]), Vector3.ZERO, 1.0, {line = .003, rx = -PI / 2})
-		var l := Kit.text3(g, ASK[q][i], minf(1.75, (w - 1.1) / (Kit.sign_font().get_string_size(Words.t(ASK[q][i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x / 100)), "fff0d0", Vector3(0, .02, 2.2))
+		var l := Letters.write(g, ASK[q][i], "western", w - 1.1, 1.35, "fff0d0", Vector3(0, .012, 2.2), {own = true})
 		l.rotation.x = -PI / 2
 		if q == 3:
 			var p := Kit.grp(g, 0, .02, -.4)

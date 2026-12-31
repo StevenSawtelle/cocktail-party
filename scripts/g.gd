@@ -395,6 +395,7 @@ func told(d: Dictionary) -> void:
 	opt.limit = d.limit
 	opt.who = d.who
 	again = d.again
+	picks = d.picks
 	Tune.take(d.tune)
 	var ps: Array = d.players
 	for p in ps: p.human = p.owner == N.id
@@ -470,15 +471,22 @@ func returned(id: int) -> void:
 		if not screen is Mini: return
 		go(screen._id())
 		still_up = was
-	elif at_ in ["results", "setup"]:
+	elif at_ in ["results", "setup", "sides"]:
 		note("%s is back" % called)
 		await settle()
 		N.let_in()
 		N._put(["go", _order(at_, N.epoch)], id)
 	else: note("%s is back, in at the next %s" % [called, "turn" if at_ == "board" else "game"])
 
+## Who plays whom in the games that are not a free for all, as picked by the host. Kept for each kind of game, for as long
+## as the same people are at the table.
+var picks := {}
+func _table() -> String: return str(players.map(func(p): return [p.ch, p.owner]))
+func picked(k: String) -> Array: return picks[k][1].duplicate() if picks.has(k) and picks[k][0] == _table() else []
+func keep_pick(k: String, seats: Array) -> void: picks[k] = [_table(), seats.duplicate()]
+
 func _order(path: String, e: int) -> Dictionary:
-	return {path = path, epoch = e, mode = mode, mini = mini, rounds = rounds, board = board, bots = opt.bots, limit = opt.limit, who = opt.who, players = players, again = again, tune = Tune.vals, resume = resume}
+	return {path = path, epoch = e, mode = mode, mini = mini, rounds = rounds, board = board, bots = opt.bots, limit = opt.limit, who = opt.who, players = players, again = again, picks = picks, tune = Tune.vals, resume = resume}
 
 func go(path: String) -> void:
 	if path != "board": resume = {}
@@ -499,7 +507,14 @@ func _goto(path: String, e: int) -> void:
 	await cover()
 	get_tree().paused = false
 	if _pause and _pause != notes: _pause.queue_free(); _pause = null
-	if screen: screen.free()
+	if screen:
+		# it goes at the end of this frame, when nothing of its own is still running
+		var old := screen
+		screen = null
+		N.game = null
+		old.process_mode = Node.PROCESS_MODE_DISABLED
+		old.queue_free()
+		await get_tree().process_frame
 	Engine.time_scale = pace
 	N.game = null
 	at_ = path
@@ -944,7 +959,7 @@ var _path := "title"
 func tune_for(path: String) -> void:
 	_path = path
 	_quiet = path in ["laststool", "conga"]
-	_up = 5.0 if path in ["title", "select", "setup", "online", "results"] else 2.0 if path == "board" else 0.0
+	_up = 5.0 if path in ["title", "select", "setup", "sides", "online", "results"] else 2.0 if path == "board" else 0.0
 	var n: String = SONGS[opt.song - 1][0] if opt.song else SUITS.get(board if path == "board" else path, SONGS[1 + absi(path.hash()) % (SONGS.size() - 1)][0])
 	tune("" if _quiet or path == "studio" else n)
 

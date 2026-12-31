@@ -648,7 +648,7 @@ static func _lounge(g: Node3D, out: Dictionary, w: Node3D, m: Sets.Mover) -> voi
 	for z_ in [-11.4, -5.2]: Kit.add(g, Kit.cyl(.22, .22, 5.0, 14), Kit.flat("f03a22"), Vector3(7.4, 7.52, z_), 1.0, {line = .0036})
 	Kit.add(g, Kit.extrude(Kit.rrect(6.4, 2.5, .3), .6), Kit.flat("f03a22"), q_ + Vector3(0, 6.2, 0), 1.0, {line = .004})
 	Kit.paper(g, Kit.rrect(5.9, 2.0, .2), "fff0d0", q_ + Vector3(0, 6.2, .32))
-	Kit.text3(w, "Gate 1", 1.0, "f03a22", q_ + Vector3(0, 6.62, .36))
+	Letters.write(g, "Gate 1", "tall", 5.2, .86, "f03a22", q_ + Vector3(0, 6.62, .34))
 	_calls(g, w, out, q_ + Vector3(0, 5.72, .35), .52)
 	# a rail along the drop, open where the ways down are
 	Way.it("lounge rail", ["lounge"])

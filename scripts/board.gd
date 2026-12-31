@@ -500,7 +500,7 @@ func _taxi() -> Node3D:
 		Kit.add(c, Kit.extrude(Kit.ell(.52, .52, 26), .3), Kit.flat("2a1024"), Vector3(x, .5, .7), 1.0, {line = .003})
 		Kit.paper(c, Kit.ell(.24, .24, 20), "fff0d0", Vector3(x, .5, .87))
 	Props.cut(c, Kit.rrect(1.1, .42, .1), "cream", Vector3(0, 2.95, 0), .5, {inset = .04})
-	Kit.text3(c, "Taxi", .4, "f03a22", Vector3(0, 2.95, .28))
+	Letters.write(c, "Taxi", "block", .86, .26, "f03a22", Vector3(0, 2.95, .275))
 	c.rotation.x = -.2
 	return c
 

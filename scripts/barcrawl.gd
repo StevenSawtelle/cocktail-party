@@ -120,7 +120,7 @@ func _build() -> void:
 	Kit.paper(d, Kit.ell(.36, .36, 24), "fff0d0", Vector3(0, 1.75, .2))
 	Kit.paper(d, Kit.ell(.09, .09, 12), "mustard", Vector3(.5, 1.1, .2))
 	var sg := Props.cut(d, Kit.poly([[-.95, -.3], [.8, -.34], [1.2, .02], [.8, .36], [-.9, .32]]), "deep", Vector3(0, 3.2, .1), .2, {inset = .04})
-	Kit.text3(sg, "Exit", .56, "ffb52e", Vector3(-.08, 0, .13))
+	Letters.write(sg, "Exit", "tall", 1.2, .42, "ffb52e", Vector3(-.08, 0, .125))
 	# flags where you come back to if you fall
 	for k in [3, 9]:
 		var m: Dictionary = plats[k]
