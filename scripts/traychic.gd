@@ -28,12 +28,13 @@ func _play() -> void:
 	for s in S: s.merge({score = 0, card = ""}, true)
 	for k in int(tu("rounds")):
 		turn = k
+		stands(k + 1, int(tu("rounds")), "Tray")
 		await deal()
 		_build(k)
 		if k == 0: await countdown("Stay on the tray")
 		else:
 			unsweep()
-			await countdown("Tray %d of %d" % [k + 1, int(tu("rounds"))])
+			await countdown("Last tray" if k == int(tu("rounds")) - 1 else "Next tray")
 		live = true
 		while live: await get_tree().process_frame
 		await wait(1.7)

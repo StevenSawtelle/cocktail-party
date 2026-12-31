@@ -49,6 +49,7 @@ func _play() -> void:
 		put(S[i], cos(a) * 4.6, sin(a) * 4.6)
 	await countdown("Keep moving")
 	for k in 3:
+		stands(k + 1, 3, "Song")
 		_clear()
 		rate = [.55, -.75, .95][k]
 		turn_ = rate

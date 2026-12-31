@@ -336,6 +336,7 @@ func _play() -> void:
 	await _lay(0)
 	await countdown("Find your way home")
 	for k in rounds_:
+		stands(k + 1, rounds_)
 		if k: await _lay(k)
 		await _go(k, rounds_)
 	Dress.say(top, "Everybody is home!")

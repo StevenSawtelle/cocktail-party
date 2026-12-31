@@ -368,7 +368,8 @@ func _paint() -> void:
 
 func extra() -> void: pass
 
-func tip(s: String) -> void: UI.strip(ui, s, ui.size.y - 125)
+## In a team game it goes above the two team tabs.
+func tip(s: String) -> void: UI.strip(ui, s, ui.size.y - (125 if tabs[0] == "" or practice else 156))
 
 # ---------- bots ----------
 func skill() -> float: return [.0, .5, 1.0][G.opt.bots]

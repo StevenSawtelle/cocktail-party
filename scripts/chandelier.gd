@@ -268,16 +268,16 @@ func _room() -> void:
 	for i in 4:
 		var n := Kit.grp(plate, 0, .16, 0)
 		var col := G.colour(S[i].p).to_html(false)
-		Kit.add(n, Kit.lathe([[0, 0], [.4, 0], [.62, 1.0], [.54, 1.0], [.36, .12], [0, .12]], 30), Kit.flat(col), Vector3.ZERO, 1.1, {line = .0034})
+		Kit.add(n, Kit.lathe([[0, 0], [.4, 0], [.611, .96], [.531, .96], [.36, .12], [0, .12]], 30), Kit.flat(col), Vector3.ZERO, 1.1, {line = .0034})
 		Kit.add(n, Kit.lathe([[.6, .9], [.67, .96], [.6, 1.03], [.5, .97], [.5, .92], [.6, .9]], 30), Kit.flat("fff0d0"), Vector3.ZERO, 1.1, {line = .002})
 		Kit.add(n, Kit.lathe([[0, .86], [.52, .86]], 26), Kit.flat("ffd35c"), Vector3.ZERO, 1.1, {line = 0.0})
 		cups[i] = n
 	# the gold one rides round with the rest
 	var t := Kit.grp(plate, 0, .16, 0)
-	Kit.add(t, Kit.lathe([[0, 0], [.46, 0], [.7, 1.12], [.6, 1.12], [.42, .14], [0, .14]], 30), Kit.flat("ffc53d"), Vector3.ZERO, 1.0, {line = .0034})
+	Kit.add(t, Kit.lathe([[0, 0], [.46, 0], [.69, 1.08], [.59, 1.08], [.42, .14], [0, .14]], 30), Kit.flat("ffc53d"), Vector3.ZERO, 1.0, {line = .0034})
 	Kit.add(t, Kit.lathe([[.68, 1.04], [.76, 1.09], [.68, 1.17], [.6, 1.1], [.68, 1.04]], 30), Kit.flat("fff0d0"), Vector3.ZERO, 1.0, {line = .002})
 	Kit.add(t, Kit.lathe([[0, .97], [.59, .97]], 26), Kit.flat("ff8a1f"), Vector3.ZERO, 1.0, {line = 0.0})
-	for k in 5: Kit.add(t, Kit.extrude(Sets.spark(.2, .08, 5), 0), Kit.flat("fff0d0"), Vector3(sin(k * TAU / 5) * .6, .56, cos(k * TAU / 5) * .6), 1.0, {line = 0.0, ry = k * TAU / 5, rx = -.2})
+	for k in 5: Kit.add(t, Kit.extrude(Sets.spark(.2, .08, 5), 0), Kit.flat("fff0d0"), Vector3(sin(k * TAU / 5) * .605, .56, cos(k * TAU / 5) * .605), 1.0, {line = 0.0, ry = k * TAU / 5, rx = .21})
 	cups[4] = t
 
 func _lamp(m: Sets.Mover, x: float) -> void:

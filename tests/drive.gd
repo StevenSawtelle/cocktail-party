@@ -1293,7 +1293,7 @@ func run(plan: PackedStringArray) -> void:
 			"tallies":
 				for i_ in 4: G.players[i_].wins = [2, 1, 2, 0][i_]; G.players[i_].sips = [3, 5, 2, 1][i_]
 			"prize": G.screen._place(int(a[2]) if a.size() > 2 else 0, int(a[1]))
-			"ids":
+			"inkids":
 				# what the ink is told along a column of the picture: ids:X:FROM:TO
 				RenderingServer.force_draw()
 				for c_ in get_viewport().get_camera_3d().get_children():
@@ -1302,6 +1302,41 @@ func run(plan: PackedStringArray) -> void:
 						for y_ in range(int(a[2]), int(a[3])):
 							var q_ := im_.get_pixel(int(a[1]), y_)
 							print("IDS %d number %.5f line %.5f z %.5f far %.3f" % [y_, q_.r, q_.g, q_.b, 1.0 / maxf(q_.b * q_.b, .00001)])
+			"glide":
+				# a frozen scene, the camera sliding by a third of a dot at a time, with the lines and without. glide:NAME:FRAMES
+				while G.busy: await get_tree().process_frame
+				get_tree().paused = true
+				for z_ in 20: await get_tree().process_frame
+				var gc_ := get_viewport().get_camera_3d()
+				var from_ := gc_.global_position
+				var dist_ := clampf(from_.y / maxf(.02, gc_.global_basis.z.y), 4.0, 150.0) if gc_.global_basis.z.y > .05 else 12.0
+				var dot_ := (dist_ * 2 * tan(deg_to_rad(gc_.fov) / 2) if gc_.projection == Camera3D.PROJECTION_PERSPECTIVE else gc_.size) / get_viewport().get_visible_rect().size.y
+				for k_ in 2:
+					Ink.on = k_ == 0
+					for f_ in int(a[2]):
+						gc_.global_position = from_ + gc_.global_basis * Vector3(.33, .21, 0) * dot_ * f_
+						await get_tree().process_frame
+						RenderingServer.force_draw(false)
+						var gi_ := get_viewport().get_texture().get_image()
+						gi_.convert(Image.FORMAT_L8)
+						var gf_ := FileAccess.open("%s/glide_%s_%d_%d.raw" % [dir, a[1], k_, f_], FileAccess.WRITE)
+						gf_.store_32(gi_.get_width()); gf_.store_32(gi_.get_height()); gf_.store_buffer(gi_.get_data())
+						if f_ == 0: get_viewport().get_texture().get_image().save_png("%s/glide_%s_%d.png" % [dir, a[1], k_])
+				Ink.on = true
+				gc_.global_position = from_
+				get_tree().paused = false
+			"moving":
+				# the game as it really runs: every frame is kept as drawn, and then the same instant is drawn again. If the
+				# lines are up to date the two are the same picture. moving:NAME:FRAMES
+				for f_ in int(a[2]):
+					for z_ in 9: await get_tree().process_frame
+					await RenderingServer.frame_post_draw
+					var one_ := get_viewport().get_texture().get_image()
+					RenderingServer.force_draw(false)
+					var two_ := get_viewport().get_texture().get_image()
+					print("MOVE ", a[1], f_, " drawn by itself ", DisplayServer.window_can_draw(), " fps ", Engine.get_frames_per_second())
+					one_.save_png("%s/mov_%s_%d_a.png" % [dir, a[1], f_])
+					two_.save_png("%s/mov_%s_%d_b.png" % [dir, a[1], f_])
 			"jitter":
 				# stand still, then nudge the camera by a hair: anything that changes colour is two surfaces fighting
 				var c_ := get_viewport().get_camera_3d()
@@ -1346,8 +1381,11 @@ func run(plan: PackedStringArray) -> void:
 					get_tree().paused = false
 				print("SPILLED %s: %d" % [a[1], seen_.size()])
 			"leak":
-				# the same picture with the ink lines and without them
-				while G.busy: await get_tree().process_frame
+				# the same picture with the ink lines and without them, once the wipe between scenes has gone
+				var calm_ := 0
+				while calm_ < 60:
+					await get_tree().process_frame
+					calm_ = 0 if G.busy else calm_ + 1
 				get_tree().paused = true
 				for k_ in 2:
 					Ink.on = k_ == 0
@@ -1547,6 +1585,7 @@ func run(plan: PackedStringArray) -> void:
 				var c_ = g_._taxi(); c_.position = g_.g[0].position + Vector3(-4, 0, .2)
 				g_._trap(1, 0)
 				await w(.6); await shot_("deal4")
+			"stamp": print("STAMP ", a[1], " ", snappedf(N.clock(), .1))   # what time it is in the game
 			"until":
 				var t := 0.0
 				while t < 400 and not (G.screen and a[1] in G.screen.get_script().resource_path): await w(.1); t += .1

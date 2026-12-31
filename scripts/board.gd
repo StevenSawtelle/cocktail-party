@@ -100,9 +100,9 @@ func _shaker() -> Dictionary:
 	var shine := Kit.grp(n)
 	Dress.shaker(shine, Vector3.ZERO, 1.25)
 	shine.rotation.x = -.3
-	var halo := Kit.grp(n, 0, .075, 0)
+	var halo := Kit.grp(n, 0, .0695, 0)   # over the road, under the line round the space
 	Kit.add(halo, Kit.extrude(Kit.star(14, 2.75, 2.15), 0), Kit.flat(Kit.INK), Vector3.ZERO, 1.05, {line = 0.0, rx = -PI / 2})
-	Kit.add(halo, Kit.extrude(Kit.star(14, 2.75, 2.15), 0), Kit.flat("ffe14a"), Vector3(0, .012, 0), 1.0, {line = 0.0, rx = -PI / 2})
+	Kit.add(halo, Kit.extrude(Kit.star(14, 2.75, 2.15), 0), Kit.flat("ffe14a"), Vector3(0, .0065, 0), 1.0, {line = 0.0, rx = -PI / 2})
 	return {at = -1, node = n, shine = shine, halo = halo, fly = false}
 
 func at_prize(id: int) -> int:
@@ -1424,10 +1424,7 @@ func _paint() -> void:
 
 ## Where the game stands: the round, and how far the shaker is for whoever is up.
 func _corner() -> void:
-	var s := Words.t("Last round" if round_no >= G.rounds else "Round %d of %d" % [round_no, G.rounds])
-	var w := UI.body().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 34
-	UI.cut(ui, Rect2(ui.size.x - w - 18, 18, w, 38), UI.CREAM, 1, 4)
-	UI.text(ui, s, Vector2(ui.size.x - w / 2 - 18, 37), 19, UI.INK, UI.body())
+	UI.corner(ui, Words.t("Last round" if round_no >= G.rounds else "Round %d of %d" % [round_no, G.rounds]), round_no >= G.rounds)
 
 func _rank(p: Dictionary) -> int: return G.players.filter(func(q): return q.shakers * 1000 + q.tips > p.shakers * 1000 + p.tips).size()
 

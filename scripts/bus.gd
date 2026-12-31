@@ -18,7 +18,7 @@ var locked := {}
 var tiles: Node3D
 var cards := 0           ## left in the pile
 var heap: Node3D
-const PILE := Vector3(8.3, 2.55, -4.7)
+const PILE := Vector3(8.3, 2.55, -4.2)
 var off_ := []           ## who has got off, first one first
 
 func _ready() -> void:
@@ -48,6 +48,7 @@ func _play() -> void:
 	live = true
 	for k in int(tu("rounds")):
 		ride = k
+		stands(k + 1, int(tu("rounds")), "Ride")
 		await _ride(k)
 		if off_.size() > 2: break
 	live = false
@@ -93,7 +94,7 @@ func _ride(k: int) -> void:
 		# no two cards of the same rank in one ride, so there is never a tie
 		var c: int = deck.pop_back()
 		while shown.any(func(e): return Cards.rank(e[0]) == Cards.rank(c)): c = deck.pop_back()
-		card_n = Cards.make(W, c, Vector3(-3.6 + q * 2.4, 2.75, -4.7), 1.2)
+		card_n = Cards.make(W, c, Vector3(-3.6 + q * 2.4, 2.75, -4.2), 1.2)
 		card_n.rotation.y = PI
 		shown.append([c, card_n])
 		# off the top of the pile and into its place

@@ -19,9 +19,9 @@ const UP := .5           ## how tall a space is
 ##   4. Nothing stands on a road, a space, or where the players on a space stand.
 ##   5. A border is solid. A rim, a frame, a kerb or an edge stops every pattern of what it holds: paint lying on a face
 ##      ends where that face ends (Kit.inside), and never runs over the line round it. This one holds in the mini games too.
-##   6. Nobody draws an outline. A thing says how wide its line is and shaders/ink.gdshader draws it from the finished
-##      picture: every edge between two things has one line, outside the one in front, and never wide
-##      compared with the thing it goes round. No black shapes behind things.
+##   6. Nobody draws an outline. A thing says how wide its line is and it gets one: a black copy of itself,
+##      a hair bigger, that only shows where it sticks out (shaders/ink.gdshader). Things that lie against each other with
+##      no gap fight over the line, so leave a clear gap or join them flush. No black shapes behind things.
 ## tools/art_check/check.sh measures these on the real shapes, and a release waits until it finds nothing.
 ##
 ## Names starting with ~ are paint: flat colour lying on something. "air" in `to` means it hangs or flies.
@@ -245,17 +245,41 @@ static func block(w: float, h: float, r: float) -> PackedVector2Array:
 ## The road over flat ground: ink, then the road, then arrowheads the way you go.
 static func road(g: Node3D, a: Vector3, b: Vector3, c: String, arrow: String, wide := 1.5, tail := false, head := true) -> void:
 	var d := b - a
+	var line_ := [a, b]
+	if absf(d.y) > .1 and absf(d.y) < 2.0:
+		# off a low platform: level until it is clear of the edge, and only then down, or it cuts through the rim
+		var hi := a if d.y < 0 else b
+		var to := b if d.y < 0 else a
+		for q in _floors:
+			if absf(q.y - hi.y) > .1 or not Geometry2D.is_point_in_polygon(Vector2(hi.x, -hi.z), q.p): continue
+			var rim: PackedVector2Array = Geometry2D.offset_polygon(q.p, .8)[0]
+			for i in range(1, 40):
+				var m := hi.lerp(to, i / 40.0)
+				if Geometry2D.is_point_in_polygon(Vector2(m.x, -m.z), rim): continue
+				line_ = [hi, Vector3(m.x, hi.y, m.z), to]
+				if d.y > 0: line_.reverse()
+				break
+			break
+	var on := func(u: float) -> Vector3:
+		# the same point along the road, at the height the road has there
+		var m := a.lerp(b, u)
+		if line_.size() < 3: return m
+		var k: Vector3 = line_[1]
+		var uk := Vector2(k.x - a.x, k.z - a.z).length() / Vector2(d.x, d.z).length()
+		m.y = lerpf(a.y, k.y, u / uk) if u < uk else lerpf(k.y, b.y, (u - uk) / (1 - uk))
+		return m
 	for e in [[wide + .24, Kit.INK, .048], [wide, c, .062]]:
-		Kit.add(g, sweep([a + Vector3(0, e[2], 0), b + Vector3(0, e[2], 0)], [[-e[0] / 2, 0], [e[0] / 2, 0], [e[0] / 2, .004], [-e[0] / 2, .004]]), Kit.flat(e[1]), Vector3.ZERO, 1.0, {line = 0.0})
+		Kit.add(g, sweep(line_.map(func(q): return q + Vector3(0, e[2], 0)), [[-e[0] / 2, 0], [e[0] / 2, 0], [e[0] / 2, .004], [-e[0] / 2, .004]]), Kit.flat(e[1]), Vector3.ZERO, 1.0, {line = 0.0})
 		if head: lay(g, Kit.ell(e[0] / 2, e[0] / 2, 24), e[1], a.y + e[2] + .004, Vector2(a.x, a.z))
 		if tail: lay(g, Kit.ell(e[0] / 2, e[0] / 2, 24), e[1], b.y + e[2] + .004, Vector2(b.x, b.z))
 	var l := Vector2(d.x, d.z).length()
 	var turn := -Vector2(d.x, d.z).angle()
 	for u in [.5] if l < 7 else [.4, .6]:
-		var m := a.lerp(b, u)
+		var m: Vector3 = on.call(u)
+		var up_: float = (on.call(u + .03).y - on.call(u - .03).y) / .06
 		var n := lay(g, Kit.poly([[-.3, -.42], [-.02, -.42], [.36, 0], [-.02, .42], [-.3, .42], [.06, 0]]), arrow, 0, Vector2.ZERO)
 		n.position = m + Vector3(0, .08, 0)
-		n.basis = Basis(Vector3.UP, turn) * Basis(Vector3.BACK, atan2(d.y, l)) * Basis(Vector3.RIGHT, -PI / 2)
+		n.basis = Basis(Vector3.UP, turn) * Basis(Vector3.BACK, atan2(up_, l)) * Basis(Vector3.RIGHT, -PI / 2)
 
 ## Every edge of a map that has no ride of its own.
 static func roads(g: Node3D, B: GDScript) -> void:

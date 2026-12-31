@@ -83,7 +83,8 @@ func _play() -> void:
 	for s in S: s.merge({sum = 0.0, long = 0.0}, true)
 	await _fresh()
 	await countdown("Stop at the ring")
-	Dress.say(top, "Glass 1 of %d" % _many())
+	stands(1, _many(), "Glass")
+	Dress.say(top, "Stop at the ring")
 
 func _many() -> int: return int(tu("glasses"))
 
@@ -218,7 +219,8 @@ func _reveal() -> void:
 		await N.meet("glass%d" % glass)
 		phase = "play"
 		G.sfx("go")
-		Dress.say(top, "Glass %d of %d" % [glass + 1, _many()] if glass < _many() - 1 else "Last glass. The ring hides!")
+		stands(glass + 1, _many(), "Glass")
+		Dress.say(top, "Stop at the ring" if glass < _many() - 1 else "Last glass. The ring hides!")
 		return
 	order[0].burst.visible = true
 	order[0].burst.scale = Vector3.ONE * .1

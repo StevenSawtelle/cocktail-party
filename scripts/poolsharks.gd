@@ -52,6 +52,7 @@ func _play() -> void:
 	live = true
 	var n := int(tu("shots"))
 	for k in n:
+		stands(k + 1, n, "Shot")
 		if solo: for i in 4: await _shot(k, n, [i])
 		else: await _shot(k, n, [0, 1, 2, 3])
 	live = false

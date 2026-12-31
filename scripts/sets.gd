@@ -373,7 +373,7 @@ static func sofa(par: Node, pos: Vector3, c := "orange", s := 1.0) -> void:
 	Props.cut(g, Kit.bez(-2.5, .7, [[2.5, .7], [2.7, 1.6, 2.6, 2.3, 2.2, 2.5], [.9, 2.75, -.9, 2.75, -2.2, 2.5], [-2.7, 2.3, -2.7, 1.5, -2.5, .7]]), c, Vector3(0, 0, -.3), .5, {inset = .1})
 	for x in [-1.12, 1.12]: Props.cut(g, Kit.rrect(2.15, .62, .26), c, Vector3(x, 1.0, .35), 1.1, {inset = .07})
 	for d in [-1, 1]: Props.cut(g, Kit.bez(-.3, .45, [[.3, .45], [.42, 1.2, .4, 1.75, 0, 1.8], [-.42, 1.75, -.4, 1.2, -.3, .45]]), c, Vector3(d * 2.45, 0, .4), 1.1, {inset = .06})
-	Kit.paper(g, Kit.poly([[-.4, -.38], [.36, -.42], [.42, .36], [-.36, .4]]), "ffb81c", Vector3(-1.5, 1.75, .1), {rz = .3})
+	Kit.add(g, Kit.extrude(Kit.rrect(.8, .8, .14), .16), Kit.flat("ffb81c"), Vector3(-1.42, 1.9, .1), 1.0, {line = .0028, rz = .3})
 	Kit.bake(g)
 
 static func cloud(m: Mover, pos: Vector3, s: float, c: String, wide := 20.0, rate := .25) -> void:

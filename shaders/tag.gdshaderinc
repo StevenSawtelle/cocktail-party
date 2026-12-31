@@ -20,10 +20,23 @@ float slim(float line, vec2 uv2, mat4 m, mat4 proj, float d) {
 	return line <= 0. || thick <= 0. ? line : min(line, .4 * thick / (proj[3][3] > .5 ? 1. : max(d, .1)));
 }
 
-// Kept well above nothing: the engine rounds very small colours down to black. Distance goes in as 1 over its root,
-// less a fixed bit: the smaller a number is, the finer it is kept, and rounding shows as ragged lines where things touch
-#define LESS .045
-vec3 answer(vec2 q, float d) { return vec3(.1 + q.x * .9, q.y * 100., max(1. / sqrt(max(d, .01)) - LESS, .008)); }
+// The name of an object as two colours: how big it is (48 steps), and which one of that size, plus whether it has a line
+vec2 name_of(vec2 q) {
+	float s = floor(q.x * 48.);
+	return vec2(.1 + s / 48. * .9, .1 + floor(fract(q.x * 48.) * 21.) * .02 + (q.y > .00005 ? .45 : 0.));
+}
+bool same(vec2 a, vec2 b) { return abs(a.x - b.x) < .008 && abs(a.y - b.y) < .008; }
+bool smaller(vec2 a, vec2 b) { return abs(a.x - b.x) < .008 ? a.y < b.y : a.x < b.x; }
+bool lined(vec2 a) { return a.y > .53; }
+
+// The answer to "who are you, and how far away?" Distance goes in as 1 over its root, which keeps it equally fine near and far
+vec3 answer(vec2 q, float d) { return vec3(name_of(q), clamp(1. / sqrt(max(d, .01)) - .02, .04, 1.)); }
+// The engine gives colours back a little different from how they went in, small ones most. Measured, and undone here
+vec3 heard(vec3 c) {
+	vec3 r = sqrt(c);
+	return c + .026103 + r * (.017693 + r * (-.443536 + r * (.91277 + r * (-.679177 + r * .166381))));
+}
+float away(vec3 q) { return q.x < .05 ? 9999. : 1. / ((q.z + .02) * (q.z + .02)); }
 
 // Where a corner goes on the screen. For the asking camera, paper with no line sits a little further back: a pattern sinks
 // into whatever it lies on and has no edge of its own, while paper hanging in front of something still covers it.

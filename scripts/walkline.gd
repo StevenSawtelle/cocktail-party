@@ -42,6 +42,7 @@ func _play() -> void:
 	tipsy = 0
 	for k in ROUNDS:
 		round_ = k
+		stands(k + 1, ROUNDS, "Beer")
 		await deal()
 		_build()
 		if k:
@@ -127,7 +128,7 @@ func _build() -> void:
 	for i in route: safe_[i] = true
 	for i in NX * NZ:
 		var n := Kit.grp(W, _at(i).x, 0, _at(i).y)
-		Kit.add(n, Kit.extrude(Kit.rrect(CX - .08, CZ - .08, .16), .35), Kit.flat("4a2a6a"), Vector3(0, -.18, 0), 1.0, {line = .0026, rx = -PI / 2})
+		Kit.add(n, Kit.extrude(Kit.rrect(CX - .15, CZ - .15, .14), .35), Kit.flat("4a2a6a"), Vector3(0, -.18, 0), 1.0, {line = 0.0, rx = -PI / 2})
 		var lid := Kit.add(n, Kit.extrude(Kit.rrect(CX - .2, CZ - .2, .12), 0), Kit.flat("5c3882" if (i % NX + i / NX) % 2 else "563379"), Vector3(0, .0, 0), 1.0, {line = 0.0, rx = -PI / 2})
 		var glow: Node3D = null
 		if safe_.has(i):

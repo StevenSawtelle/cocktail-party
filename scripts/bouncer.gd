@@ -36,6 +36,7 @@ func _play() -> void:
 		while on_door.size() < 4: on_door += on_door
 	for k in 4:
 		turn = k
+		stands(k + 1, 4)
 		await deal()
 		_build(on_door[k])
 		if k: unsweep()

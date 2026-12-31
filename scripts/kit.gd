@@ -47,6 +47,15 @@ static func flat(c, alpha := 1.0, prio := 0) -> Material:
 		_mats[k] = m
 	return _mats[k]
 
+## Every outline in the game is this one material.
+static func ink() -> ShaderMaterial:
+	if not _mats.has("ink"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/ink.gdshader")
+		m.set_shader_parameter("ink", INK)
+		_mats["ink"] = m
+	return _mats["ink"]
+
 ## Two colours blended by printed dots between two heights in the world.
 static func tone(a: String, b: String, y0: float, y1: float) -> Material:
 	var k := "t%s%s%.1f_%.1f" % [a, b, y0, y1]
@@ -240,7 +249,7 @@ static func add(par: Node, mesh: ArrayMesh, mat, pos := Vector3.ZERO, scl = 1.0,
 	if w > 0 and thing: m.set_meta("inked", true)
 	var b := mesh.get_aabb().size
 	if w <= 0 and minf(b.x, minf(b.y, b.z)) < .002: w = -1.0
-	m.set_meta("tag", Vector2(w, b.x + b.y + b.z))
+	m.set_meta("tag", Vector2(w, b.x + b.y + b.z - minf(b.x, minf(b.y, b.z))))   # how far it spreads: a thin star under a disc is the bigger one
 	par.add_child(m)
 	return m
 
@@ -281,6 +290,52 @@ static func text3(par: Node, s: String, size: float, c, pos := Vector3.ZERO, edg
 	par.add_child(l)
 	return l
 
+## The shape an outline is made from: the same corners, but each with one single direction to grow in, or it would split
+## open there. A paper cut-out grows sideways only.
+static func outline(q: Mesh) -> Mesh:
+	if q.has_meta("outline"): return q.get_meta("outline")
+	var v: PackedVector3Array
+	var n: PackedVector3Array
+	var idx := PackedInt32Array()
+	if q.has_meta("sheet"):
+		var p: PackedVector2Array = q.get_meta("sheet")[0]
+		var h := maxf(q.get_meta("sheet")[1], .002)
+		var c := p.size()
+		var tri := Geometry2D.triangulate_polygon(p)
+		for s in [1, -1]: for i in c:
+			var a := (p[i] - p[posmod(i - 1, c)]).normalized()
+			var b := (p[(i + 1) % c] - p[i]).normalized()
+			var m := Vector2(a.y + b.y, -a.x - b.x).normalized()
+			v.append(Vector3(p[i].x, p[i].y, s * h))
+			n.append(Vector3(m.x, m.y, 0))
+		for i in c:
+			var j := (i + 1) % c
+			idx.append_array([i, j, i + c, j, j + c, i + c])
+		for i in range(0, tri.size(), 3):
+			var flip := (p[tri[i + 1]] - p[tri[i]]).cross(p[tri[i + 2]] - p[tri[i]]) < 0
+			idx.append_array([tri[i] + c, tri[i + (2 if flip else 1)] + c, tri[i + (1 if flip else 2)] + c])
+	else:
+		var arr := q.surface_get_arrays(0)
+		v = arr[Mesh.ARRAY_VERTEX]
+		n = arr[Mesh.ARRAY_NORMAL]
+		if arr[Mesh.ARRAY_INDEX]: idx = arr[Mesh.ARRAY_INDEX]
+		var by := {}
+		for i in v.size():
+			var k := Vector3i((v[i] * 1000).round())
+			by[k] = by.get(k, Vector3.ZERO) + n[i]
+		for i in v.size():
+			var s: Vector3 = by[Vector3i((v[i] * 1000).round())]
+			if s.length() > .001: n[i] = s.normalized()
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_NORMAL] = n
+	if idx: out[Mesh.ARRAY_INDEX] = idx
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	q.set_meta("outline", o)
+	return o
+
 ## Merge everything that never moves on its own into one mesh per colour.
 static var thing := ""      ## the name of the object being made, see Way.it
 static var raw := false      ## the art checker looks at things one by one, before they are merged
@@ -309,6 +364,7 @@ static func bake(root: Node3D, skip: Array = []) -> void:
 		i.mesh.set_meta("tagged", true)
 		i.material_override = m
 		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if m == ink(): i.layers = Ink.LINES
 		root.add_child(i)
 
 static var _count := 0
@@ -320,6 +376,12 @@ static func number(m: Node) -> float:
 		q = [m.get_instance_id(), _count % 40]
 		m.set_meta("num", q)
 	return fposmod(q[1] * .618034, 1.0)
+
+## Pieces that make up one thing, like the lengths of a hedge: same number, same size, so no line across the joins.
+static func one(m: MeshInstance3D, num: int, size: float) -> MeshInstance3D:
+	m.set_meta("num", [m.get_instance_id(), num])
+	m.set_meta("tag", Vector2(m.get_meta("tag").x, size))
+	return m
 
 ## A part with no line of its own that sits inside something with a line belongs to it: the drink in a glass, the band
 ## round a hat. It shares that thing's number, so the line goes round both together and never between them.
@@ -399,14 +461,21 @@ static func tag(m: MeshInstance3D) -> void:
 		var c := _tagged(m, Transform3D.IDENTITY, w)
 		c.set_meta("tagged", true)
 		if m.mesh.has_meta("sheet"): c.set_meta("sheet", m.mesh.get_meta("sheet"))
-		_own[k] = c
-	m.mesh = _own[k]
+		_own[k] = [c, _tagged(m, Transform3D.IDENTITY, w, outline(m.mesh)) if m.get_meta("tag").x > 0 else null]
+	m.mesh = _own[k][0]
+	if _own[k][1]:
+		var h := MeshInstance3D.new()
+		h.mesh = _own[k][1]
+		h.material_override = ink()
+		h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		h.layers = Ink.LINES if m.layers == 1 else m.layers
+		m.add_child(h)
 
 ## Once merged, an object's number and size are kept in its corners.
-static func _tagged(c: MeshInstance3D, t: Transform3D, w: Array) -> Mesh:
+static func _tagged(c: MeshInstance3D, t: Transform3D, w: Array, from: Mesh = null) -> Mesh:
 	var s := t.basis.get_scale().abs()
 	var k := maxf(s.x, maxf(s.y, s.z))
-	var arr := c.mesh.surface_get_arrays(0)
+	var arr := (from if from else c.mesh).surface_get_arrays(0)
 	var n: int = arr[Mesh.ARRAY_VERTEX].size()
 	var u2 := PackedVector2Array()
 	if c.mesh.has_meta("tagged"):
@@ -538,7 +607,13 @@ static func _gather(n: Node, x: Transform3D, skip: Array, st: Dictionary, gone: 
 				st[c.material_override] = SurfaceTool.new()
 				st[c.material_override].begin(Mesh.PRIMITIVE_TRIANGLES)
 			if c.mesh.has_meta("sheet"): _kept.append([c.mesh.get_meta("sheet"), t])
-			st[c.material_override].append_from(_tagged(c, t, _whose(c) if c.has_meta("tag") else []), 0, t)
+			var w := _whose(c) if c.has_meta("tag") else []
+			if w and c.get_meta("tag").x > 0 and not c.mesh.has_meta("tagged"):
+				if not st.has(ink()):
+					st[ink()] = SurfaceTool.new()
+					st[ink()].begin(Mesh.PRIMITIVE_TRIANGLES)
+				st[ink()].append_from(_tagged(c, t, w, outline(c.mesh)), 0, t)
+			st[c.material_override].append_from(_tagged(c, t, w), 0, t)
 			if n is MeshInstance3D: continue
 			gone.append(c)
 	return empty

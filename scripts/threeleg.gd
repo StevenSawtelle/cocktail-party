@@ -2,7 +2,7 @@ extends Arena
 ## Three-Legged Bar Crawl. Partners are tied at the ankle, so nothing happens unless both step on the same beat.
 ## Two pairs, two copies of the same road, three bars. One of you can lead with a lean. Pull two ways and you tangle.
 ## The host settles every beat for both pairs and tells everyone, so all screens walk the same steps.
-const LEG := 16                 ## steps from one bar to the next
+const LEG := 20                 ## steps from one bar to the next
 const GOAL := LEG * 3
 const TIME := 120.0
 const LANE := 2.4
@@ -130,7 +130,7 @@ func _chart(sd: int) -> void:
 			ok = ok.filter(func(o): return absi(o / 3 - c / 3) > 4)
 
 func _slab(g: Node3D, w: float, d: float, c, x: float, y: float, z: float, line := 0.0, round_ := .1) -> void:
-	Kit.add(g, Kit.extrude(Kit.rrect(w, d, round_), .4 if line else 0.0), Kit.flat(c), Vector3(x, y - (.2 if line else 0.0), z), 1.0, {line = line, rx = -PI / 2})
+	Kit.add(g, Kit.extrude(Kit.rrect(w, d, round_), .09 if line else 0.0), Kit.flat(c), Vector3(x, y - (.045 if line else 0.0), z), 1.0, {line = line, rx = -PI / 2})
 
 func _road() -> void:
 	var g := Kit.grp(W)

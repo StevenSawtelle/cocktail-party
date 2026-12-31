@@ -54,6 +54,7 @@ func _play() -> void:
 	zero = await N.meet("built")
 	for k in RACES:
 		race = k
+		stands(k + 1, RACES, "Race")
 		if k == 0:
 			Dress.say(top, title())
 			await wait(1.8)
@@ -65,7 +66,7 @@ func _play() -> void:
 			await countdown("Race to the door")
 			zero = keep
 		else:
-			Dress.say(top, "Race %d of %d" % [k + 1, RACES])
+			Dress.say(top, "Race to the door")
 			phase = "count"
 			await N.meet("race")
 			for w in ["Ready", "Go!"]:
@@ -366,7 +367,7 @@ func tick() -> void:
 	if home and tu("wait_") - first < left: drain(tu("wait_") - first, tu("wait_"))
 	else: drain(left, tu("time"))
 	if left < 10 or home: Dress.say(top, "The door is closing!")
-	else: Dress.say(top, "Race %d of %d" % [race + 1, RACES])
+	else: Dress.say(top, "Race to the door")
 	if N.boss and (home.size() == 4 or first > tu("wait_") or left <= 0): N.tell("end", [home.map(func(s): return s.p.slot)])
 
 func _ok(s: Dictionary) -> bool: return live and N.drives(s.p) and s.g.visible and s.out <= 0 and not s.done and s.safe <= 0

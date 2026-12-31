@@ -190,6 +190,13 @@ static func _cork(b: Node, i: int) -> void:
 	b._say("Pop the cork", "%s rides it towards a golden shaker" % G.players[i].name)
 	var goal: int = b.near(i)
 	var spots := MAP.keys().filter(func(q): return steps(q, goal) in [2, 3, 4] and q != G.players[i].pos)
+	# a flight that would go through the zip line is left out, unless there is no other
+	var a: Vector3 = b.g[i].position
+	var free := spots.filter(func(q): return range(41).all(func(k):
+		var u: float = k / 40.0
+		var p: Vector3 = a.lerp(pos(q), u) + Vector3(0, sin(u * PI) * 13 + 1.6, 0)
+		return p.distance_to(Geometry3D.get_closest_point_to_segment(p, WIRE[0], WIRE[1])) > 2.6))
+	if free: spots = free
 	var to: int = await N.agree("cork", spots.pick_random())
 	Way.it("cork", ["air"])
 	var n := Kit.grp(b.world)

@@ -321,6 +321,21 @@ static func shaker(par: Node, pos: Vector3, s := 1.0) -> Node3D:
 	return g
 
 
+## A streak of light on something round. It lies on the curve, so it stays on the glass whichever way the glass turns.
+## prof: [radius, height] from the bottom up. at: which way it faces, a quarter turn is the front.
+static func gleam(par: Node, prof: Array, c, at: float, wide: float) -> void:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for q in prof: for i in 5:
+		var a := at + wide * (i / 4.0 - .5)
+		v.append(Vector3(cos(a) * q[0], q[1], sin(a) * q[0]))
+		n.append(Vector3(cos(a), 0, sin(a)))
+	for k in prof.size() - 1: for i in 4:
+		var o := k * 5 + i
+		idx.append_array([o, o + 1, o + 5, o + 1, o + 6, o + 5])
+	Kit.add(par, Kit._mesh(v, n, idx), Kit.flat(c), Vector3.ZERO, 1.0, {line = 0.0})
+
 ## A shot glass: a thick clear foot, the drink, and a clear rim. Half as wide at the foot as you would expect to trust.
 static func shot(par: Node, c, base := .44, top := .6, h := 1.1) -> Node3D:
 	var n := Kit.grp(par)
@@ -329,8 +344,7 @@ static func shot(par: Node, c, base := .44, top := .6, h := 1.1) -> Node3D:
 	Kit.add(n, Kit.lathe([[0, h * .03], [w.call(.03) + .006, h * .03], [w.call(.17) + .006, h * .17], [0, h * .17]], 32), Kit.flat("9fd6da"), Vector3.ZERO, 1.0, {line = 0.0})
 	Kit.add(n, Kit.lathe([[0, h * .24], [w.call(.24) + .008, h * .24], [w.call(.8) + .008, h * .8], [0, h * .8]], 32), Kit.flat(c), Vector3.ZERO, 1.0, {line = 0.0})
 	Kit.add(n, Kit.lathe([[0, h * .815], [w.call(.8) - .08, h * .815]], 32), Kit.flat(Kit.col(c).lightened(.25)), Vector3.ZERO, 1.0, {line = 0.0})
-	# one flat streak of light
-	Kit.paper(n, Kit.poly([[-.26, h * .3], [-.17, h * .3], [-.22, h * .74], [-.33, h * .74]]), Kit.col(c).lightened(.45), Vector3(0, 0, top + .02))
+	gleam(n, [[w.call(.3) + .012, h * .3], [w.call(.74) + .012, h * .74]], Kit.col(c).lightened(.45), 1.98, .3)
 	Kit.bake(n)
 	return n
 

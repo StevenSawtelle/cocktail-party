@@ -62,6 +62,7 @@ func _play() -> void:
 			Dress.say(top, "New rule!")
 			G.sfx("ding", .8)
 			await wait(1.5)
+		stands(k + 1, n, "Guest")
 		await _guest(k, n)
 	live = false
 	Dress.say(top, "Closing time!")

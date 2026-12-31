@@ -539,7 +539,7 @@ static func _hall(g: Node3D, out: Dictionary, w: Node3D) -> void:
 	Kit.add(g, Kit.extrude(Kit.poly([[-54.2, 0], [-44.64, 0], [-44.64, 4.4], [-45.2, 4.4], [-53.2, .03], [-54.2, .03]]), 2.36), Kit.flat("2a1434"), Vector3(0, 0, ez), 1.0, {line = 0.0})
 	for s in [-1, 1]:
 		var o: float = ez + s * 1.35
-		Kit.add(g, Kit.extrude(Kit.poly([[-54.6, 0], [-44.64, 0], [-44.64, 5.04], [-43.7, 5.04], [-43.7, 6.0], [-45.1, 6.0], [-53.2, 1.0], [-54.6, 1.0]]), .32), Kit.flat("f03a22" if s > 0 else "b0223a"), Vector3(0, 0, o), 1.0, {line = .0036})
+		Kit.add(g, Kit.extrude(Kit.poly([[-54.6, 0], [-44.64, 0], [-44.64, 5.04], [-44.3, 5.04], [-44.3, 6.0], [-45.1, 6.0], [-53.2, 1.0], [-54.6, 1.0]]), .32), Kit.flat("f03a22" if s > 0 else "b0223a"), Vector3(0, 0, o), 1.0, {line = .0036})
 		Kit.add(g, Way.sweep([Vector3(-54.8, 1.0, o), Vector3(-53.2, 1.0, o), Vector3(-45.1, 6.0, o), Vector3(-43.5, 6.0, o)], Way.box(.52, .3)), Kit.flat("ffd84a"), Vector3.ZERO, 1.0, {line = .0036})
 	# the comb at each end, where the steps come out and go in
 	Kit.add(g, Kit.extrude(Kit.rrect(1.5, .22, .05), 2.36), Kit.flat("ffd84a"), Vector3(-53.95, .13, ez), 1.0, {line = .002})
@@ -766,7 +766,7 @@ static func _plane(w: Node3D, out: Dictionary) -> void:
 	Kit.add(n, Kit.extrude(_hull(.035), .24), Kit.flat("ffb81c"), Vector3(0, 1.72, 0), 1.0, {line = 0.0, rx = -PI / 2})
 	for i in 15: Kit.paper(n, Kit.rrect(.8, 1.0, .3), "0b4a58", Vector3(20.6 + i * 1.65, 3.85, -3.97))
 	# the cabin floor, and the wall round it: low at the front so you can see in, tall behind
-	Way.lay(n, _hull(-.05), Kit.INK, 4.965)
+	Way.lay(n, _hull(-.01), Kit.INK, 4.965)
 	Way.lay(n, _hull(-.34), "ffcf6a", 4.975)
 	Way.lay(n, _hull(-.8), "e0447a", 4.985)
 	Way.mark(4.98, _hull(-.8))
@@ -775,6 +775,9 @@ static func _plane(w: Node3D, out: Dictionary) -> void:
 	var edge: Array = Array(_hull(-.16)).map(func(q): return Vector3(q.x, 5, -q.y))
 	var back: Array = edge.filter(func(q): return q.z < -11.2 and q.x > 16)
 	back.sort_custom(func(a, b): return a.x < b.x)
+	# it begins where the tail fin ends. Through the fin, the two cut each other's lines to pieces
+	back = back.filter(func(q): return q.x > 22.4)
+	back.push_front(Vector3(21.75, 5, back[0].z))
 	Kit.add(n, Way.sweep(back, Way.box(.36, 3.2)), Kit.flat("ffe0b0"), Vector3.ZERO, 1.0, {line = .004})
 	Kit.add(n, Way.sweep(back.map(func(q): return q + Vector3(0, 3.2, 0)), Way.box(.7, .3)), Kit.flat("f03a22"), Vector3.ZERO, 1.0, {line = .004})
 	for i in 12:

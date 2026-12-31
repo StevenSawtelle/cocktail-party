@@ -27,6 +27,7 @@ func _play() -> void:
 		s.g.mood = "idle"
 	for k in int(tu("climbs")):
 		climb = k
+		stands(k + 1, int(tu("climbs")), "Climb")
 		await deal()
 		_build()
 		if k: unsweep()

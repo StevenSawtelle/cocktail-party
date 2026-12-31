@@ -81,7 +81,9 @@ func _play() -> void:
 	var plans := []
 	for n in 3: plans.append(_think_up(n))
 	await countdown("Remember your order")
-	for n in 3: await _serve(n, plans[n])
+	for n in 3:
+		stands(n + 1, 3, "Order")
+		await _serve(n, plans[n])
 	gone.reverse()
 	finish(going + gone)
 

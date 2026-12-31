@@ -1,18 +1,21 @@
 class_name Ink extends Node
-## Draws the ink lines. A second camera stands exactly where the real one stands and asks every surface which object it
-## is; shaders/ink.gdshader then draws a line wherever one thing ends in front of another.
-## Nothing has a black copy of itself any more, so there is nothing black that could show through.
+## Tells the outlines who is where. An outline is a slightly bigger black copy of an object (see Kit.outline and
+## shaders/ink.gdshader), and before it colours a dot it wants to know which object is seen there. So a second camera
+## stands exactly where the real one stands and asks every surface for its name instead of its colour.
 ## Every camera gets one of these by itself, see G._made.
-const ASK := 1 << 24      ## only the asking camera sees this layer; surfaces answer it with their number
+const ASK := 1 << 24      ## only the asking camera sees this layer; surfaces answer it with their name
 const WORDS := 1 << 16    ## lettering is not asked
-static var _next := 0
-static var on := true     ## the checker compares with and without
+const LINES := 1 << 17    ## and neither are the outlines
+static var _busy := {}    ## which of the six pictures belongs to which camera
+static var on := true:    ## the checker compares with and without
+	set(v):
+		on = v
+		Kit.ink().set_shader_parameter("show", v)
 
 var cam: Camera3D
 var sub: SubViewport
 var eye: Camera3D
-var sheet: MeshInstance3D
-var bit := 0
+var slot := -1
 
 static func attach(c: Camera3D) -> void:
 	if not is_instance_valid(c) or c.has_meta("ink") or c.has_meta("asks"): return
@@ -23,13 +26,11 @@ static func attach(c: Camera3D) -> void:
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	bit = 1 << (25 + _next % 6)
-	_next += 1
 	sub = SubViewport.new()
 	sub.use_hdr_2d = true
 	sub.positional_shadow_atlas_size = 0
 	sub.gui_disable_input = true
-	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	sub.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(sub)
 	eye = Camera3D.new()
 	eye.set_meta("asks", true)
@@ -38,46 +39,44 @@ func _ready() -> void:
 	e.background_color = Color.BLACK
 	eye.environment = e
 	sub.add_child(eye)
-	sheet = MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(2, 2)
-	sheet.mesh = q
-	sheet.layers = bit
-	sheet.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
-	sheet.ignore_occlusion_culling = true
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/ink.gdshader")
-	m.render_priority = -100   # before anything you can see through, and before lettering
-	m.set_shader_parameter("ink", Kit.INK)
-	m.set_shader_parameter("ids", sub.get_texture())
-	sheet.material_override = m
-	cam.add_child(sheet)
 	RenderingServer.frame_pre_draw.connect(_follow)
 
 func _exit_tree() -> void:
+	_free()
 	if RenderingServer.frame_pre_draw.is_connected(_follow): RenderingServer.frame_pre_draw.disconnect(_follow)
+
+func _free() -> void:
+	if slot < 0: return
+	_busy.erase(slot)
+	if is_instance_valid(cam): cam.cull_mask &= ~(1 << (25 + slot))
+	slot = -1
 
 func _follow() -> void:
 	if not is_instance_valid(cam) or not cam.is_inside_tree(): return
 	var vp := cam.get_viewport()
-	var live := on and cam.current and (cam.cull_mask & 0xFFFFF) != 0
-	sheet.visible = live
-	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_DISABLED
-	if not live: return
-	cam.cull_mask |= bit | WORDS
+	var live := cam.current and (cam.cull_mask & 0xFFFFF & ~WORDS & ~LINES) != 0
+	if not live:
+		sub.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_free()
+		return
+	if slot < 0:
+		for i in 6:
+			if _busy.has(i): continue
+			slot = i
+			_busy[i] = true
+			Kit.ink().set_shader_parameter("ids%d" % i, sub.get_texture())
+			break
+	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	cam.cull_mask |= WORDS | (LINES if cam.cull_mask & 1 else 0) | (1 << (25 + slot) if slot >= 0 else 0)
 	var s: Vector2i = vp.size   # real dots, not the 1280 by 720 the game is laid out in
-	if s.y <= 1100 and G.opt.smooth > 0: s *= 2
 	if sub.size != s: sub.size = s
 	var w := vp.find_world_3d()
 	if sub.world_3d != w: sub.world_3d = w
-	eye.cull_mask = (cam.cull_mask & 0xFFFFF & ~WORDS) | ASK
-	eye.projection = cam.projection
-	eye.keep_aspect = cam.keep_aspect
-	eye.fov = cam.fov
-	eye.size = cam.size
-	eye.near = cam.near
-	eye.far = cam.far
-	eye.h_offset = cam.h_offset
-	eye.v_offset = cam.v_offset
-	eye.global_transform = cam.global_transform
-	sheet.material_override.set_shader_parameter("most", .0042 * Kit.thick)
+	# Straight to the renderer. Moving a node here would only be passed on after this frame is drawn, and the lines
+	# would trail one frame behind the picture whenever the camera moves.
+	var e := eye.get_camera_rid()
+	if cam.projection == Camera3D.PROJECTION_ORTHOGONAL: RenderingServer.camera_set_orthogonal(e, cam.size, cam.near, cam.far)
+	else: RenderingServer.camera_set_perspective(e, cam.fov, cam.near, cam.far)
+	RenderingServer.camera_set_use_vertical_aspect(e, cam.keep_aspect == Camera3D.KEEP_WIDTH)
+	RenderingServer.camera_set_transform(e, cam.get_camera_transform())
+	RenderingServer.camera_set_cull_mask(e, (cam.cull_mask & 0xFFFFF & ~WORDS & ~LINES) | ASK)

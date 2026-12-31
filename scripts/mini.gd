@@ -20,7 +20,7 @@ const LIST := [
 	{id = "tower", name = "Tipsy Tower", how = "Stack a shot. Topple the tower and you are out.", feel = "Timing", sips = 1},
 	{id = "lastcall", name = "Last Call", how = "Pour fast. Some rings disappear.", feel = "Pouring", sips = 1, alone = true},
 	{id = "usual", name = "The Usual", how = "Remember your order. Worst drink is out.", feel = "Memory", sips = 1, alone = true},
-	{id = "pour", name = "Perfect Pour", how = "Three pours. Stop at the ring.", feel = "Pouring", sips = 1},
+	{id = "pour", name = "Perfect Pour", how = "Five pours. Stop at the ring.", feel = "Pouring", sips = 1},
 	{id = "topshelf", name = "Top Shelf", how = "Climb the back bar. Stay above the spill.", feel = "Climbing", sips = 1},
 	{id = "barcrawl", name = "Bar Crawl", how = "Set a trap. Then race to the door.", feel = "Racing", sips = 1},
 	{id = "kegking", name = "Keg King", how = "One holds the top. Three climb up.", feel = "Brawl", sips = 1, side = "solo"},
@@ -74,10 +74,10 @@ const HELP := {
 	tower = {goal = "Don't topple the tower", tips = ["Topple it and you are out", "Every drop swings faster"], keys = [["Space or click", "A", "Drop"]]},
 	lastcall = {goal = "Pour as many as you can", tips = ["Miss the ring and lose 1", "Fading, moving rings score 2", "Golden glasses score 3"], keys = [["Space or click", "A", "Hold to pour"]]},
 	usual = {goal = "Remember your order", tips = ["To shake: Left, Right, fast", "Worst drink is out"], keys = [["Arrows", "Stick", "Choose, shake"], ["Space", "A", "Pick"], ["X", "X", "Ask again"]]},
-	pour = {goal = "Fill it right to the ring", tips = ["Three glasses. Closest wins", "The last ring disappears"], keys = [["Space or click", "A", "Hold to pour"]]},
+	pour = {goal = "Fill it right to the ring", tips = ["Five glasses. Closest wins", "The last ring disappears"], keys = [["Space or click", "A", "Hold to pour"]]},
 	topshelf = {goal = "Climb! Stay above the spill", tips = ["First to the top scores most", "Olives score 1. A dunk costs 1"], keys = [KEY_MOVE, KEY_HOP, ["Down", "Down", "Drop"], KEY_SHOVE]},
 	barcrawl = {goal = "Set a trap, then race to the door", tips = ["Finish early to score more", "Score again when your trap gets someone"], keys = [KEY_MOVE, KEY_HOP]},
-	kegking = {goal = "One king. Three rebels", tips = ["King: stay up there until time runs out", "Rebels: knock the king down three times"], keys = [KEY_MOVE, KEY_HOP, ["X or click", "X", "Shove or hurl"]]},
+	kegking = {goal = "One king. Three rebels", tips = ["King: stay up there until time runs out", "Rebels: knock the king down four times"], keys = [KEY_MOVE, KEY_HOP, ["X or click", "X", "Shove or hurl"]]},
 	barslide = {goal = "Slide your beer far, not off", tips = ["Further is better. Off scores 0", "Golden coaster: 3 extra, yours to keep", "Knock your rivals off"], keys = [["Up, Down", "Stick", "Move"], ["Left, Right", "Stick", "Aim"], ["Space or click", "A", "Hold for power"]]},
 	tabdodgers = {goal = "Three steal drinks. One catches them", tips = ["Thieves: blend in. Stand by a drink to steal it", "Bartender: tab the thieves, answer the phone", "12 drinks or 5 tabs wins"], keys = [KEY_MOVE, ["X or click", "X", "Hand over a tab"]]},
 	bouncer = {goal = "Sneak past the bouncer", duo = {tips = ["Dodge the light. Boxes hide you", "One touch and you are out", "The bots take turns on the door"]}, tips = ["Dodge the light. Boxes hide you", "One touch and you are out", "Everyone guards once"], keys = [KEY_MOVE, ["X or click", "X", "Hide in a box"]]},
@@ -517,6 +517,15 @@ static func caps(k: Array) -> Array:
 		if c not in l: l.append(c)
 	return l if l else [k[0]]
 
+## Where the game stands, top right: which round it is and how many there are, so nobody wonders when it ends.
+## what: "Round", or what a round is called in this game.
+var stand_ := [0, 0, ""]
+func stands(k: int, n: int, what := "Round") -> void: stand_ = [k, n, what] if not practice else [0, 0, ""]
+func paint_stands() -> void:
+	if stand_[1] < 2 or practice: return
+	var last: bool = stand_[0] >= stand_[1]
+	UI.corner(ui, Words.t("Last %s" % stand_[2].to_lower() if last else "%s %d of %d" % [stand_[2], stand_[0], stand_[1]]), last)
+
 ## The controls, small, in the corner for the whole game.
 func paint_keys() -> void: UI.legend(ui, controls(), 138.0 if top.has("node") and top.node.visible else 30.0)
 
@@ -795,7 +804,9 @@ func paint_words() -> void:
 		var u := three / .6
 		var gone_ := maxf(0, u - 3.3) * 4
 		if gone_ < 1: UI.shots(ui, Vector2(ui.size.x / 2, ui.size.y * (.35 - gone_ * .5)), 3 - u, 3, k * minf(1, .4 + three * 6))
-	if not practice and phase in ["intro", "count", "play"]: paint_keys()
+	if not practice and phase in ["intro", "count", "play"]:
+		paint_keys()
+		paint_stands()
 	if words != "":
 		UI.big(ui, words, Vector2(ui.size.x / 2, ui.size.y * .46), int(190 * (1 + .5 * exp(-wk * 12))))
 

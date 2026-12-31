@@ -209,6 +209,12 @@ static func small(ci: CanvasItem, s: String, at: Vector2, fs := 17) -> void:
 	ci.draw_string_outline(f, at + Vector2(0, (f.get_ascent(fs) - f.get_descent(fs)) * .5), o, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, INK)
 	text(ci, s, at, fs, CREAM, f, 0)
 
+## Where you are in what you are playing, top right: "Round 3 of 7". The last one is lit up.
+static func corner(ci: Control, s: String, last := false) -> void:
+	var w := body().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 34
+	cut(ci, Rect2(ci.size.x - w - 18, 18, w, 38), Color("ffc53d") if last else CREAM, 1, 4)
+	text(ci, s, Vector2(ci.size.x - w / 2 - 18, 37), 19, INK, body())
+
 ## The sign at the top of every game: one place, one shape, one colour. A second line hangs under it.
 ## `top` is the game's sign: while a clock is running, its glass stands in the sign after the words.
 static func sign_(ci: Control, s: String, under := "", top := {}, c := Color("0b4a58")) -> void:
@@ -218,53 +224,102 @@ static func sign_(ci: Control, s: String, under := "", top := {}, c := Color("0b
 	var gap := 20.0 if on and s != "" else 0.0
 	var f := fit(s, 46, minf(680, ci.size.x - 560) - g - gap)
 	var tw := 0.0 if s == "" else display().get_string_size(Words.t(s), HORIZONTAL_ALIGNMENT_LEFT, -1, f).x
-	var w := tw + gap + g + (76 if s != "" else 52)
+	var w := tw + gap + g + (76 if s != "" else 48)
 	var mid := ci.size.x / 2
 	if under != "":
 		var uw := body().get_string_size(Words.t(under), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 44
 		cut(ci, Rect2(mid - uw / 2, 86, uw, 42), CREAM, 2, 4)
 		text(ci, under, Vector2(mid, 109), 20, INK, body())
-	# a clock with nothing to say beside it needs no sign round it
-	if s == "":
-		clock(ci, Vector2(mid, 46), top.left, top.most, .92)
-		return
 	cut(ci, Rect2(mid - w / 2, 18, w, 74), c, 1, 5)
 	if s != "": text(ci, s, Vector2(mid - (gap + g) / 2, 55), f, CREAM)
 	if on: clock(ci, Vector2(mid + (tw + gap) / 2, 55), top.left, top.most)
 
 # ---------- time, told in drinks ----------
-## A long wait is a pint going down. The last five seconds, and any short wait, are shots knocked back one at a time.
-static func _shots_of(left: float, most: float) -> int:
-	if most <= 6.5: return roundi(most) if most > 2.4 else 0
-	return 5 if left <= 5 else 0
+## A long wait is a pint going down, with the seconds beside it. A short one is shots, knocked back one a second.
+static func _shots_of(_left: float, most: float) -> int: return roundi(most) if most <= 6.5 and most > 2.4 else 0
+
+static func _secs_w(most: float) -> float: return display().get_string_size("0".repeat(maxi(1, str(ceili(most)).length())), HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
 
 static func clock_w(left: float, most: float, k := 1.0) -> float:
 	var n := _shots_of(left, most)
-	return (n * 31.0 if n else 42.0) * k
+	return (n * 31.0 if n else 54.0 + _secs_w(most)) * k
 
 ## Centred on c. 58 high at normal size.
 static func clock(ci: CanvasItem, c: Vector2, left: float, most: float, k := 1.0) -> void:
 	var n := _shots_of(left, most)
-	if n: shots(ci, c, left if most > 6.5 else left * n / most, n, k)
-	else: pint(ci, c, clampf(left / maxf(most, .01), 0, 1), left <= minf(10, most * .3), k)
+	if n:
+		shots(ci, c, left * n / most, n, k)
+		return
+	var low := left <= minf(10, most * .3)
+	var w := clock_w(left, most, k)
+	pint(ci, c + Vector2(-w / 2 + 21 * k, 0), clampf(left / maxf(most, .01), 0, 1), low, k)
+	# the number is centred in its own space, so it does not shuffle about as it counts
+	var beat := 1 + .16 * pow(fmod(left, 1.0), 3) if low and left > 0 else 1.0
+	var s := str(ceili(left))
+	var fs := int(46 * k * beat)
+	var at := c + Vector2(w / 2 - _secs_w(most) * k / 2, 0)
+	var f := display()
+	var o := at + Vector2(-f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2, (f.get_ascent(fs) - f.get_descent(fs)) * .5)
+	ci.draw_string_outline(f, o, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(9 * k), INK)
+	ci.draw_string(f, o, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffc53d") if low else CREAM)
 
+## How wide a pint is, from its rim at 0 to its foot at 1. It bulges under the rim, like the ones in a pub.
+static func _pint_w(v: float) -> float: return lerpf(18.5, 13.2, v) + 2.4 * exp(-pow((v - .24) / .12, 2))
+
+## The part of a pint between two heights, round at both ends. `e` grows it all round.
+static func _pint(v0: float, v1: float, e := 0.0) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	var y := func(v: float) -> float: return lerpf(-26, 25, v)
+	var w0 := _pint_w(v0) + e
+	var w1 := _pint_w(v1) + e
+	for i in 13: p.append(Vector2(-cos(i * PI / 12) * w0, y.call(v0) - e - sin(i * PI / 12) * w0 * .16))
+	for i in range(1, 9): p.append(Vector2(_pint_w(lerpf(v0, v1, i / 9.0)) + e, y.call(lerpf(v0, v1, i / 9.0))))
+	for i in 13: p.append(Vector2(cos(i * PI / 12) * w1, y.call(v1) + e + sin(i * PI / 12) * w1 * .16))
+	for i in range(1, 9): p.append(Vector2(-_pint_w(lerpf(v1, v0, i / 9.0)) - e, y.call(lerpf(v1, v0, i / 9.0))))
+	return p
+
+## A pint, `u` full. Everything about it is drawn: the thick foot, bubbles, a head that rides down, the rim and the light.
 static func pint(ci: CanvasItem, c: Vector2, u: float, low := false, k := 1.0) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
-	if low: k *= 1 + .07 * maxf(0, sin(t * TAU))
-	ci.draw_set_transform(c, sin(t * 9) * .07 if low else 0.0, Vector2.ONE * k)
-	var top_ := -28.0
-	var end := 28.0
-	var half := func(y: float) -> float: return lerpf(19, 13.5, (y - top_) / (end - top_))
-	var slab := func(y0: float, y1: float, g: float, col: Color) -> void:
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(-half.call(y0) - g, y0 - g), Vector2(half.call(y0) + g, y0 - g), Vector2(half.call(y1) + g, y1 + g), Vector2(-half.call(y1) - g, y1 + g)]), col)
-	slab.call(top_, end, 4.5 if k < 2 else 2.6, INK)
-	slab.call(top_, end, 0.0, Color("bfe3dc"))
-	# beer, a darker side to it, and a head that rides down with the level
-	var y := lerpf(end - 3, top_ + 9, u)
+	ci.draw_set_transform(c, sin(t * 9) * .06 if low and u > 0 else 0.0, Vector2.ONE * k)
+	ci.draw_colored_polygon(_pint(0, 1, 3.4 if k < 2 else 2.4), INK)
+	ci.draw_colored_polygon(_pint(0, 1), Color("a9d9d2"))
+	ci.draw_colored_polygon(_oval(Vector2(0, -26), 17.6, 2.9), Color("86c0ba"))
+	# a heavy foot, with the light caught in it
+	ci.draw_colored_polygon(_pint(.9, 1), Color("eefaf5"))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(4, 22.4), Vector2(12.4, 20.8), Vector2(12.2, 25.4), Vector2(7, 27)]), Color("8cc6c0"))
 	if u > .01:
-		slab.call(y, end - 3, 0.0, Color("f03a22") if low else Color("ffb81c"))
-		if end - 3 - y > 2: ci.draw_colored_polygon(PackedVector2Array([Vector2(half.call(y) * .45, y), Vector2(half.call(y), y), Vector2(half.call(end - 3), end - 3), Vector2(half.call(end - 3) * .45, end - 3)]), Color("c92415") if low else Color("f08a12"))
-		slab.call(y - 7, y, 0.0, CREAM)
+		var v := lerpf(.86, .13, u)
+		var y := lerpf(-26, 25, v)
+		var w := _pint_w(v) - 1.4
+		var beer := PackedVector2Array()
+		var dark := PackedVector2Array()
+		for i in 10: beer.append(Vector2(-_pint_w(lerpf(.9, v, i / 9.0)) + 1.4, lerpf(-26, 25, lerpf(.9, v, i / 9.0))))
+		for i in 10:
+			var h := lerpf(v, .9, i / 9.0)
+			beer.append(Vector2(_pint_w(h) - 1.4, lerpf(-26, 25, h)))
+			dark.append(Vector2(_pint_w(h) - 1.4, lerpf(-26, 25, h)))
+		for i in 11: beer.append(Vector2(cos(i * PI / 10) * (_pint_w(.9) - 1.4), lerpf(-26, 25, .9) + sin(i * PI / 10) * 1.8))
+		for i in 10: dark.append(Vector2((_pint_w(lerpf(.9, v, i / 9.0)) - 1.4) * .46, lerpf(-26, 25, lerpf(.9, v, i / 9.0)) + 1.4))
+		ci.draw_colored_polygon(beer, Color("ff6a13") if low else Color("ffb81c"))
+		if v < .84: ci.draw_colored_polygon(dark, Color("d8420c") if low else Color("ee8d10"))
+		# bubbles, on their way up
+		for i in 4:
+			var rise := fmod(t * .34 + i * .27, 1.0)
+			var by := lerpf(17.5, y + 6, rise)
+			if by > y + 5 and 17.5 - y > 9: ci.draw_circle(Vector2([-7.5, 1.5, -2.6, 4.6][i] + sin(t * 3 + i * 2) * .6, by), [1.3, 1.0, 1.0, 1.3][i], Color("ffe9a8"))
+		# the head: thick, with a lumpy top and a scalloped edge
+		ci.draw_colored_polygon(_oval(Vector2(0, y + 1.4), w, w * .2), Color("e9cf9a"))
+		ci.draw_rect(Rect2(-w, y - 3.6, w * 2, 4.6), Color("fff6e0"))
+		ci.draw_colored_polygon(_oval(Vector2(0, y + .6), w, w * .18), Color("fff6e0"))
+		for q in [[-.62, 4.6], [-.12, 5.6], [.42, 5.0], [.78, 3.4]]: ci.draw_circle(Vector2(q[0] * w, y - 3.4), q[1], Color("fffdf4"))
+		ci.draw_circle(Vector2(.5 * w, y - 2.2), 2.0, Color("f0dcae"))
+	# a bright rim all the way round, and two long gleams down the side
+	var r := _oval(Vector2(0, -26), 18.7, 3.5)
+	var hole := _oval(Vector2(0, -26), 16.8, 2.1)
+	for i in 28: if i < 15 or u < .93: ci.draw_colored_polygon(PackedVector2Array([r[i], r[(i + 1) % 28], hole[(i + 1) % 28], hole[i]]), Color("f4fffb"))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-15.8, -16), Vector2(-12.4, -15.6), Vector2(-9.6, 14), Vector2(-11.8, 13.4)]), Color(1, 1, 1, .7))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-10.4, -15.2), Vector2(-9.0, -15.1), Vector2(-7.9, 2), Vector2(-8.9, 1.9)]), Color(1, 1, 1, .5))
 	ci.draw_set_transform(Vector2.ZERO)
 
 ## How drunk somebody is: a mug that fills up a drink at a time.
@@ -366,9 +421,9 @@ static func legend(ci: Control, list: Array, y := 30.0) -> void:
 		small(ci, k[2], Vector2(20 + w, y))
 		y += 40
 
-## A see-through pad in the top right corner that always says what each way does. Words go left, right, up, down.
+## A see-through pad in the top right corner that always says what each way does. Under the round tag. Words go left, right, up, down.
 static func pad(ci: Control, say: Array, w := 118.0) -> void:
-	var c := Vector2(ci.size.x - w - 72, 98)
+	var c := Vector2(ci.size.x - w - 72, 150)
 	var arm := func(e: float) -> PackedVector2Array:
 		var a := 17.0 + e
 		var b := 50.0 + e

@@ -520,7 +520,7 @@ static func _motel(g: Node3D, out: Dictionary, w: Node3D, m: Sets.Mover) -> void
 	for q in [[-50.0, 1.4], [49.6, .6]]:
 		Way.it("stairs %d" % q[0], ["balcony"])
 		Way.shade(g, q[0] + 1.0, 0, -2.6, 3.0, 4.2, "e8a58c")
-		Way.steps(g, Vector3(q[0], 6.5, -5.8), Vector3(q[0], 0, q[1]), 3.8, "fff0d0", "2fb8b0", 9, "f03a22", "ffb81c")
+		Way.steps(g, Vector3(q[0], 6.5, -5.8), Vector3(q[0], 0, q[1] - .4), 3.8, "fff0d0", "2fb8b0", 9, "f03a22", "ffb81c")
 
 ## Everything you use, or lie on.
 static func _things(g: Node3D, out: Dictionary, w: Node3D) -> void:
@@ -560,7 +560,7 @@ static func _things(g: Node3D, out: Dictionary, w: Node3D) -> void:
 	Kit.add(g, Kit.extrude(Kit.rrect(.6, .6, .2), 2.0), Kit.flat("f03a22"), tap + Vector3(0, 2.8, .8), 1.0, {line = .0036})
 	Kit.add(g, Kit.extrude(Lounge._burst(6, .9, .6), .3), Kit.flat("ffd84a"), tap + Vector3(0, 3.5, 0), 1.0, {line = .0034, rx = -PI / 2})
 	Way.it("tap water", ["tap", "~water"])
-	out.pour = Kit.add(w, Way.sweep(Way.curve([tap + Vector3(0, 2.5, 1.7), tap + Vector3(0, 1.8, 2.8), tap + Vector3(0, -2.2, 3.6)], 5), Way.box(.44, .3, -.15)), Kit.flat("8feae6"), Vector3.ZERO, 1.0, {line = .0026})
+	out.pour = Kit.add(w, Way.sweep(Way.curve([tap + Vector3(0, 2.5, 1.7), tap + Vector3(0, 1.8, 2.8), tap + Vector3(0, -2.5, 3.66)], 5), Way.box(.44, .3, -.15)), Kit.flat("8feae6"), Vector3.ZERO, 1.0, {line = .0026})
 	# a vending machine by the stairs
 	Way.it("vending machine")
 	Way.shade(g, 54.4, 0, 9.4, 1.8, 1.2, D)

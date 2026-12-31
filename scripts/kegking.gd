@@ -62,7 +62,7 @@ func _play() -> void:
 		i += 1
 	_crown()
 	tags = me != king
-	await versus(["The King", "The Rebels"], ["Stay on top. You have three crowns", "Shove the king off three times"])
+	await versus(["The King", "The Rebels"], ["Stay on top. You have four crowns", "Shove the king off four times"])
 	_count()
 	await countdown("%s is the king" % king.p.name if not you(king) else "You are the king")
 	live = true

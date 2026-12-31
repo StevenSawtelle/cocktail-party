@@ -17,7 +17,7 @@ const READY_ := 1.7      ## to read the ace before anybody has to do anything
 const LIFT := 1.5        ## then this long to get your glass up
 var LIVES: int:
 	get: return int(tu("lives"))
-const DECK := 16
+const DECK := 12
 var mate := {}           ## seat: the seat that drinks along with them
 var pile := []           ## the card in each place round the ring, or -1 once it has gone
 var picking := false     ## choosing a card from the ring
@@ -82,6 +82,7 @@ func _play() -> void:
 	await countdown("Do what the card says")
 	live = true
 	for n in DECK:
+		stands(mini(kings + 1, int(tu("kings"))), int(tu("kings")), "King")
 		await _turn(S[who], n)
 		who = (who + 1) % 4
 		if S.any(func(s): return s.score <= 0): break

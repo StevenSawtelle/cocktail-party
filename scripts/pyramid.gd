@@ -3,8 +3,8 @@ extends Parlor
 ## send the points to somebody. Be quick and it is one point more. Pick wrong and you take them. A card you use is swapped for a new one, so it keeps changing.
 const SEAT := [Vector2(-7.7, 3.7), Vector2(-7.2, -.7), Vector2(7.2, -.7), Vector2(7.7, 3.7)]
 const HAND := [Vector2(-3.55, 3.5), Vector2(-3.55, .35), Vector2(3.55, .35), Vector2(3.55, 3.5)]
-const ROWS := [4, 3, 2, 1]
-const WORTH := [1, 2, 3, 5]
+const ROWS := [3, 2, 1]
+const WORTH := [1, 2, 4]
 const GAP := 1.45
 var hands := [[], [], [], []]     ## {c, n, sure}: sure is whether a bot has it in its head
 var stack := []            ## {n, row, at, scale}
@@ -30,7 +30,7 @@ func _play() -> void:
 		put(S[i], SEAT[i].x, SEAT[i].y)
 		S[i].merge({still = true, big = 1.25, dx = -signf(SEAT[i].x) * .5, dz = .3, sip_ = 0.0, hot = false, pick = -1, picks = []}, true)
 		S[i].g.mood = "idle"
-	for r in 4: for i in ROWS[r]:
+	for r in 3: for i in ROWS[r]:
 		var n := Cards.make(W, 0, Vector3((i - (ROWS[r] - 1) / 2.0) * 1.1, 1.0 + r * 1.14, -4.6 + r * .02), .49)
 		n.rotation.y = PI
 		stack.append({n = n, row = r})
@@ -52,7 +52,9 @@ func _play() -> void:
 	G.sfx("flip", .8)
 	await wait(.7)
 	var last := -1
-	for k in stack.size(): last = await _card_up(k, last)
+	for k in stack.size():
+		stands(k + 1, stack.size(), "Card")
+		last = await _card_up(k, last)
 	await wrap_up("That's the pyramid!")
 
 ## A card face down on the table in front of somebody.
@@ -83,10 +85,10 @@ func _card_up(k: int, last: int) -> int:
 	need = -1
 	var q: Dictionary = stack[k]
 	worth_ = WORTH[q.row]
-	Dress.say(top, "The top card! Worth %d" % worth_ if q.row == 3 else "Row %d. Worth %d" % [q.row + 1, worth_])
-	if q.row == 3: G.sfx("drum")
+	Dress.say(top, "The top card! Worth %d" % worth_ if q.row == 2 else "Row %d. Worth %d" % [q.row + 1, worth_])
+	if q.row == 2: G.sfx("drum")
 	create_tween().tween_property(q.n, "scale", Vector3.ONE * .7, .2)
-	await wait(.8 if q.row == 3 else .35)
+	await wait(.8 if q.row == 2 else .35)
 	# nearly always one that somebody is holding, and never the same twice running
 	var l := []
 	for i in 4: for h in hands[i]: if Cards.rank(h.c) != last: l.append(Cards.rank(h.c))
@@ -248,11 +250,11 @@ func _room() -> void:
 		var half_ := 8.6 * (1 - y / 9.0) - .3
 		Kit.paper(g, Kit.poly([[-half_, y], [half_, y], [half_ - .06, y + .1], [-half_ + .06, y + .1]]), "a8541f", Vector3(0, .2, -6.4))
 	# what each row is worth, beside it
-	for r in 4:
+	for r in 3:
 		var a := Vector3(-ROWS[r] * .55 - .75, 1.0 + r * 1.14, -4.5)
 		Kit.paper(g, Kit.ell(.43, .43, 30), Kit.INK, a)
-		Kit.paper(g, Kit.ell(.36, .36, 30), ["fff0d0", "ffd35c", "ff8a1f", "f03a22"][r], a + Vector3(0, 0, .01))
-		Kit.text3(g, str(WORTH[r]), .56, Kit.INK if r < 3 else "fff0d0", a + Vector3(-.02, .01, .02))
+		Kit.paper(g, Kit.ell(.36, .36, 30), ["fff0d0", "ffb81c", "f03a22"][r], a + Vector3(0, 0, .01))
+		Kit.text3(g, str(WORTH[r]), .56, Kit.INK if r < 2 else "fff0d0", a + Vector3(-.02, .01, .02))
 	for d in [-1, 1]: Dress.palm(g, Vector3(d * 10.4, .8, -6.2), .95, -.4 * d, "0b4a3a")
 	table("8a2f5a", "8a4a1a", 6.6, .52, 1.9)
 	Kit.bake(g)

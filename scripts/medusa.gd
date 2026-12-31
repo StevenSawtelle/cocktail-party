@@ -24,6 +24,7 @@ func _play() -> void:
 	live = true
 	var n := int(tu("rounds"))
 	for k in n:
+		stands(k + 1, n)
 		await _look(k, n)
 	await wrap_up("That's the last look!")
 

@@ -47,6 +47,7 @@ func _play() -> void:
 	for s in S: s.merge({score = 0, card = "", shots = 0}, true)
 	for k in HOLES:
 		hole = k
+		stands(k + 1, HOLES, "Hole")
 		await deal()
 		_build(k)
 		if k:

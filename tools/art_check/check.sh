@@ -11,6 +11,9 @@
 #   ink 0-5  are the ink lines clean: no solid black patches, no loose crumbs? a sixth of the mini games; "ink b" the boards
 #   border 0-8  does any pattern run over the border of what it lies on? a ninth of the mini games; "border b" the boards
 #            What may stick out on purpose is listed, with the reason, in loose.txt
+#   moving   the game as it really runs, camera and all: is every ink line where its object is, in every frame? Must be 0.
+#            (Everything else here looks at a stopped picture, and a line that trails behind catches up when things stop)
+#   glide    slide the camera a hair at a time: how many dots shimmer, with the ink lines and without. Should stay under 1500
 #   look     compare the pictures
 # With no part it does everything. Never more than two windows at once.
 O=${1:?where should the pictures go}; mkdir -p $O; export SHOTS=$O
@@ -39,6 +42,11 @@ case $2 in
    else P="raw set:auto:1 set:rounds:1"; i=0; for g in $(cat ${ME:h}/games.txt); do (( i++ % 9 == $3 )) && P="$P speed:8 go:$g until:$g playing spill:$g"; done; spill "$P"; fi;;
  borders) printf '%s\n' b 0 1 2 3 4 5 6 7 8 | xargs -P 4 -n 1 $ME $O border > $O/borders.txt; python3 ${ME:h}/borders.py $O;;
  inks) rm -f $O/leak*.png(N); printf '%s\n' b 0 1 2 3 4 5 | xargs -P 2 -n 1 $ME $O ink; python3 ${ME:h}/leak.py $O;;
+ moving) mkdir -p $O/moving; m() { SHOTS=$O/moving PLAN="$1" perl -e 'alarm 75; exec @ARGV' "$GD" --audio-driver Dummy --path "$PWD" --resolution 700x437 --always-on-top --position $2 res://tests/drive.tscn -- -NSAppSleepDisabled YES 2>&1 | grep -E "SCRIPT|gd:[0-9]|itself false" | sort | uniq -c; }
+   m "set:auto:1 mode:board set:rounds:3 on:air go:board wait:4 moving:air:10 on:star go:board wait:4 moving:star:10 on:pool go:board wait:4 moving:pool:10" 10,40 &
+   m "set:auto:1 set:rounds:1 go:topshelf until:topshelf playing moving:topshelf:10 go:maze until:maze playing moving:maze:10 go:pubgolf until:pubgolf playing moving:pubgolf:10" 10,520 & wait
+   python3 ${ME:h}/moving.py $O/moving;;
+ glide) mkdir -p $O/glide; SIZE=1440x900 SHOTS=$O/glide win "still mode:board set:rounds:3 on:star go:board wait:4 see:0:-6:46 wait:.2 glide:star:12 on:air go:board wait:4 see:-40:-6:46 wait:.2 glide:air:12"; python3 ${ME:h}/glide.py $O/glide; rm -f $O/glide/*.raw;;
  look) python3 ${ME:h}/look.py $O;;
- *) rm -f $O/jit_*.png(N) $O/flicker_*.png(N); $ME $O feet; $ME $O solids; $ME $O events; $ME $O borders; $ME $O tags; $ME $O inks; printf '%s\n' boards 0 1 2 3 4 5 6 7 8 | xargs -P 2 -n 1 $ME $O; $ME $O look;;
+ *) rm -f $O/jit_*.png(N) $O/flicker_*.png(N); $ME $O feet; $ME $O solids; $ME $O events; $ME $O borders; $ME $O tags; $ME $O inks; $ME $O moving; $ME $O glide; printf '%s\n' boards 0 1 2 3 4 5 6 7 8 | xargs -P 2 -n 1 $ME $O; $ME $O look;;
 esac

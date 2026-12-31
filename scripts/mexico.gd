@@ -32,7 +32,8 @@ func _play() -> void:
 	var n := int(tu("rounds"))
 	for k in n:
 		var l := range(4).map(func(j): return S[(who + j) % 4])
-		Dress.say(top, "Last round. Double points!" if k == n - 1 and n > 1 else "Round %d" % (k + 1))
+		stands(k + 1, n)
+		Dress.say(top, "Last round. Double points!" if k == n - 1 and n > 1 else "Highest roll wins")
 		G.sfx("ding")
 		await wait(1.1)
 		rolls.clear()

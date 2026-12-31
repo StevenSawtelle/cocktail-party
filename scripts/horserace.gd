@@ -40,7 +40,9 @@ func _play() -> void:
 	board = {}
 	await countdown("Back the winner")
 	var n := int(tu("races"))
-	for k in n: await _race(k, n)
+	for k in n:
+		stands(k + 1, n, "Race")
+		await _race(k, n)
 	Dress.say(top, "All bets are in!")
 	await wait(.8)
 	rank()

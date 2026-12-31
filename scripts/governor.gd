@@ -5,7 +5,6 @@ const DO := ["Turn it around", "Skip the next one", "Hands up", "Under the table
 const KEYS := [["Left", "Left"], ["Right", "Right"], ["Up", "Up"], ["Down", "Down"]]
 const TOP := 21
 const HUB := Vector3(0, 3.1, .2)     ## the middle of the number wheel
-const LONG := 75                      ## numbers said before it ends whatever happens
 var beads := []
 var wheel: Node3D
 var face_: Label3D
@@ -16,6 +15,7 @@ var rules := {}            ## number: what to do instead
 var n_ := 1
 var dir := 1
 var govs := 0
+var gone_ := 0       ## counts that are over: somebody got one wrong, or it reached 21
 var ends := 0.0
 var wait_ := 1.0
 var asking := false
@@ -50,6 +50,7 @@ func _play() -> void:
 	n_ = 1
 	dir = 1
 	govs = 0
+	gone_ = 0
 	said_n = 0
 	asking = false
 	shout = ""
@@ -63,7 +64,8 @@ func _play() -> void:
 	arrows_.shuffle()
 	arrows_ = await N.agree("arrows", arrows_)
 	await _new_rule()
-	while govs < int(tu("most")) and said_n < LONG:
+	while gone_ < int(tu("most")):
+		stands(gone_ + 1, int(tu("most")), "Count")
 		who = await _say(who)
 		if said_n % 8 == 0 and rules.size() < 7: await _new_rule()
 	await wrap_up("That's enough counting!")
@@ -102,7 +104,7 @@ func _say(who: int) -> int:
 	fresh_ = rules.has(n_) and not seen_.has(n_)
 	wait_ = (1.5 if fresh_ else 1.0) * maxf(.7, tu("beat") * (1 - .13 * govs * tu("ramp")) * (1.25 if n_ == 1 else 1.0))
 	ends = N.clock() + wait_
-	Dress.say(top, "%d" % n_)
+	Dress.say(top, "Count to 21")
 	var a: int = await N.decide(s.p, "say", _bot_say if G.auto else _my_say, _bot_say)
 	asking = false
 	if rules.has(n_): seen_[n_] = true
@@ -111,6 +113,7 @@ func _say(who: int) -> int:
 	s.quick_ += (minf(wait_, wait_ - ends + N.clock()) - s.quick_) / s.turns_
 	var want: int = rules.get(n_, 4)
 	if a != want:
+		gone_ += 1
 		_show("Too slow!" if a < 0 else "No!")
 		G.sfx("lose")
 		s.g.mood = "sad"
@@ -152,6 +155,7 @@ func _bot_say() -> int:
 ## Twenty one. Everybody drinks to it, and whoever got there adds a rule.
 func _cheers(s: Dictionary) -> void:
 	govs += 1
+	gone_ += 1
 	Dress.say(top, "Cheers, Governor!")
 	_show("21!")
 	G.sfx("win", 1.1)
@@ -163,7 +167,7 @@ func _cheers(s: Dictionary) -> void:
 	await wait(1.4)
 	n_ = 1
 	dir = 1
-	if govs >= int(tu("most")): return
+	if gone_ >= int(tu("most")): return
 	Dress.say(top, "Make a rule. Which number?" if you(s) else "%s makes a rule" % s.p.name)
 	var n: int = await N.decide(s.p, "num", _bot_num if G.auto else _my_num, _bot_num)
 	if rules.has(n) or n < 1 or n > TOP: n = range(2, TOP).filter(func(q): return not rules.has(q))[0]

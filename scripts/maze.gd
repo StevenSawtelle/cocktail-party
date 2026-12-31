@@ -127,7 +127,8 @@ func _build() -> void:
 		var m := flat(Kit.rrect(THICK if side else l, l if side else THICK, .2), "d9803a", Vector3(p.x, .02, p.y), 0.0, 0.0)
 		m.visible = false
 		var tall := Kit.rrect(THICK if side else l, l if side else THICK, .2)
-		Kit.add(g, Kit.extrude(tall, .85), Kit.paint("3f9a3a", "1f6a42"), Vector3(0, .42, 0), 1.0, {line = .003, rx = -PI / 2})
+		# every piece goes by the same number: where two meet they are one hedge, with no line across the join
+		Kit.one(Kit.add(g, Kit.extrude(tall, .85), Kit.paint("3f9a3a", "1f6a42"), Vector3(0, .42, 0), 1.0, {line = .003, rx = -PI / 2}), 7, 4.0)
 		Kit.add(g, Kit.extrude(Kit.rrect((THICK if side else l) - .16, (l if side else THICK) - .16, .14), 0), Kit.flat("6cc04a"), Vector3(0, .87, 0), 1.0, {line = 0.0, rx = -PI / 2})
 		Kit.bake(g)
 		var w := (THICK if side else C + THICK) / 2

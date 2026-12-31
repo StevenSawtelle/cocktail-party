@@ -52,6 +52,7 @@ func _play() -> void:
 	_seats()
 	await countdown("Slide it far. Stay on the bar")
 	for k in SLIDES * 4:
+		stands(k / 4 + 1, SLIDES)
 		if k == (SLIDES - 1) * 4:
 			Dress.say(top, "Last round! Heavy steins")
 			G.sfx("drum")

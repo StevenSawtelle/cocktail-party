@@ -30,12 +30,13 @@ func _ready() -> void:
 func _play() -> void:
 	for s in S: s.merge({score = 0, card = "", total = 0}, true)
 	for k in ROUNDS:
+		stands(k + 1, ROUNDS)
 		await deal()
 		_build()
 		if k:
 			unsweep()
 			phase = "count"
-			Dress.say(top, "Last dance")
+			Dress.say(top, "Last dance" if k == ROUNDS - 1 else "Once more")
 			await wait(1.1)
 			phase = "play"
 			G.sfx("go")

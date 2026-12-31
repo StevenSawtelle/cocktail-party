@@ -165,8 +165,8 @@ func _room() -> void:
 	var g := Kit.grp(W)
 	bars.clear()
 	# the boards hang from a long beam, out in the open
-	Kit.add(g, Kit.extrude(Kit.rrect(21, .42, .12), .4), Kit.paint("c8602a", "8a3a1a"), Vector3(0, 6.55, Z - .5), 1.0, {line = .0034})
-	for i in 5: Kit.add(g, Kit.extrude(Kit.rrect(.42, 7.4, .1), .4), Kit.paint("c8602a", "8a3a1a"), Vector3((i - 2) * 4.75, 3.2, Z - .7), 1.0, {line = .0034})
+	Kit.add(g, Kit.extrude(Kit.rrect(21, .42, .12), .7), Kit.paint("c8602a", "8a3a1a"), Vector3(0, 6.55, Z - .65), 1.0, {line = .0034})
+	for i in 5: Kit.add(g, Kit.extrude(Kit.rrect(.42, 7.4, .1), .4), Kit.paint("c8602a", "8a3a1a"), Vector3((i - 2) * 4.75, 3.2, Z - 1.1), 1.0, {line = .0034})
 	for i in 4: for d in [-1, 1]: Kit.stick(g, Vector2(bx(i) + d * 1.4, 5.7), Vector2(bx(i) + d * 1.4, 6.5), .06, .06, Kit.INK, Z - .2)
 	for i in 4:
 		var c := G.colour(S[i].p)
