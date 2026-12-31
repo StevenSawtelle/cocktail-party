@@ -127,25 +127,32 @@ func _tower(wide_: Array) -> void:
 	for r in rows: for i in wide_[r]:
 		var x: float = (i - (wide_[r] - 1) / 2.0) * WIDE
 		var y := FOOT + (rows - 1 - r) * HIGH
-		var n := Kit.grp(W, x, y, 1.0)
-		var b := Kit.grp(n)
+		# every row a little nearer than the one it stands on, so its feet are clearly in front
+		var z := 1.0 + (rows - 1 - r) * .4
+		var n := Kit.grp(W, x, y, z)
+		# glass, shine and drink side by side in one group, so the line goes round them all as one thing
 		var gd: bool = glasses.size() in gold
 		var c := "ffd84a" if gd else "e4f6f2"
-		Kit.add(b, Kit.lathe([[0, -.47], [.4, -.47], [.415, -.445], [.39, -.415], [.16, -.38], [.075, -.32], [.05, -.2], [.05, -.02]] + bowl() + [[.605, .605], [.59, .56], [.5, .3], [0, .2]], 48), Kit.flat(c), Vector3.ZERO, 1.0, {line = .0028})
+		var cup := Kit.add(n, Kit.lathe([[0, -.47], [.4, -.47], [.415, -.445], [.39, -.415], [.16, -.38], [.075, -.32], [.05, -.2], [.05, -.02]] + bowl() + [[.605, .605], [.59, .56], [.5, .3], [0, .2]], 48), Kit.flat(c), Vector3.ZERO, 1.0, {line = .0028})
+		# touching glasses must never share a number, or no line is drawn between them. And where two are equally far away
+		# the lower number has the line: the row above, whose feet lie over the bowls below
+		var want := int((r + (i % 2) * .5) * 20.0 / rows) + 1
+		var num := 0
+		while int(fposmod(num * .618034, 1.0) * 20) != want: num += 1
+		Kit.one(cup, num, cup.get_meta("tag").y)
 		# looking down into it, and a shine down one side
 		var in_ := Kit.add(n, Kit.lathe([[.597, .54], [0, .54]], 48), Kit.flat("d98f12" if gd else "8fcfcf"), Vector3.ZERO, 1.0, {line = 0.0})
 		var sh := []
-		for j in 9: sh.append([-.555 * sin(.75 + j * .085), .6 - .565 * cos(.75 + j * .085)])
-		for j in range(8, -1, -1): sh.append([-.555 * sin(.75 + j * .085) + .1 * sin(j / 8.0 * PI) + .012, .6 - .565 * cos(.75 + j * .085)])
-		Kit.paper(b, Kit.poly(sh), "ffffff", Vector3(.12, .02, .5))
-		Kit.bake(b)
+		for j in 9: sh.append([-.555 * sin(.98 + j * .056), .6 - .565 * cos(.98 + j * .056)])
+		for j in range(8, -1, -1): sh.append([-.555 * sin(.98 + j * .056) + .1 * sin(j / 8.0 * PI) + .012, .6 - .565 * cos(.98 + j * .056)])
+		Kit.paper(n, Kit.poly(sh), "ffffff", Vector3(.12, .02, .5))
 		var d := Kit.add(n, shell(1), Kit.flat("ff9a1f"), Vector3.ZERO, 1.0, {line = 0.0})
 		d.visible = false
 		var over := Kit.grp(n)
 		for k in [-1, 1]: Kit.paper(over, Kit.rrect(.1, HIGH - .06, .05), "ffc46a", Vector3(k * .69, .1, .4))
 		over.visible = false
 		var kids := [] if r == rows - 1 else [glasses.size() + wide_[r], glasses.size() + wide_[r] + 1]
-		glasses.append({x = x, y = y, n = n, drink = d, lv = 0.0, show = 0.0, by = -1, gold = gd, kids = kids, inside = in_, done = false, t = -9.0, over = over})
+		glasses.append({x = x, y = y, z = z, n = n, drink = d, lv = 0.0, show = 0.0, lvl_ = 1, by = -1, gold = gd, kids = kids, inside = in_, done = false, t = -9.0, over = over})
 	for i in 4:
 		var st := Kit.grp(W)
 		Kit.paper(st, Sets.slab(-.085, -1, .085, 0), "ffc46a")
@@ -391,7 +398,7 @@ func _process(dt: float) -> void:
 		if not streams[i].visible: continue
 		var o := beneath(s)
 		var u := under(s.x)
-		var z_ := 1.72 if u >= 0 else 1.9
+		var z_: float = glasses[u].z + .72 if u >= 0 else 1.9
 		var to := 1.2
 		if o >= 0:
 			z_ = LZ[0] + .6
@@ -399,7 +406,7 @@ func _process(dt: float) -> void:
 		elif u >= 0:
 			# into the open top, as it looks on your screen
 			var in_ := cam.global_position
-			to = in_.y + (glasses[u].y + .53 - in_.y) * (in_.z - z_) / (in_.z - 1.0)
+			to = in_.y + (glasses[u].y + .53 - in_.y) * (in_.z - z_) / (in_.z - glasses[u].z)
 		# it is drawn in front of the glasses, and starts where the neck is on your screen
 		var from := Vector3(s.x, s.y + .75 - tilt * .5 - .72, jz)
 		var c := cam.global_position
@@ -410,7 +417,11 @@ func _process(dt: float) -> void:
 		g.show = lerpf(g.show, g.lv, 1 - exp(-dt * 14))
 		if not g.done:
 			g.drink.visible = g.show > .03
-			g.drink.mesh = shell(clampi(ceili(g.show * BANDS), 1, BANDS))
+			var k := clampi(ceili(g.show * BANDS), 1, BANDS)
+			if k != g.lvl_:
+				g.lvl_ = k
+				g.drink.mesh = shell(k)
+				Kit.tag(g.drink)   # a new shape needs its number again, or the lines round it go wrong
 		g.over.visible = now - g.t < .12 and going
 
 func extra() -> void:
