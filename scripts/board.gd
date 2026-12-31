@@ -12,7 +12,7 @@ const ITEMS := {
 	brolly = {name = "Umbrella", cost = 4, about = "The next disaster misses you"},
 	pick = {name = "Sticky fingers", cost = 6, about = "Take 6 tips from anybody"},
 }
-static func map_of(id: String) -> GDScript: return Lounge if id == "star" else Pool if id == "pool" else Airport
+static func map_of(id: String) -> GDScript: return Lounge if id == "star" else Pool if id == "pool" else Train if id == "train" else Airport
 
 var B: GDScript = map_of(G.board)     ## the map and its scenery
 var st := {}             ## what the board itself remembers from round to round
@@ -219,6 +219,7 @@ func _run() -> void:
 		mini_bag = on_.bag
 		_till()
 		st = on_.st
+		B.show(parts, st)
 		for k in on_.traps: _trap(k, on_.traps[k])
 		B.begin(round_no, parts, st.duplicate())
 		B.show(parts, st)
@@ -342,6 +343,7 @@ func _turn(i: int) -> void:
 			return l[-1] if l and not used and randf() < .6 else "")
 		if c == "": break
 		used = true
+		from_bag = p.items.find(c)
 		p.items.erase(c)
 		if await _use(i, c):
 			dice = 2
@@ -387,7 +389,13 @@ func _act(p: Dictionary) -> String:
 		var c := await _ask(w)
 		guide = {}
 		if c == 0: return ""
-		if c < w.size() - 1: return bag[c - 1]
+		if c < w.size() - 1:
+			var it: String = bag[c - 1]
+			# picked by accident? Sticky fingers asks who, and has its own way back
+			if it == "pick": return it
+			_say(ITEMS[it].name, ITEMS[it].about)
+			if await _ask(["Use it", "Back"]) == 0: return it
+			continue
 		_wide()
 		_say("The whole board", G.press() + " to go back")
 		await wait(.3)
@@ -398,6 +406,7 @@ func _act(p: Dictionary) -> String:
 		_follow(p.slot)
 	return ""
 
+var from_bag := 0        ## where in the bag the item being used came from
 func _use(i: int, it: String) -> bool:
 	var p: Dictionary = G.players[i]
 	die.visible = false
@@ -415,9 +424,13 @@ func _use(i: int, it: String) -> bool:
 			await beat(i, .9)
 		"pick":
 			await wait(.3)
-			var k: int = await pick(i, "Whose tips?", false, func(o):
+			var k: int = await pick(i, "Whose tips?", true, func(o):
 				o.sort_custom(func(x, y): return G.players[x].tips > G.players[y].tips)
-				return o)
+				return o, "Back")
+			if k < 0:
+				# changed their mind: it goes back in the bag
+				p.items.insert(clampi(from_bag, 0, p.items.size()), it)
+				return false
 			var n := mini(6, G.players[k].tips)
 			_follow(k)
 			await wait(.4)
@@ -845,14 +858,14 @@ func spared(i: int) -> bool:
 	g[i].pop(10)
 	return true
 ## Somebody chooses somebody else. -1 for nobody, when that is allowed. order puts the bot's favourites first.
-func pick(i: int, ask_: String, none: bool, order := Callable()) -> int:
+func pick(i: int, ask_: String, none: bool, order := Callable(), no := "Nobody") -> int:
 	var p: Dictionary = G.players[i]
 	var who := range(4).filter(func(k): return k != i)
 	var mine := func():
 		_say(title, ask_)
 		about = []
 		var w: Array = who.map(func(q): return G.players[q].name)
-		if none: w.append("Nobody")
+		if none: w.append(no)
 		var r: int = await _ask(w, func(k): pick_ = who[k] if k < 3 else -1)
 		pick_ = -1
 		return who[r] if r < 3 else -1

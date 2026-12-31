@@ -49,7 +49,7 @@ func _ready() -> void:
 	b.next.way = 1
 	var some := []
 	for r in Words.rows().values(): for g in r[1]: if g not in some: some.append(g)
-	groups = [HERE, DONE, "What the host says", "Main menu", "Choosing characters", "Characters", "Setting up a game", "Online", "Board game", "Board: Starlite Lounge", "Board: Motel Pool", "Practice card", "Team intro", "All mini games"] + Mini.LIST.map(func(q): return q.name) + ["Results", "Everywhere"]
+	groups = [HERE, DONE, "What the host says", "Main menu", "Choosing characters", "Characters", "Setting up a game", "Online", "Board game", "Board: Starlite Lounge", "Board: Motel Pool", "Board: Sleeper Train", "Practice card", "Team intro", "All mini games"] + Mini.LIST.map(func(q): return q.name) + ["Results", "Everywhere"]
 	groups = groups.filter(func(g): return g in some or g in [HERE, DONE])
 	# the settings of each game, and the pages for making the game, last
 	groups += some.filter(func(g): return g not in groups)

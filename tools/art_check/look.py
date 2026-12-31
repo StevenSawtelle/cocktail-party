@@ -3,7 +3,7 @@
 import sys, glob, os, re, numpy as np
 from PIL import Image, ImageDraw
 D = sys.argv[1]; bad = 0
-want = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'games.txt')).read().split() + [f'{b}_{k}' for b in ('air', 'pool', 'star') for k in range(4)]
+want = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'games.txt')).read().split() + [f'{b}_{k}' for b in ('air', 'pool', 'star', 'train') for k in range(4)]
 for n in want:
     try: im = [np.asarray(Image.open(f'{D}/jit_{n}_{k}.png').convert('RGB')).astype(int) for k in range(6)]
     except FileNotFoundError: print(f'{n}: NOT PHOTOGRAPHED'); bad += 1; continue

@@ -1,7 +1,7 @@
 # Cocktail Party
 
 A party game for up to four people, on one screen, online with a code, or with phones as controllers.
-Forty-odd mini games, three boards, and a simple house rule: the loser takes a drink.
+Fifty-odd mini games, four boards, and a simple house rule: the loser takes a drink.
 The look is an inked cartoon of a 1962 desert motel.
 
 There is a no-alcohol mode, and nobody has to drink to play.

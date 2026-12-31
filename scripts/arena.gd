@@ -276,11 +276,13 @@ func _round(s: Dictionary, x: float, z: float, r: float) -> bool:
 	return true
 
 # ---------- playing together ----------
-func pack(s: Dictionary) -> Array:
+func pack(s: Dictionary) -> Array: return walk_pack(s)
+func _ghost(s: Dictionary, dt: float) -> void: walk_ghost(s, dt)
+func walk_pack(s: Dictionary) -> Array:
 	var f := int(s.g.visible) | int(s.out > 0) << 1 | int(s.stun > .05) << 2 | int(s.punch > 0) << 3 | int(s.on) << 4
 	return [snappedf(s.x, .001), snappedf(s.z, .001), snappedf(s.y, .001), snappedf(s.vx, .01), snappedf(s.vz, .01), snappedf(s.dx, .01), snappedf(s.dz, .01), f, s.mark]
 
-func _ghost(s: Dictionary, dt: float) -> void:
+func walk_ghost(s: Dictionary, dt: float) -> void:
 	s.safe = maxf(0, s.safe - dt)
 	var r := N.read(s.p.slot, dt)
 	if r.is_empty(): return

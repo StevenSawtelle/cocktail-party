@@ -54,6 +54,17 @@ const LIST := [
 	{id = "governor", name = "Cheers, Governor", how = "Count to 21. Then change the rules.", feel = "Memory", sips = 1},
 	{id = "spoons", name = "Spoons", how = "Four of a kind. Sneak a spoon.", feel = "Quick hands", sips = 1},
 	{id = "pyramid", name = "Pyramid", how = "Remember your own three cards.", feel = "Memory", sips = 1},
+	{id = "highnoon", name = "High Noon", how = "Two shaken bottles. First to pop on Draw.", feel = "Quick reactions", sips = 1, trial = true},
+	{id = "armwrestle", name = "Arm Wrestle", how = "Push, hold or fake. Read their face.", feel = "Mind games", sips = 1, trial = true},
+	{id = "sumo", name = "Bar Top Sumo", how = "Two on a wobbly table. Losing its legs.", feel = "Brawl", sips = 1, trial = true},
+	{id = "lastolive", name = "Last Olive", how = "One martini. Two toothpicks.", feel = "Fencing", sips = 1, trial = true},
+	{id = "pourdecisions", name = "Pour Decisions", how = "Share a glass. Whoever spills it loses.", feel = "Nerve", sips = 1, trial = true},
+	{id = "blindbar", name = "Blind Bartender", how = "Hide the shot. Shuffle the cups.", feel = "Sharp eyes", sips = 1, trial = true},
+	{id = "champagne", name = "Champagne Tower", how = "Fill the most glasses. Spill none.", feel = "Pouring", sips = 1, trial = true},
+	{id = "bill", name = "Last One Paying", how = "Slap the bill on to somebody else.", feel = "Hot potato", sips = 1, trial = true},
+	{id = "dancefloor", name = "Dance Floor Freeze", how = "Copy the lead dancer. Work out who it is.", feel = "Spot the fake", sips = 1, alone = true, trial = true},
+	{id = "cartderby", name = "Shopping Cart Derby", how = "One steers, one pushes. Downhill.", feel = "Teamwork", sips = 1, side = "duo", trial = true},
+	{id = "hangover", name = "Hangover Kitchen", how = "Cook your breakfast. Or steal one.", feel = "Scramble", sips = 1, trial = true},
 ]
 
 
@@ -63,6 +74,17 @@ const KEY_SHOVE := ["X or click", "X", "Shove"]
 ## The how to play page: the goal, two or three short tips of one thing each, and what to press on keys or a pad.
 ## Keep it short. Anything you find out by playing for ten seconds does not belong here.
 const HELP := {
+	highnoon = {goal = "Pop your cork first", tips = ["Wait for the sign to say Draw", "Pop on any other word and you soak yourself", "Not playing? Back a winner, then heckle"], keys = [["Space or click", "A", "Pop"]]},
+	armwrestle = {goal = "Push their arm down", tips = ["Push beats fake. Fake beats hold", "Hold beats push", "Not playing? Back a winner, then heckle"], keys = [["Up", "Up", "Push"], ["Down", "Down", "Hold"], ["Left", "Left", "Fake"]]},
+	sumo = {goal = "Shove them off the table", tips = ["It tips toward whoever is further out", "The edge falls off, ring by ring", "Not playing? Back a winner, then heckle"], keys = [KEY_MOVE, KEY_HOP, KEY_SHOVE]},
+	lastolive = {goal = "Spear three olives", tips = ["The olive runs from a slow toothpick", "Jab their toothpick to knock it away", "Not playing? Back a winner, then heckle"], keys = [["Arrows", "Stick", "Move"], ["Space or click", "A", "Jab"]]},
+	pourdecisions = {goal = "Don't be the one who spills it", tips = ["Pour as much or as little as you like", "It holds a little more than you think", "Once each, slide it back"], keys = [["Space", "A", "Hold to pour"], ["X or click", "X", "Slide it back"]]},
+	blindbar = {goal = "Hide the shot, then find theirs", tips = ["One shuffles, one follows. Then you swap", "Fakes look just like the real thing", "Not playing? Back a winner, then heckle"], keys = [["Arrows", "Stick", "Swap, or pick"], ["Space", "A", "Fake a swap"]]},
+	champagne = {goal = "Fill the most glasses", tips = ["Overflow runs down to the glasses below", "The last drop in a glass takes the point", "Pour on the floor and you lose 1"], keys = [["Left, Right", "Stick", "Slide along"], ["Space or click", "A", "Hold to pour"]]},
+	bill = {goal = "Don't get stuck with the bill", tips = ["Send it to anyone, or slap it back as it lands", "It grows with every pass", "The waiter comes when you least want him"], keys = [["Arrows", "Stick", "Send it that way"], ["Space or click", "A", "Slap it back"]]},
+	dancefloor = {goal = "Find the lead dancer", tips = ["One of you leads. The rest copy", "Your tile lights when you match", "Music stops? Vote"], keys = [["Arrows", "Stick", "Strike a pose, or vote"]]},
+	cartderby = {goal = "Most shopping wins", tips = ["One steers, one pushes. You swap halfway", "Ice 1, limes 2, golden bottles 3", "Crash and you drop some"], keys = [["Left, Right", "Stick", "Steer"], ["Space", "A", "Hold to push"], ["X or click", "X", "Hop"]]},
+	hangover = {goal = "Serve the most breakfasts", tips = ["Bring what your order shows to your own pan", "Steal from any pan that isn't yours", "All three in? Guard it until it's done"], keys = [KEY_MOVE, KEY_HOP, ["X or click", "X", "Shove or steal"]]},
 	conga = {goal = "Be the last line dancing", tips = ["Hit no line, even your own", "Stay off the edge. It closes in"], keys = [["Arrows", "Stick", "Steer"], ["X or click", "X", "Dash. Costs a guest"]]},
 	badbatch = {goal = "Don't drink the tequila", tips = ["Everyone secretly swaps one water for tequila", "Drink a glass, or pass it on", "They can send it back. Whoever is wrong loses a life"], keys = [["Arrows", "Stick", "Pick a glass"], ["Space or click", "A", "Choose"]]},
 	barfight = {goal = "Knock everyone off the roof", tips = ["The more you get hit, the further you fly", "Throw bottles and stools"], keys = [KEY_MOVE, ["Space", "A", "Jump, twice"], ["X or click", "X", "Shove or throw"]]},
@@ -337,11 +359,16 @@ func sys(n: String, a: Array) -> void:
 ## With four people there is no bot left to play the one who must not see the screen.
 static func fits() -> Array:
 	var here_ := G.players.filter(func(p): return p.human).size()
-	return LIST.filter(func(q): return not (here_ > 1 and q.has("alone")) and not (here_ > 3 and q.has("hide")))
+	return LIST.filter(func(q): return not q.has("trial") and not (here_ > 1 and q.has("alone")) and not (here_ > 3 and q.has("hide")))
+
+## Games still being tried out. They have a tab of their own, and never turn up on the board.
+static func trials() -> Array:
+	var here_ := G.players.filter(func(p): return p.human).size()
+	return LIST.filter(func(q): return q.has("trial") and not (here_ > 1 and q.has("alone")))
 
 ## The game after this one in the list, and round again to the first.
 static func after(id: String) -> Dictionary:
-	var l := fits()
+	var l := trials() if trials().any(func(q): return q.id == id) else fits()
 	for i in l.size(): if l[i].id == id: return l[(i + 1) % l.size()]
 	return l[0]
 
@@ -592,7 +619,9 @@ const TIES := {
 	spoons = [["fours", 1, "most fours"]], flipcup = [["falls", -1, "fewest falls"]], kingscup = [["quick", -1, "quickest"]], lastcall = [["bad", -1, "fewest missed"]],
 	pubgolf = [["shots", -1, "fewest strokes"]], rings = [["big_", 1, "biggest flood"]],
 	rocks = [["total", 1, "longest dry"]], shakeit = [["burst", -1, "fewest bursts"]], topshelf = [["late_", 1, "last climb"]], traychic = [["late_", 1, "last tray"]],
-	chandelier = [["hits_", 1, "most cups hit"]], medusa = [["caught_", 1, "most caught"]], walkline = [["falls", -1, "fewest falls"]], walkline2 = [["falls", -1, "fewest falls"]], fakeid = [["right", 1, "most right"]], maze = [["late_", 1, "nearest the shaker"]]}
+	chandelier = [["hits_", 1, "most cups hit"]], medusa = [["caught_", 1, "most caught"]], walkline = [["falls", -1, "fewest falls"]], walkline2 = [["falls", -1, "fewest falls"]], fakeid = [["right", 1, "most right"]], maze = [["late_", 1, "nearest the shaker"]],
+	highnoon = [["rounds_", 1, "most rounds won"]], armwrestle = [["rounds_", 1, "most rounds won"]], sumo = [["rounds_", 1, "most rounds won"]], lastolive = [["rounds_", 1, "most olives"]], pourdecisions = [["rounds_", 1, "most matches won"]], blindbar = [["rounds_", 1, "most rounds won"]],
+	champagne = [["gold_", 1, "most golden glasses"]], bill = [["paid_", -1, "fewest bills paid"]], dancefloor = [["spot_", 1, "most right votes"]], hangover = [["stole_", 1, "most stolen"]]}
 var because := ["", ""]   ## what settled first place and last place, when the scores were level
 ## After its own reasons a game asks who got to their score first, and after that who was quicker with their answers.
 func _split(a: Dictionary, b: Dictionary) -> Array:

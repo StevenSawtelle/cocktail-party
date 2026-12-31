@@ -4,7 +4,7 @@ Each row: where it appears, the words ({1} is filled in by the game), and the ho
 import re, os, json
 os.chdir(os.path.dirname(os.path.abspath(__file__)) + "/../scripts")
 SKIP = {"words","kit","sets","dress","mic","props","cards","copy","copylist","lib","btn","ui","wording","tests","garnish","voices"}
-NAMES = {"wordpad":"Feedback page","g":"Everywhere","mini":"All mini games","title":"Main menu","setup":"Setting up a game","select":"Choosing characters","results":"Results","online":"Online","net":"Online","board":"Board game","airport":"Board: Airport","way":"Board game","lounge":"Board: Starlite Lounge","pool":"Board: Motel Pool","postcard":"Practice card","versus":"Team intro","studio":"Voice recorder","notes":"Feedback page","knobs":"Settings page","tune":"Settings page","arena":"All mini games","plat":"All mini games","stage":"Everywhere","knob":"Settings page"}
+NAMES = {"wordpad":"Feedback page","g":"Everywhere","mini":"All mini games","title":"Main menu","setup":"Setting up a game","select":"Choosing characters","results":"Results","online":"Online","net":"Online","board":"Board game","airport":"Board: Airport","way":"Board game","lounge":"Board: Starlite Lounge","pool":"Board: Motel Pool","train":"Board: Sleeper Train","duel":"All mini games","postcard":"Practice card","versus":"Team intro","studio":"Voice recorder","notes":"Feedback page","knobs":"Settings page","tune":"Settings page","arena":"All mini games","plat":"All mini games","stage":"Everywhere","knob":"Settings page"}
 mini = open("mini.gd").read()
 for i, n in re.findall(r'\{id = "(\w+)", name = "([^"]+)"', mini): NAMES[i] = n
 STR = re.compile(r'"((?:[^"\\]|\\.)*)"')
@@ -20,7 +20,7 @@ def looks(s):
     if re.search(r'://|^#|\.(gd|wav|png|cfg|json|txt|md|ttf|gdshader)\b|_|^[0-9a-f]{6}$|\\', s): return False
     return " " in s.strip() or s[0].isupper() or s[-1] in "!?."
 files = sorted(f for f in os.listdir('.') if f.endswith('.gd') and f[:-3] not in SKIP)
-order = ["title","select","setup","online","board","airport","lounge","pool","postcard","versus","mini"]
+order = ["title","select","setup","online","board","airport","lounge","pool","train","postcard","versus","mini"]
 files.sort(key=lambda f: (order.index(f[:-3]) if f[:-3] in order else 50 if f[:-3] not in ("notes","knobs","tune","studio") else 90, NAMES.get(f[:-3], f)))
 for f in files:
     k = f[:-3]; g = NAMES.get(k, k.capitalize()); L = open(f).read().split("\n"); infacts = False

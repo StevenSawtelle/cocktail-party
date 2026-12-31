@@ -13,9 +13,10 @@ class Poster extends Btn:
 		draw_texture_rect(Mini.icon(id), Rect2(57 - 46, size.y * .5 - 46, 92, 92), false)
 		var x := 110.0
 		# a long name goes on two lines rather than shrinking away
-		var cut_ := text.find(" ")
+		var cut_ := -1
+		for i in text.length(): if text[i] == " " and (cut_ < 0 or absi(i * 2 - text.length()) < absi(cut_ * 2 - text.length())): cut_ = i
 		if UI.fit(text, fs, size.x - x - 14) < 19 and cut_ > 0:
-			var f := mini(UI.fit(text.left(cut_), fs, size.x - x - 14), 24)
+			var f := mini(mini(UI.fit(text.left(cut_), fs, size.x - x - 18), UI.fit(text.substr(cut_ + 1), fs, size.x - x - 18)), 24)
 			UI.text(self, text.left(cut_), Vector2(x, size.y * .24), f, UI.CREAM, null, 0)
 			UI.text(self, text.substr(cut_ + 1), Vector2(x, size.y * .24 + f * 1.02), f, UI.CREAM, null, 0)
 		else: UI.text(self, text, Vector2(x, size.y * .4), UI.fit(text, fs, size.x - x - 14), UI.CREAM, null, 0)
@@ -27,12 +28,10 @@ class Poster extends Btn:
 
 const ROW := 4
 const PAGE := 12
-## What arrived with this version.
-const NEW := ["poolsharks2"]
-const SORTS := [["", "All"], ["new", "New"], ["ffa", "Free for all"], ["duo", "2 v 2"], ["solo", "1 v 3"]]
+const SORTS := [["", "All"], ["ffa", "Free for all"], ["duo", "2 v 2"], ["solo", "1 v 3"], ["trial", "Test kitchen"]]
 ## Roughly how long one round of the board takes, in minutes: everybody's go, then a mini game.
-const MINUTES := {air = 2.4, star = 2.4, pool = 2.4}
-const BOARDS := ["air", "star", "pool"]
+const MINUTES := {air = 2.4, star = 2.4, pool = 2.4, train = 2.4}
+const BOARDS := ["air", "star", "pool", "train"]
 static var sort := ""     ## which kind of game is showing. Remembered while the game is open
 var bR: Btn
 var bS: Btn
@@ -57,8 +56,13 @@ class BoardCard extends Btn:
 	func _draw() -> void:
 		var on: bool = G.board == id
 		UI.cut(self, Rect2(Vector2.ZERO, size), Color("ffb81c") if on else Color("0b4a58"), k, 8 if has_focus() else 4)
-		if pic: draw_texture_rect(pic, Rect2(12, 12, size.x - 24, size.y - 84), false)
-		draw_rect(Rect2(12, 12, size.x - 24, size.y - 84), UI.INK, false, 4)
+		if pic:
+			# the middle of the picture, whatever shape the card is
+			var r := Rect2(18, 24, size.x - 36, size.y - 98)
+			var z := pic.get_size()
+			var s := z / maxf(r.size.x / z.x, r.size.y / z.y) / z * r.size
+			draw_texture_rect_region(pic, r, Rect2((z - s) / 2, s))
+		draw_rect(Rect2(18, 24, size.x - 36, size.y - 98), UI.INK, false, 4)
 		UI.text(self, title_, Vector2(size.x / 2, size.y - 44), UI.fit(title_, 32, size.x - 40), UI.INK if on else UI.CREAM)
 
 func _ready() -> void:
@@ -80,8 +84,8 @@ func _wall() -> void:
 	G.rounds = 1
 	Dress.say(top, "Pick a mini game")
 	G.remark("choose")
-	var w := [130, 130, 210, 130, 130]
-	var x := m.x / 2 - 396
+	var w := [130, 210, 130, 130, 210]
+	var x := m.x / 2 - 437
 	for i in SORTS.size():
 		var b: Btn = Btn.make(ui, SORTS[i][1], Vector2(x, y0), Vector2(w[i], 42), func(): _filter(SORTS[i][0]), i, 24)
 		tabs.append(b)
@@ -98,13 +102,13 @@ func _wall() -> void:
 	_robots(Vector2(m.x / 2 - 123, m.y - 104), Vector2(232, 52), 24)
 	bT = Btn.make(ui, "Surprise me", Vector2(m.x / 2 + 123, m.y - 104), Vector2(226, 52), func(): _start(_shown().filter(func(q): return q.id != G.mini).pick_random().id), 0, 26).main()
 	ui.draw.connect(_note)
-	if _shown().all(func(q): return q.id != G.mini): sort = ""
+	if _shown().all(func(q): return q.id != G.mini): sort = "trial" if Mini.trials().any(func(q): return q.id == G.mini) else ""
 	var at_ := 0
 	var l := _shown()
 	for i in l.size(): if l[i].id == G.mini: at_ = i
 	_fill(at_ / PAGE, at_ % PAGE)
 
-func _shown() -> Array: return Mini.fits().filter(func(q): return sort == "" or (q.id in NEW if sort == "new" else q.get("side", "ffa") == sort))
+func _shown() -> Array: return Mini.trials() if sort == "trial" else Mini.fits().filter(func(q): return sort == "" or q.get("side", "ffa") == sort)
 
 func _filter(k: String) -> void:
 	sort = k
@@ -212,14 +216,14 @@ func _tables() -> void:
 	G.rounds = 8
 	Dress.say(top, "Pick a board")
 	G.remark("boards")
-	for i in 3:
+	for i in 4:
 		var b := BoardCard.new()
 		b.id = BOARDS[i]
-		b.title_ = ["The Airport", "The Starlite Lounge", "The Motel Pool"][i]
+		b.title_ = ["The Airport", "The Starlite Lounge", "The Motel Pool", "The Sleeper Train"][i]
 		if ResourceLoader.exists("res://art/board_%s.jpg" % b.id): b.pic = load("res://art/board_%s.jpg" % b.id)
 		b.k = i
-		b.position = Vector2(m.x / 2 - 606 + i * 409, y0 + 16)
-		b.size = Vector2(394, minf(306, m.y - y0 - 230))
+		b.position = Vector2(m.x / 2 - 612 + i * 308, y0 + 16)
+		b.size = Vector2(296, minf(306, m.y - y0 - 230))
 		b.pivot_offset = b.size / 2
 		_blank(b)
 		b.focus_entered.connect(func(): _board(b.id))
@@ -231,9 +235,9 @@ func _tables() -> void:
 	bR.steps(_len)
 	_robots(Vector2(m.x / 2 - 16, m.y - 104), Vector2(232, 52), 24)
 	bS = Btn.make(ui, "Deal us in", Vector2(m.x / 2 + 230, m.y - 104), Vector2(270, 52), func(): G.fresh(); G.go("board"), 0, 28).main()
-	for i in 3:
-		boards[i].focus_neighbor_left = boards[i].get_path_to(boards[posmod(i - 1, 3)])
-		boards[i].focus_neighbor_right = boards[i].get_path_to(boards[(i + 1) % 3])
+	for i in 4:
+		boards[i].focus_neighbor_left = boards[i].get_path_to(boards[posmod(i - 1, 4)])
+		boards[i].focus_neighbor_right = boards[i].get_path_to(boards[(i + 1) % 4])
 		boards[i].focus_neighbor_bottom = boards[i].get_path_to(bR)
 		boards[i].focus_neighbor_top = boards[i].get_path_to(boards[i])
 	# one row along the bottom, and up from any of it is the boards
@@ -243,7 +247,7 @@ func _tables() -> void:
 		row[i].focus_neighbor_right = row[i].get_path_to(row[(i + 1) % row.size()])
 		row[i].focus_neighbor_bottom = row[i].get_path_to(row[(i + 1) % row.size()])
 	ui.draw.connect(func():
-		var about: String = Airport.ABOUT if G.board == "air" else Pool.ABOUT if G.board == "pool" else Lounge.ABOUT
+		var about: String = load("res://scripts/board.gd").map_of(G.board).ABOUT
 		var w := minf(m.x - 80, UI.body().get_string_size(Words.t(about), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 60)
 		UI.cut(ui, Rect2(m.x / 2 - w / 2, m.y - 198, w, 74), UI.CREAM, 2, 4)
 		UI.text(ui, about, Vector2(m.x / 2, m.y - 174), UI.fit(about, 21, w - 40, UI.body()), UI.INK, UI.body())

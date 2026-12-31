@@ -23,10 +23,11 @@ var opt := {master = 10, tune = 8, fx = 10, vox = 10, song = 0, away = true, ful
 const SONGS := [["theme", "Cocktail Party"], ["board", "Starlite Lounge"], ["party", "Dust Devil Surf"], ["palms", "Palm Shadows"], ["getaway", "The Getaway Car"], ["chacha", "Cha Cha Cactus"],
 	["torch", "Torchlight"], ["booth", "The Corner Booth"], ["mambo", "Motel Mambo"], ["vacancy", "Vacancy Shuffle"], ["rocket", "Rocket Lounge"]]
 ## In a mix, every place has a song that suits it. Anything not here takes the next one along.
-const SUITS := {title = "theme", select = "theme", setup = "theme", online = "rocket", results = "theme", star = "board", pool = "palms", air = "getaway",
+const SUITS := {title = "theme", select = "theme", setup = "theme", online = "rocket", results = "theme", star = "board", pool = "palms", air = "getaway", train = "rocket",
 	conga = "party", laststool = "party", badbatch = "torch", barfight = "getaway", barfight2 = "mambo", stumble = "torch", bullseye = "booth", poolsharks = "palms", poolsharks2 = "palms", tower = "booth", lastcall = "vacancy", usual = "chacha", pour = "booth", topshelf = "vacancy",
 	barcrawl = "party", kegking = "mambo", barslide = "chacha", tabdodgers = "vacancy", bouncer = "getaway", shakeit = "torch", traychic = "chacha", maze = "getaway", corkpop = "mambo", bus = "palms", rocks = "rocket",
-	flipcup = "party", flipcup2 = "rocket", kingscup = "booth", rackem = "vacancy", ragecage = "mambo", pubgolf = "palms", rings = "party", walkline = "booth", walkline2 = "booth", threeleg = "chacha", mexico = "chacha", pyramid = "palms", spoons = "chacha", governor = "vacancy", medusa = "torch", nailedit = "mambo", horserace = "getaway", baseball = "party", chandelier = "booth", fakeid = "getaway"}
+	flipcup = "party", flipcup2 = "rocket", kingscup = "booth", rackem = "vacancy", ragecage = "mambo", pubgolf = "palms", rings = "party", walkline = "booth", walkline2 = "booth", threeleg = "chacha", mexico = "chacha", pyramid = "palms", spoons = "chacha", governor = "vacancy", medusa = "torch", nailedit = "mambo", horserace = "getaway", baseball = "party", chandelier = "booth", fakeid = "getaway",
+	highnoon = "torch", armwrestle = "mambo", sumo = "party", lastolive = "booth", pourdecisions = "vacancy", blindbar = "chacha", champagne = "booth", bill = "chacha", dancefloor = "party", cartderby = "getaway", hangover = "palms"}
 var screen: Node
 var busy := false
 var pace := 1.0           ## normal game speed; tests raise it

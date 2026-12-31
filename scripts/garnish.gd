@@ -30,6 +30,7 @@ var punch := false   ## both arms out, pushing
 var aim := Vector2.ZERO   ## which way they push: x to the right, y towards you. Nowhere in particular is both ways
 var sho := []        ## where the arms hang from
 var dizzy := false
+var pose := 0        ## a dance move to hold: 1 left, 2 right, 3 up, 4 down
 var face := .1       ## which way it turns, for games you can walk round in
 static var shade := true
 static var backs := false     ## print hats on the back too, for games that see you from behind
@@ -319,6 +320,15 @@ func _process(dt: float) -> void:
 			arms[0].rotation.z = a + PI
 			arms[1].rotation.z = a
 			B.rotation.z -= v.x * .2
+	if pose:
+		arms[0].rotation.z = [0, -.75, .85, -1.25, .05][pose]
+		arms[1].rotation.z = [0, -.85, .75, 1.25, -.05][pose]
+		B.rotation.z = [0, .3, -.3, 0, 0][pose] + bob * .03
+		if pose == 3: B.position.y += .22
+		if pose == 4:
+			B.position.y -= .2
+			B.scale.y *= .84
+			for k in 2: legs[k].rotation.z = (1 if k else -1) * .7
 	for k in 2:
 		var to: Vector3 = sho[k]
 		if punch and aim.length() > .1:

@@ -12,6 +12,6 @@ for l in open(f'{D}/borders.txt'):
     m = re.match(r'SPILL (\w+): (\w+) on', l)
     if m and (m[2] in ok.get(m[1], []) or 'player' in ok.get(m[1], []) and m[2] in CAST): continue
     bad += 1; print(l.strip()[:200])
-want = len(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'games.txt')).read().split()) + 3
+want = len(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'games.txt')).read().split()) + 4
 if seen != want: bad += 1; print(f'only {seen} of {want} scenes were looked at')
 print(f'{seen} scenes measured, {bad} patterns over a border'); sys.exit(bad > 0)
