@@ -50,14 +50,14 @@ func _play() -> void:
 	Kit.paper(sign_, Kit.poly([[-1.55, -.7], [1.5, -.74], [1.6, .7], [-1.5, .74]]), "8f1030", Vector3(0, -ARM, .28))
 	Kit.text3(sign_, "BAR", 1.25, "ffe9a8", Vector3(0, -ARM, .32))
 	sign_.visible = false
-	for i in 4:
+	for i in S.size():
 		var s: Dictionary = S[i]
 		if s.item: s.item = null
 		s.merge({score = LIVES, card = "Sober", lives = LIVES, drunk = 0, kos = 0, dbl = true, held = -9, last = -1}, true)
 		s.g.mood = "idle"
 		s.g.rotation.z = 0
-		put(s, [-4.6, -1.6, 1.6, 4.6][i], 0)
-		s.face = 1.0 if i < 2 else -1.0
+		put(s, across(i, 3.1, 12.4), 0)
+		s.face = 1.0 if i < S.size() / 2.0 else -1.0
 	await _before()
 	await countdown("Knock them off the roof")
 	live = true
@@ -150,7 +150,7 @@ func tick() -> void:
 		if s.out > 0 and N.drives(s.p) and not s.done:
 			s.out -= STEP
 			if s.out <= 0:
-				put(s, [-3.0, -1.0, 1.0, 3.0][s.p.slot], 7.6)
+				put(s, across(s.p.slot, 2.0, 9.0), 7.6)
 				s.safe = tu("safe")
 				s.dbl = true
 	var left := maxf(0, TIME - clock)
@@ -160,7 +160,7 @@ func tick() -> void:
 	drop_t -= STEP
 	if drop_t <= 0:
 		drop_t = randf_range(.76, 1.24) * tu("drops")
-		if items.size() < 4: N.tell("item", [next_id, randf_range(-6.4, 6.4), -1 if randf() < .35 else randi() % Props.BRANDS.size()])
+		if items.size() < S.size(): N.tell("item", [next_id, randf_range(-6.4, 6.4), -1 if randf() < .35 else randi() % Props.BRANDS.size()])
 	swing_t -= STEP
 	if swing_t <= 0:
 		swing_t = randf_range(.84, 1.16) * tu("sign")

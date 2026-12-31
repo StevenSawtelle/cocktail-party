@@ -16,9 +16,11 @@ func _play() -> void:
 	_room()
 	stock()
 	beams = false
-	for i in 4:
-		put(S[i], SEAT[i].x, SEAT[i].y)
-		S[i].merge({still = true, big = 1.35, sip_ = 0.0, hot = false, sel = (i + 1 + randi() % 3) % 4, next = 0.0, caught_ = 0}, true)
+	var many := S.size() > 4
+	for i in S.size():
+		var h: Vector2 = SEAT[i] if not many else ringed(i, 7.4, 4.0) + Vector2(0, .5)
+		put(S[i], h.x, h.y)
+		S[i].merge({still = true, big = 1.35 if not many else 1.05, sip_ = 0.0, hot = false, sel = (i + 1 + randi() % (S.size() - 1)) % S.size(), next = 0.0, caught_ = 0}, true)
 		S[i].g.mood = "idle"
 	await countdown("Pick in secret")
 	live = true
@@ -39,7 +41,7 @@ func _look(k: int, n: int) -> void:
 	var secs: float = tu("look") * lerpf(1.0, .7, float(k) / maxi(1, n - 1))
 	var r := await gather(secs, func(_s): pass, null, true)
 	most_ = 0.0
-	looks = range(4).map(func(i): return int(r[i][0]) if r[i][0] != null else S[i].sel)
+	looks = range(S.size()).map(func(i): return int(r[i][0]) if r[i][0] != null else S[i].sel)
 	beams = true
 	fear = now
 	for s in S: s.sel = looks[s.p.slot]
@@ -68,13 +70,19 @@ func _look(k: int, n: int) -> void:
 		G.sfx("ding")
 		await wait(1.1)
 
+## With a crowd the keys go round the ring, one person at a time.
+func _step(s: Dictionary, d: int) -> int:
+	var to := posmod(s.sel + d, S.size())
+	return to if to != s.p.slot else posmod(to + d, S.size())
+
 func _others(s: Dictionary) -> Array:
-	return [0, 1, 2, 3].filter(func(i): return i != s.p.slot)
+	return range(S.size()).filter(func(i): return i != s.p.slot)
 
 func heard(s: Dictionary) -> Variant:
+	var to := poked(s)
 	var w := way(s)
-	if w < 0: return null
-	var to := toward_(s, w)
+	if to < 0 and w < 0: return null
+	if to < 0: to = toward_(s, w) if S.size() < 5 else _step(s, 1 if w in [1, 3] else -1)
 	if to < 0: return null
 	if to != s.sel:
 		s.sel = to

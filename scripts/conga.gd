@@ -73,7 +73,8 @@ func _build() -> void:
 		Kit.add(floor_, Kit.extrude(Kit.poly([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]), 0), Kit.flat("1d5a69" if (x + z) % 2 else "194f5d"), Vector3((x - 5.5) * w, .035, (z - 3) * d), 1.0, {line = 0.0, rx = -PI / 2})
 	Kit.bake(floor_)
 	var at_ := [[-9.8, -5.1, 1, 0], [9.8, -1.7, -1, 0], [-9.8, 1.7, 1, 0], [9.8, 5.1, -1, 0]]
-	for i in 4:
+	if S.size() > 4: at_ = range(S.size()).map(func(i): return [-9.8 if i % 2 == 0 else 9.8, across(i, 1.6, 10.6), 1 if i % 2 == 0 else -1, 0])
+	for i in S.size():
 		var q: Array = at_[i]
 		put(S[i], q[0], q[1])
 		var t := []

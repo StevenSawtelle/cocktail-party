@@ -3,7 +3,9 @@ extends Plat
 ## Nobody is ever out: the spill floats you back up on a slice of lemon.
 var HIGH: float:
 	get: return tu("high")
-const PLACE := [5, 3, 2, 1]
+const PLACES := [5, 3, 2, 1]
+var PLACE: Array:
+	get: return PLACES if S.size() < 5 else [9, 7, 5, 4, 3, 2, 1, 0]
 var climb := 0
 var flood := -6.0
 var flood_to := -6.0
@@ -34,7 +36,7 @@ func _play() -> void:
 		await countdown("Climb!" if k == 0 else "Last climb" if k == int(tu("climbs")) - 1 else "Climb again")
 		live = true
 		while live: await get_tree().process_frame
-		for i in 4:
+		for i in S.size():
 			home[i].score += PLACE[i]
 			home[i].late_ = 9 - i
 			_card(home[i])
@@ -111,9 +113,9 @@ func _build() -> void:
 	# lights strung over the finish, so the top is easy to spot from below
 	Sets.lanterns(Sets.mover(W), Vector3(-6.4, y + 4.6, -.9), Vector3(6.4, y + 4.6, -.9), 7, 1.1)
 	sea = wave(["ff8a1f", "cherry", "zest"][climb])
-	var at_ := [-4.5, -1.5, 1.5, 4.5]
+	var at_ := range(S.size()).map(func(i): return across(i, 3.0, 13.0))
 	at_.shuffle()
-	for i in 4:
+	for i in S.size():
 		S[i].float = 0.0
 		if S[i].slice: S[i].slice = null
 		put(S[i], at_[i], 0)
@@ -201,7 +203,7 @@ func tick() -> void:
 	if home: first += STEP
 	if surge > 0: Dress.say(top, "Big wave coming!" if surge > 1.0 else "Climb!")
 	else: Dress.say(top, ("First to the top wins" if home.is_empty() else "%s is up there!" % home[0].p.name) if us else "Up top!")
-	if N.boss and (home.size() >= 4 or first > tu("wait_") or clock > 45):
+	if N.boss and (home.size() >= S.size() or first > tu("wait_") or clock > 45):
 		var rest := S.filter(func(s): return s not in home)
 		rest.sort_custom(func(a, b): return a.y > b.y)
 		N.tell("end", [(home + rest).map(func(s): return s.p.slot)])
@@ -259,7 +261,7 @@ func on_ev(n: String, a: Array) -> void:
 			s.vx = 0.0
 			G.sfx("win" if home.size() == 1 else "join")
 			if home.size() == 1: kick(.14)
-			pop(["1st", "2nd", "3rd", "4th"][home.size() - 1], s.x, s.y, Color("ffc53d"))
+			pop(Verdict.NTH[home.size() - 1], s.x, s.y, Color("ffc53d"))
 		"end":
 			home = a[0].map(func(i): return S[i])
 			live = false

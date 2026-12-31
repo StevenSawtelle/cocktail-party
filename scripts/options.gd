@@ -38,6 +38,7 @@ static func pages() -> Array:
 			["learn", "Practice first", "pick", onoff, "Try each mini game on its postcard before it counts"]]],
 		["Controls", [
 			["keys", "Show controls", "pick", onoff, "What to press, in the corner during a game"],
+			["mouse", "Steer with the mouse", "pick", onoff, "Walk and aim toward the pointer in the games where that works. Keys still work too"],
 			["", "Phones as controllers", "do", func(): G.close_sheet(); G.phone_card(), "Everyone without a controller can play with their phone"],
 			["buzz", "Controller rumble", "pick", onoff, "A bump in your hands when something hits you"]]]]
 	var more := [["dev", "Dev mode", "pick", onoff, "Leave notes, change words and games, skip mini games, choose dice"]]

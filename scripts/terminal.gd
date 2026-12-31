@@ -34,7 +34,7 @@ signal copy_code
 
 func _ready() -> void:
 	G.duo = false
-	G.players = range(4).map(func(i): return {ch = i, name = "", human = false, owner = 0, slot = i, hand = 0, items = [], sips = 0, tips = 5, shakers = 0, pos = 0, pts = 0, wins = 0})
+	G.players = range(N.MOST).map(func(i): return {ch = i, name = "", human = false, owner = 0, slot = i, hand = 0, items = [], sips = 0, tips = 5, shakers = 0, pos = 0, pts = 0, wins = 0})
 	half = Vector2(13, 5.2)
 	steps = true
 	run = 6.6
@@ -65,7 +65,7 @@ func seats() -> void:
 		var q: Dictionary = r[0]
 		if s.p.owner != q.id:
 			s.p.merge({owner = q.id, human = q.id == N.id}, true)
-			put(s, -4.8 + s.p.slot * 3.2, 3.0)
+			put(s, -4.8 + s.p.slot % 4 * 3.2 + (1.6 if s.p.slot > 3 else 0.0), 3.0 if s.p.slot < 4 else 4.3)
 			s.g.visible = s.p.human and not away
 			if s.p.human: me = s
 		s.p.name = q.name if q.get("name", "") != "" else Garnish.CAST[q.ch].n
@@ -718,7 +718,7 @@ func _paint() -> void:
 		var a := at(spot(s) + Vector3(0, 2.15, 0))
 		var w := UI.body().get_string_size(Words.t(s.p.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 28
 		var r := Rect2(a.x - w / 2, a.y - 34, w, 32)
-		for k in 4: for q in taken: if q.grow(2).intersects(r): r.position.y = q.position.y - r.size.y - 5
+		for k in taken.size() + 1: for q in taken: if q.grow(2).intersects(r): r.position.y = q.position.y - r.size.y - 5
 		taken.append(r)
 		UI.cut(ui, r, G.colour(s.p), s.p.slot, 3)
 		UI.text(ui, s.p.name, r.get_center(), 20, UI.INK, UI.body())
@@ -803,15 +803,21 @@ func _board() -> void:
 	UI.text(ui, "Departures", Vector2(o.x, o.y + h * .6), int(h * .95), UI.CREAM, null, 0)
 	UI.text(ui, "Flight 62", Vector2(e.x, o.y + h * .6), int(h * .84), gold, UI.body(), 2)
 	ui.draw_line(Vector2(o.x, o.y + h * 1.32), Vector2(e.x, o.y + h * 1.32), Color(UI.CREAM, .35), 2)
-	for i in 4:
-		var y := o.y + h * (1.95 + i * 1.02)
+	# with more than four people the board goes to two columns
+	var two := S.any(func(s): return s.p.owner and s.p.slot > 3)
+	for i in 8 if two else 4:
+		var y := o.y + h * (1.95 + i % 4 * 1.02)
+		var x0 := o.x if i < 4 else lerpf(o.x, e.x, .52)
+		var x1 := e.x if i > 3 or not two else lerpf(o.x, e.x, .48)
 		var s: Dictionary = S[i]
 		if not s.p.owner:
-			UI.text(ui, "Open seat", Vector2(o.x, y), f, Color(UI.CREAM, .42), UI.body(), 0)
-			UI.text(ui, "Bot on standby", Vector2(e.x, y), f, Color(UI.CREAM, .42), UI.body(), 2)
+			UI.text(ui, "Open seat", Vector2(x0, y), f, Color(UI.CREAM, .42), UI.body(), 0)
+			if not two: UI.text(ui, "Bot on standby", Vector2(x1, y), f, Color(UI.CREAM, .42), UI.body(), 2)
 			continue
 		var g := gate_at(s)
-		UI.text(ui, s.p.name, Vector2(o.x, y), f, UI.CREAM, UI.body(), 0)
 		var say := "Checking in" if not s.g.visible else "At gate %d" % (g + 1) if g >= 0 else "In the lounge"
 		if gate_ >= 0 and g == gate_: say = "Boarding"
-		UI.text(ui, say, Vector2(e.x, y), f, gold if g >= 0 else Color("7fe3d4"), UI.body(), 2)
+		if two: say = "Desk" if not s.g.visible else "Gate %d" % (g + 1) if g >= 0 else "Lounge"
+		UI.text(ui, say, Vector2(x1, y), f, gold if g >= 0 else Color("7fe3d4"), UI.body(), 2)
+		var room_ := x1 - x0 - UI.body().get_string_size(Words.t(say), HORIZONTAL_ALIGNMENT_LEFT, -1, f).x - 12
+		UI.text(ui, s.p.name, Vector2(x0, y), UI.fit(s.p.name, f, room_, UI.body()), UI.CREAM, UI.body(), 0)

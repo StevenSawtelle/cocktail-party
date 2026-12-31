@@ -1,6 +1,9 @@
 extends Duel
 ## Pour Decisions. One glass between two. Take turns to pour as much or as little as you like. It holds a little more
-## than you would think, but nobody knows how much. Whoever spills it loses. Once each, slide it back and make them go again.
+## than you would think, but nobody knows how much. Every line you fill past is a point, and spilling it gives three away.
+## Two glasses, so each of them starts one. Once a glass each, slide it back and make them go again.
+const LINES := [[.35, 1], [.7, 1], [1.0, 2]]    ## how full, and what it is worth
+const SPILT := 3
 const LOW := 1.41         ## the inside of the glass, bottom and top
 const HIGH := 4.25
 const HALF := 1.18
@@ -15,7 +18,11 @@ var done_ := false        ## this go is over: [new level, spilled, slid]
 var out := []
 var goes := 0
 var slid := [false, false]
-var ice := [false, false]
+var pts := [0, 0]         ## this match
+var lines_ := []          ## the tags on the glass
+var sheet := []           ## drink running down the outside
+var pool_: Node3D
+var flood := 0.0
 var open_t := 0.0
 var bots_ := {}
 var jug := []
@@ -25,12 +32,11 @@ var dome: Node3D
 var stream: Node3D
 var glass_: Node3D
 var gx := 0.0             ## the glass slides across the bar
-var cubes := []
 
 func _ready() -> void:
 	spots = [Vector2(-4.7, -.9), Vector2(4.7, -.9), Vector2(-9.2, -2.2), Vector2(9.2, -2.2)]
 	opener = "Do not spill it"
-	jeer_line = ["Drop in some ice", "Fill it up for whoever you did not back"]
+	jeers = false
 	big_ = 1.75
 	close_up(17.5, 10.4, Vector3(0, 2.55, .8))
 	_begin()
@@ -38,6 +44,10 @@ func _ready() -> void:
 func room_() -> void:
 	Rooms.backbar(W)
 	glass_ = Kit.grp(W, 0, 0, 1.6)
+	# it stands on a cork mat, and the mat slides with it
+	Places.lay(glass_, Kit.ell(1.75, .8, 44), "2a1024", 0, 1.396, .06)
+	Places.lay(glass_, Kit.ell(1.67, .73, 44), "e8b878", 0, 1.402, .06)
+	Places.lay(glass_, Kit.ell(1.46, .61, 44), "d99c58", 0, 1.408, .06)
 	var b := Kit.grp(glass_)
 	Kit.paper(b, Kit.rrect(HALF * 2 + .42, HIGH - LOW + .42, .2), Kit.INK, Vector3(0, (LOW + HIGH) / 2 - .05, -.4))
 	Kit.paper(b, Kit.rrect(HALF * 2 + .28, HIGH - LOW + .28, .15), "e9f8f4", Vector3(0, (LOW + HIGH) / 2 - .05, -.39))
@@ -53,9 +63,26 @@ func room_() -> void:
 	Kit.paper(hump, Kit.bez(-HALF, 0, [[-HALF * .7, 1, HALF * .7, 1, HALF, 0]]), "ffd27a")
 	var f := Kit.grp(glass_)
 	for x in [-HALF * .72, -HALF * .5]: Kit.paper(f, Kit.rrect(.16 if x < -.8 else .07, 1.9, .03), "ffffff", Vector3(x, 2.9, -.2), {a = .55})
-	# the line to beat, scratched into the glass
-	for k in 3: Kit.paper(f, Sets.slab(HALF - .4 + k * .06, 0, HALF, .05), Kit.INK, Vector3(0, LOW + .16 + (HIGH - LOW - .16) * (.25 + k * .25), -.2), {a = .5})
 	Kit.bake(f)
+	# a gold line for every point, right across the glass, with what it is worth beside it
+	lines_ = []
+	for q in LINES:
+		var n := Kit.grp(glass_, 0, LOW + .16 + (HIGH - LOW - .16) * q[0], 0)
+		var on_ := Kit.grp(n)
+		for k in 9: Kit.paper(on_, Kit.rrect(.17, .055, .02), Kit.INK if q[0] < 1 else "f03a22", Vector3((k - 4) * .255, 0, -.21))
+		var t_ := Kit.grp(on_, HALF + .62, 0, -.1)
+		Kit.paper(t_, Kit.poly([[-.42, 0], [-.22, .23], [.4, .23], [.4, -.23], [-.22, -.23]]), Kit.INK)
+		Kit.paper(t_, Kit.poly([[-.35, 0], [-.19, .175], [.345, .175], [.345, -.175], [-.19, -.175]]), "ffd84a" if q[1] == 1 else "ff6a4a", Vector3(0, 0, .01))
+		Kit.text3(t_, "+%d" % q[1], .3, Kit.INK, Vector3(.08, 0, .02))
+		lines_.append(on_)
+	# what runs over: a sheet down each side, and a puddle on the towel
+	sheet = []
+	for d in [-1, 1]:
+		var n := Kit.grp(glass_, d * (HALF + .16), HIGH + .06, -.05)
+		Kit.paper(n, Kit.bez(-.13, 0, [[.13, 0], [.16, -.5, .06, -.7, .13, -1], [-.13, -1], [-.06, -.6, -.16, -.4, -.13, 0]]), "ffb347")
+		sheet.append(n)
+	pool_ = Kit.grp(W, 0, 1.416, 1.7)
+	Places.lay(pool_, Kit.bez(-1, 0, [[-1.05, .5, -.4, .52, 0, .46], [.5, .54, 1.06, .44, 1, 0], [1.05, -.42, .4, -.5, 0, -.45], [-.5, -.52, -1.06, -.45, -1, 0]]), "ffb347", 0, 0, 0)
 	stream = Kit.grp(W)
 	Kit.paper(stream, Sets.slab(-.1, -1, .1, 0), "ffb347")
 	stream.visible = false
@@ -63,9 +90,7 @@ func room_() -> void:
 
 func reset_() -> void:
 	for q in jug: if is_instance_valid(q): q.queue_free()
-	for q in cubes: if is_instance_valid(q): q.queue_free()
 	jug = []
-	cubes = []
 	for i in 2:
 		var n := Kit.grp(W)
 		Props.bottle(n, Vector3.ZERO, [4, 7][i], .82)
@@ -76,7 +101,8 @@ func reset_() -> void:
 	show_ = 0.0
 	turn = -1
 	slid = [false, false]
-	ice = [false, false]
+	pts = [0, 0]
+	flood = 0.0
 	goes = 0
 	gx = 0.0
 	pouring = false
@@ -85,30 +111,35 @@ func rate(t: float) -> float: return tu("flow") * (t + 1.1 * t * t)    ## how mu
 func least() -> float: return tu("splash")
 
 func bout() -> int:
-	var a: Array = await N.agree("glass", [randf_range(1.0, 1.085), randi() % 2, randf_range(.22, .36)])
-	limit = a[0]
-	lv = a[2]
-	turn = a[1]
-	G.sfx("glass")
-	while true:
-		await _go()
-		if out[1]: break
-		turn = 1 - turn
-		await wait(.28)
-	var l := turn
-	turn = -1
-	await _spill(l)
-	return 1 - l
+	var a: Array = await N.agree("glass", [randf_range(1.0, 1.085), randi() % 2, 0.0, randf_range(1.0, 1.085)])
+	var l := 0
+	for k in 1 if practice else 2:
+		limit = a[0] if k == 0 else a[3]
+		lv = 0.0
+		show_ = 0.0
+		flood = 0.0
+		slid = [false, false]
+		turn = a[1] if k == 0 else 1 - a[1]
+		Dress.say(top, "Fill past a line to score" if match_ == 0 and k == 0 else "First glass" if k == 0 else "Last glass")
+		G.sfx("glass")
+		await wait(.5)
+		while true:
+			await _go()
+			if out[1]: break
+			turn = 1 - turn
+			await wait(.22)
+		l = turn
+		turn = -1
+		await _spill(l)
+	pips = [int(pts[0] > pts[1]), int(pts[1] > pts[0])]
+	# level: whoever spilled the last one loses it
+	return 1 - l if pts[0] == pts[1] else 0 if pts[0] > pts[1] else 1
 
 func _go() -> void:
 	goes += 1
 	out = []
 	pouring = false
 	lv = await N.agree("level", lv)
-	if ice[turn]:
-		ice[turn] = false
-		_cube()
-		await wait(.6)
 	var s: Dictionary = two[turn]
 	Dress.say(top, "Your pour" if you(s) else "%s pours" % s.p.name)
 	open_t = await N.meet("pour")
@@ -132,15 +163,30 @@ func _go() -> void:
 			elif stop and v >= from_ + least(): ask("stop%d" % goes, "end", [goes, snappedf(v, .001), false])
 	pouring = false
 	if out.size() > 2 and out[2]: return
+	var was := lv
 	lv = out[0]
+	if not out[1]: _score(turn, was, lv)
+
+## Everything this pour went past.
+func _score(i: int, a: float, b: float) -> void:
+	var n := 0
+	for q in LINES: if a < q[0] and b >= q[0]: n += q[1]
+	if n == 0: return
+	pts[i] += n
+	two[i].g.mood = "happy"
+	two[i].g.pop(7 + n)
+	G.sfx("coin", 1 + n * .1)
+	pop("+%d" % n, two[i].x, two[i].z, G.loud(two[i].p), 1.0)
 
 func _start() -> void: ask("start%d" % goes, "start", [goes, N.clock()])
 
 func _plan(s: Dictionary) -> Dictionary:
 	var room_left := 1.0 - lv
-	var p := {at = randf_range(.5, 1.4), slide = false, to = lv + randf_range(.08, .26)}
-	if room_left < .3: p.to = lv + randf_range(.05, .13)
-	if room_left < .12: p.to = lv + least()
+	# for the next line or the one after, now and then right for the rim
+	var next := LINES.filter(func(q): return q[0] > lv)
+	var p := {at = randf_range(.4, 1.1), slide = false, to = lv + least()}
+	if next: p.to = next[mini(randi() % 2, next.size() - 1)][0] + randf_range(.0, skill01(.09, .04))
+	if room_left < .16 and randf() < .3: p.to = lv + least()
 	if room_left < skill01(.0, .05) and not slid[turn] and randf() < .8: p.slide = true
 	return p
 
@@ -171,37 +217,26 @@ func on_ev(n: String, a: Array) -> void:
 			two[1 - turn].g.pop(-8)
 			pop("Your turn again", two[1 - turn].x, two[1 - turn].z, Color("ffd84a"), .9)
 
-func _cube() -> void:
-	lv = maxf(lv, minf(lv + .05, limit - .012))
-	G.sfx("splash", 1.5)
-	var n := Kit.grp(glass_, [-.45, .4, -.1, .55][cubes.size() % 4], 0, -.3)
-	Kit.paper(n, Kit.rrect(.62, .62, .12), Kit.INK)
-	Kit.paper(n, Kit.rrect(.54, .54, .09), "dff4f2", Vector3(0, 0, .01))
-	Kit.paper(n, Kit.poly([[-.16, -.08], [-.08, -.16], [.16, .1], [.08, .18]]), "ffffff", Vector3(0, 0, .02))
-	n.rotation.z = .3 - cubes.size() * .35
-	cubes.append(n)
-	Fx.burst(W, Vector3(gx + n.position.x, _top() + .1, 1.7), ["ffd27a", "ff8a1f"], 8, 3.5, .1, 1.4)
-
-func may_jeer() -> bool: return turn >= 0
-func heckle(by: Dictionary, side: int) -> void:
-	lob(by, Vector3(gx, HIGH + .5, 1.5), func(n): Kit.add(n, Kit.soft_cube(), Kit.flat("dff4f2"), Vector3.ZERO, .26, {line = .003}), func():
-		if turn < 0: return
-		if turn == side and not pouring: _cube()
-		else: ice[side] = true)
-
 func _spill(l: int) -> void:
 	var s: Dictionary = two[l]
+	pts[1 - l] += SPILT
 	Dress.say(top, "%s spilled it!" % name_(s))
 	G.sfx("splash")
-	G.sfx("glass", .8)
 	kick(.3)
 	lv = limit
-	for k in 3:
-		for d in [-1, 1]: Fx.burst(W, Vector3(gx + d * HALF, HIGH + .1, 1.7), ["ffd27a", "ff8a1f", "ffb347"], 12, 5.5 - k, .17, 1.45)
-		await wait(.12)
+	flood = .001
+	s.g.mood = "sad"
 	s.g.pop(-11)
+	for k in 3:
+		for d in [-1, 1]: Fx.burst(W, Vector3(gx + d * HALF, HIGH + .1, 1.9), ["ffd27a", "ff8a1f", "ffb347"], 9, 4.5 - k, .15, 1.45)
+		await wait(.12)
 	for q in locals(): if q == s: G.buzz(q.p)
-	await wait(.7)
+	two[1 - l].g.mood = "happy"
+	two[1 - l].g.pop(9)
+	G.sfx("ding")
+	pop("+%d" % SPILT, two[1 - l].x, two[1 - l].z, G.loud(two[1 - l].p), 1.0)
+	await wait(1.0)
+	for q in two: q.g.mood = "idle"
 
 func heard(s: Dictionary) -> Variant: return super(s)
 
@@ -225,8 +260,16 @@ func _process(dt: float) -> void:
 	dome.position.y = _top()
 	var hump: Node3D = dome.get_node("hump")
 	hump.visible = show_ > .94
-	hump.scale.y = maxf(.01, full * .3 + sin(now * 9) * .02 * full)
-	for k in cubes.size(): cubes[k].position.y = maxf(LOW + .55, _top() - .16) + sin(now * 2 + k * 2) * .03
+	hump.scale.y = maxf(.01, (full * .3 + sin(now * 9) * .02 * full) * (1.0 if flood <= 0 else maxf(.3, 1 - flood)))
+	for k in LINES.size(): lines_[k].visible = lv < LINES[k][0] and turn >= 0
+	# over the rim, down both sides and out across the bar
+	if flood > 0: flood = minf(1.6, flood + dt * 1.9)
+	for n in sheet:
+		n.visible = flood > 0
+		n.scale.y = maxf(.01, minf(1, flood * 1.8) * (HIGH - LOW + .1))
+	pool_.visible = flood > .45
+	pool_.position.x = gx
+	pool_.scale = Vector3.ONE * lerpf(1.0, 2.5, smoothstep(.45, 1.5, flood))
 	for i in 2:
 		var on_ := turn == i and pouring and out.is_empty()
 		tilt[i] = move_toward(tilt[i], 1.0 if on_ else .32 if turn == i else 0.0, dt * 6)
@@ -251,10 +294,18 @@ func _prompt() -> void:
 	super()
 	if turn < 0 or not fight or not out.is_empty() or pouring or G.auto: return
 	var s: Dictionary = two[turn]
-	if s in locals(): notice("Hold to pour", "A tap is a splash. Slide it back once with X" if not slid[turn] else "A tap is a splash", ["Space", "A", ""])
+	if s in locals(): notice("Hold to pour", "Every line is a point. X slides it back, once" if not slid[turn] else "Every line is a point", ["Space", "A", ""])
 
 func draw_on() -> void:
-	if turn < 0: return
+	if not fight: return
+	# what each of them has scored in this match, on the front of the bar
 	for i in 2:
-		if slid[i]: continue
-		tag(two[i], "1 slide back", UI.CREAM, 2.0)
+		var c := at(Vector3(-5.2 if i == 0 else 5.2, .75, 3.1))
+		UI.cut(ui, Rect2(c - Vector2(40, 32), Vector2(80, 64)), G.colour(two[i].p), i, 6)
+		UI.text(ui, str(pts[i]), c, 46, UI.INK)
+		if turn < 0 or slid[i]: continue
+		# the slide back they still have, beside it
+		var d := c + Vector2(118 if i == 0 else -118, 4)
+		UI.cut(ui, Rect2(d - Vector2(66, 17), Vector2(132, 34)), UI.CREAM, i, 4)
+		UI.text(ui, "1 slide back", d, 19, UI.INK, UI.body())
+	if turn < 0: return

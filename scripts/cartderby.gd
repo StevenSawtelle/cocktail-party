@@ -499,3 +499,8 @@ func extra() -> void:
 		var c := o + Vector2(w * clampf(C[t].d / LONG, 0, 1), -9 if t == 0 else 9)
 		ui.draw_circle(c, 13, UI.INK, true, -1, true)
 		ui.draw_circle(c, 9, Color(tint(t)), true, -1, true)
+
+## The mouse: steer the cart until it is under the pointer.
+func pointed(s: Dictionary) -> Vector2:
+	var q: Dictionary = C[side_of(s)]
+	return Vector2(clampf((mouse_().x - at(q.cart.global_position).x) / 45, -1, 1), 0) if q.has("cart") else Vector2.ZERO

@@ -41,13 +41,14 @@ func _play() -> void:
 		_shelf(0, rows[r] + (.2 if r % 2 else .0), 1.35, 1 - t)
 	spots = plats.filter(func(p): return p.tone >= 0 and p.y > 2).map(func(p): return p.i)
 	sea = wave("ff6f9c")
-	var seats := [0, 1, 2, 3]
+	var seats := range(S.size())
 	seats.shuffle()
-	for i in 4:
+	for i in S.size():
 		S[i].merge({score = 0, card = "Flip ready", rest = 0.0, falls = 0}, true)
 		S[i].g.mood = "idle"
-		put(S[i], [-9.0, -6.6, 6.6, 9.0][seats[i]], 0)
-		S[i].face = 1.0 if seats[i] < 2 else -1.0
+		var l := ceili(S.size() / 2.0)
+		put(S[i], ([-9.0, -6.6, 6.6, 9.0][seats[i]] if S.size() == 4 else -9.8 + seats[i] * 1.45 if seats[i] < l else 5.4 + (seats[i] - l) * 1.45), 0)
+		S[i].face = 1.0 if seats[i] < l else -1.0
 	_tint(0, false)
 	eye = Vector2(0, 4.75)
 	await countdown("X flips the shelves")

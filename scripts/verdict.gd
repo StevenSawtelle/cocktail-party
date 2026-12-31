@@ -37,7 +37,7 @@ const GAP := 14.0
 func _w() -> float: return (BOX.size.x - EDGE * 2 - GAP * (rows.size() - 1)) / rows.size()
 func _x(i: int) -> float: return BOX.position.x + EDGE + i * (_w() + GAP)
 ## The better you did, the taller your block.
-func _tall(i: int) -> float: return 92.0 if rows.size() < 3 or rows[i].place < 0 else [132.0, 118.0, 107.0, 98.0][rows[i].place]
+func _tall(i: int) -> float: return 92.0 if rows.size() < 3 or rows[i].place < 0 else lerpf(132, 92 if rows.size() > 4 else 98, pow(rows[i].place / (rows.size() - 1.0), .8))
 func _lost(i: int) -> bool: return rows[i].who.any(func(p): return p in down)
 func _drop(i: int, more := 0.0) -> float: return 1 - ease(clampf((t - .1 - i * .1 - more) / .22, 0, 1), .3)
 
@@ -59,7 +59,7 @@ func _cast() -> void:
 	for i in rows.size():
 		var l: Array = rows[i].who
 		for j in l.size():
-			var g := Garnish.make(sub, l[j].ch, Vector3.ZERO, (.74 if l.size() < 3 else .68) * (.84 if l[j].ch == 1 else 1.0))   # a cherry stalk is tall
+			var g := Garnish.make(sub, l[j].ch, Vector3.ZERO, (.74 if l.size() < 3 else .68) * minf(1, _w() / 170) * (.84 if l[j].ch == 1 else 1.0))   # a cherry stalk is tall
 			g.mood = "idle" if l[j] in down else "happy"
 			g.face = .25
 			var step := minf(230, _w() / l.size())
@@ -100,7 +100,7 @@ func _chip(s: String, c: Vector2) -> void:
 	UI.cut(self, Rect2(c - Vector2(w / 2, 19), Vector2(w, 38)), UI.CREAM, 1, 4)
 	UI.text(self, s, c, 22, UI.INK, UI.body())
 
-const NTH := ["1st", "2nd", "3rd", "4th"]
+const NTH := ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"]
 func _block(i: int) -> void:
 	var a := _drop(i)
 	if a >= 1: return
@@ -116,7 +116,13 @@ func _block(i: int) -> void:
 	var n: String = rows[i].name
 	var num: String = rows[i].score
 	var y := r.position.y + 9
-	if rows.size() > 2:
+	if rows.size() > 4:
+		# a full house: the name along the top, the score under it
+		UI.text(self, n, Vector2(r.position.x + (w - 8) / 2, y + 24), UI.fit(n, 25, w - 26), ink)
+		UI.text(self, num, Vector2(r.position.x + 12, y + 58), 38, ink, null, 0)
+		if rows[i].has("tips"): _tips(i, Vector2(r.end.x - 18, y + 58), ink)
+		elif rows[i].place >= 0: UI.text(self, NTH[rows[i].place], Vector2(r.end.x - 18, y + 60), 17, ink, UI.body(), 2)
+	elif rows.size() > 2:
 		var placed: bool = rows[i].place >= 0
 		UI.text(self, n, Vector2(r.position.x + 18, y + 27), UI.fit(n, 28, w - (88 if placed else 40)), ink, null, 0)
 		if placed: UI.text(self, NTH[rows[i].place], Vector2(r.end.x - 24, y + 27), 20, ink, UI.body(), 2)
@@ -125,8 +131,11 @@ func _block(i: int) -> void:
 	else:
 		# with tips to show there are two lines, the tips under the score
 		var up_y := y + (28 if rows[i].has("tips") else 42)
-		UI.text(self, n, Vector2(r.position.x + 22, up_y), UI.fit(n, 36, w * .55), ink, null, 0)
-		UI.text(self, num, Vector2(r.end.x - 34, up_y), 40, ink, null, 2)
+		# the score can be a few words long. The two never take more than the block between them
+		var fs := UI.fit(num, 40, w * .5)
+		var wide := UI.display().get_string_size(Words.t(num), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		UI.text(self, n, Vector2(r.position.x + 22, up_y), UI.fit(n, 36, w - 56 - wide - 24), ink, null, 0)
+		UI.text(self, num, Vector2(r.end.x - 34, up_y), fs, ink, null, 2)
 		_tips(i, Vector2(r.end.x - 34, y + 64), ink)
 
 ## The tips on their way: a coin that drops in and how many.

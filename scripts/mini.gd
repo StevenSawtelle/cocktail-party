@@ -54,15 +54,13 @@ const LIST := [
 	{id = "governor", name = "Cheers, Governor", how = "Count to 21. Then change the rules.", feel = "Memory", sips = 1},
 	{id = "spoons", name = "Spoons", how = "Four of a kind. Sneak a spoon.", feel = "Quick hands", sips = 1},
 	{id = "pyramid", name = "Pyramid", how = "Remember your own three cards.", feel = "Memory", sips = 1},
-	{id = "highnoon", name = "High Noon", how = "Two shaken bottles. First to pop on Draw.", feel = "Quick reactions", sips = 1, trial = true},
-	{id = "armwrestle", name = "Arm Wrestle", how = "Push, hold or fake. Read their face.", feel = "Mind games", sips = 1, trial = true},
-	{id = "sumo", name = "Bar Top Sumo", how = "Two on a wobbly table. Losing its legs.", feel = "Brawl", sips = 1, trial = true},
-	{id = "lastolive", name = "Last Olive", how = "One martini. Two toothpicks.", feel = "Fencing", sips = 1, trial = true},
-	{id = "pourdecisions", name = "Pour Decisions", how = "Share a glass. Whoever spills it loses.", feel = "Nerve", sips = 1, trial = true},
+	{id = "highnoon", name = "High Noon", how = "Two against two. Pop your cork on Draw.", feel = "Quick reactions", sips = 1, side = "duo", trial = true},
+	{id = "lastolive", name = "Last Olive", how = "One martini. Two toothpicks. One soft spot.", feel = "Fencing", sips = 1, trial = true},
+	{id = "pourdecisions", name = "Pour Decisions", how = "Fill past the lines. Do not spill it.", feel = "Nerve", sips = 1, trial = true},
 	{id = "blindbar", name = "Blind Bartender", how = "Hide the shot. Shuffle the cups.", feel = "Sharp eyes", sips = 1, trial = true},
 	{id = "champagne", name = "Champagne Tower", how = "Fill the most glasses. Spill none.", feel = "Pouring", sips = 1, trial = true},
-	{id = "bill", name = "Last One Paying", how = "Slap the bill on to somebody else.", feel = "Hot potato", sips = 1, trial = true},
-	{id = "dancefloor", name = "Dance Floor Freeze", how = "Copy the lead dancer. Work out who it is.", feel = "Spot the fake", sips = 1, alone = true, trial = true},
+	{id = "bill", name = "Last One Paying", how = "Holding the bill pays. Until it doesn't.", feel = "Hot potato", sips = 1, trial = true},
+	{id = "dancefloor", name = "Dance Floor Freeze", how = "Find the lead dancer. Or look like it.", feel = "Bluffing", sips = 1, alone = true, trial = true},
 	{id = "cartderby", name = "Shopping Cart Derby", how = "One steers, one pushes. Downhill.", feel = "Teamwork", sips = 1, side = "duo", trial = true},
 	{id = "hangover", name = "Hangover Kitchen", how = "Cook your breakfast. Or steal one.", feel = "Scramble", sips = 1, trial = true},
 ]
@@ -74,15 +72,13 @@ const KEY_SHOVE := ["X or click", "X", "Shove"]
 ## The how to play page: the goal, two or three short tips of one thing each, and what to press on keys or a pad.
 ## Keep it short. Anything you find out by playing for ten seconds does not belong here.
 const HELP := {
-	highnoon = {goal = "Pop your cork first", tips = ["Wait for the sign to say Draw", "Pop on any other word and you soak yourself", "Not playing? Back a winner, then heckle"], keys = [["Space or click", "A", "Pop"]]},
-	armwrestle = {goal = "Push their arm down", tips = ["Push beats fake. Fake beats hold", "Hold beats push", "Not playing? Back a winner, then heckle"], keys = [["Up", "Up", "Push"], ["Down", "Down", "Hold"], ["Left", "Left", "Fake"]]},
-	sumo = {goal = "Shove them off the table", tips = ["It tips toward whoever is further out", "The edge falls off, ring by ring", "Not playing? Back a winner, then heckle"], keys = [KEY_MOVE, KEY_HOP, KEY_SHOVE]},
-	lastolive = {goal = "Spear three olives", tips = ["The olive runs from a slow toothpick", "Jab their toothpick to knock it away", "Not playing? Back a winner, then heckle"], keys = [["Arrows", "Stick", "Move"], ["Space or click", "A", "Jab"]]},
-	pourdecisions = {goal = "Don't be the one who spills it", tips = ["Pour as much or as little as you like", "It holds a little more than you think", "Once each, slide it back"], keys = [["Space", "A", "Hold to pour"], ["X or click", "X", "Slide it back"]]},
+	highnoon = {goal = "Pop your cork the moment it says Draw", tips = ["Your two times are added up. Quickest pair wins", "Too soon counts as a whole second", "First to five"], keys = [["Space or click", "A", "Pop"]]},
+	lastolive = {goal = "Spear three olives", tips = ["Only the red end is soft", "Hit the skin and it spins away", "Jab their toothpick to knock it back"], keys = [["Arrows", "Stick", "Move"], ["Space or click", "A", "Jab"]]},
+	pourdecisions = {goal = "Fill past the lines. Don't spill", tips = ["Every line you pass scores", "It holds a little more than you think", "Spill it and they get 3"], keys = [["Space", "A", "Hold to pour"], ["X or click", "X", "Slide it back, once"]]},
 	blindbar = {goal = "Hide the shot, then find theirs", tips = ["One shuffles, one follows. Then you swap", "Fakes look just like the real thing", "Not playing? Back a winner, then heckle"], keys = [["Arrows", "Stick", "Swap, or pick"], ["Space", "A", "Fake a swap"]]},
-	champagne = {goal = "Fill the most glasses", tips = ["Overflow runs down to the glasses below", "The last drop in a glass takes the point", "Pour on the floor and you lose 1"], keys = [["Left, Right", "Stick", "Slide along"], ["Space or click", "A", "Hold to pour"]]},
-	bill = {goal = "Don't get stuck with the bill", tips = ["Send it to anyone, or slap it back as it lands", "It grows with every pass", "The waiter comes when you least want him"], keys = [["Arrows", "Stick", "Send it that way"], ["Space or click", "A", "Slap it back"]]},
-	dancefloor = {goal = "Find the lead dancer", tips = ["One of you leads. The rest copy", "Your tile lights when you match", "Music stops? Vote"], keys = [["Arrows", "Stick", "Strike a pose, or vote"]]},
+	champagne = {goal = "Fill the most glasses", tips = ["Overflow runs down to the glasses below", "The last drop in a glass takes the point", "Gold scores 3. Pour on the floor and you lose 1"], keys = [["Left, Right", "Stick", "Slide along"], ["Space or click", "A", "Hold to pour"]]},
+	bill = {goal = "Hold the bill, but not for too long", tips = ["Holding it pays you $1 at a time", "The waiter comes? Whoever has it pays the lot", "Grab before it lands and you fumble"], keys = [["Arrows", "Stick", "Send it that way"]]},
+	dancefloor = {goal = "Find the lead dancer", tips = ["One of you leads. The rest copy", "Anyone can change when the lights go out", "Voted for, and it wasn't you? You score"], keys = [["Arrows", "Stick", "Strike a pose, or vote"]]},
 	cartderby = {goal = "Most shopping wins", tips = ["One steers, one pushes. You swap halfway", "Ice 1, limes 2, golden bottles 3", "Crash and you drop some"], keys = [["Left, Right", "Stick", "Steer"], ["Space", "A", "Hold to push"], ["X or click", "X", "Hop"]]},
 	hangover = {goal = "Serve the most breakfasts", tips = ["Bring what your order shows to your own pan", "Steal from any pan that isn't yours", "All three in? Guard it until it's done"], keys = [KEY_MOVE, KEY_HOP, ["X or click", "X", "Shove or steal"]]},
 	conga = {goal = "Be the last line dancing", tips = ["Hit no line, even your own", "Stay off the edge. It closes in"], keys = [["Arrows", "Stick", "Steer"], ["X or click", "X", "Dash. Costs a guest"]]},
@@ -124,7 +120,7 @@ const HELP := {
 	baseball = {goal = "Score more runs than them", tips = ["Swing as the ball passes a cup", "Far cups score more", "Three misses and you swap"], keys = [["Space or click", "A", "Swing"], ["Arrows", "Stick", "Pick a pitch"]]},
 	horserace = {goal = "Bet on the winning ace", tips = ["Each card moves its own suit", "Push yours. Pull the leader back", "The second race counts double"], keys = [["Left, Right", "Stick", "Choose"], ["Space or click", "A", "Push"], ["Down", "Down", "Pull"]]},
 	nailedit = {goal = "Tap all your kegs first", tips = ["Lift higher to hit harder", "Let go over the tap"], keys = [["Space or click", "A", "Hold, then let go"]]},
-	medusa = {goal = "Don't meet anyone's eyes", tips = ["Pick in secret. Then everyone looks at once", "Eyes meet? Both take one", "Two stare at you? Take one"], keys = [["Arrows", "Stick", "Look at someone"]]},
+	medusa = {goal = "Don't meet anyone's eyes", tips = ["Pick in secret. Then everyone looks at once", "Eyes meet? Both take one", "Two stare at you? Take one"], keys = [["Arrows", "Stick", "Look"]]},
 	governor = {goal = "Count to 21 together", tips = ["Say the next number in turn", "Some numbers get an arrow instead. Remember them", "Fewest mistakes wins"], keys = [["Space or click", "A", "Say the number"], ["Arrows", "Stick", "Do the rule"]]},
 	spoons = {goal = "Get four of one number, then sneak a spoon", tips = ["Suits don't matter", "Watch the spoons! Nothing warns you when one goes", "Spoon: 1 point. The four: 1 more"], keys = [["Left, Right", "Stick", "Pick a card"], ["Space or click", "A", "Swap"], ["C or right click", "B", "Take a spoon"]]},
 	pyramid = {goal = "Remember your own cards", tips = ["Got the card that turns over? Pick it, and give points away", "Pick fast to give 1 more", "Pick wrong and you take them"], keys = [["Arrows", "Stick", "Pick"], ["Down", "Down", "Don't have it"]]},
@@ -155,7 +151,7 @@ var phase := "intro"
 var zero := 0.0         ## the shared moment this level began
 var beat := 0.0
 var knock_ := 0.0       ## camera knock, fading
-var team := [0, 0, 0, 0]  ## which side each seat is on, in a team game
+var team := [0, 0, 0, 0, 0, 0, 0, 0]  ## which side each seat is on, in a team game
 var one := -1            ## the seat that plays alone, in a one against three
 var won := -1            ## which side won, set by a team game before it finishes
 var tabs := ["", ""]     ## what each side is called
@@ -195,6 +191,7 @@ func ask(key: String, n: String, a := []) -> void:
 ## Send where our characters are, many times a second.
 func share(dt: float, rate := 30.0) -> void:
 	if not N.wired: return
+	if S.size() > 4: rate = minf(rate, 20.0)     # with a full house the host passes on a lot of these
 	beat -= dt
 	if beat > 0: return
 	beat = maxf(beat + 1 / rate, 0)
@@ -213,8 +210,40 @@ func deal() -> void:
 func locals() -> Array: return S.filter(func(s): return s.p.human)
 ## Speak to them as "you"? Not when there are two of you.
 func you(s: Dictionary) -> bool: return s == me and not G.duo
-func pressed(s: Dictionary, a: String) -> bool: return not G._pause and Input.is_action_just_pressed(G.k(s.p, a))
-func holds(s: Dictionary, a: String) -> bool: return not G._pause and Input.is_action_pressed(G.k(s.p, a))
+func pressed(s: Dictionary, a: String) -> bool: return not G._pause and (Input.is_action_just_pressed(G.k(s.p, a)) or a == "hop" and _hops(s) and Input.is_action_just_pressed(G.k(s.p, "power")))
+func holds(s: Dictionary, a: String) -> bool: return not G._pause and (Input.is_action_pressed(G.k(s.p, a)) or a == "hop" and _hops(s) and Input.is_action_pressed(G.k(s.p, "power")))
+
+## The games the mouse can steer: walk toward the pointer, or aim at it. Climbing and fighting on ledges stay on keys.
+const MICE := ["conga", "laststool", "shakeit", "traychic", "corkpop", "bus", "rings", "walkline", "walkline2", "hangover", "maze", "tabdodgers", "bouncer",
+	"poolsharks", "poolsharks2", "pubgolf", "barslide", "rackem", "chandelier", "lastolive", "champagne", "cartderby"]
+func steers(s: Dictionary) -> bool: return G.steers(s.p) and _id() in MICE
+## The right button jumps, unless the game has something else for it.
+func _hops(s: Dictionary) -> bool: return steers(s) and get("jumps") != false and not help().get("keys", []).any(func(q): return q[1] == "B")
+func mouse_() -> Vector2: return get_viewport().get_mouse_position()
+
+## Which way the pointer is from this character along the floor, up to 1 long. Nothing once they are there.
+func pointed(s: Dictionary) -> Vector2:
+	var m := mouse_()
+	var a := cam.project_ray_origin(m)
+	var d := cam.project_ray_normal(m)
+	if d.y > -.01: return Vector2.ZERO
+	var p: Vector3 = a + d * ((s.get("y", 0.0) - a.y) / d.y)
+	var v := Vector2(p.x - s.x, p.z - s.z)
+	return Vector2.ZERO if v.length() < .4 else (v / .8).limit_length(1)
+
+## Has this player just clicked on somebody? Their seat, or -1.
+func poked(s: Dictionary) -> int:
+	if G._pause or not G.mouse(s.p) or not Input.is_action_just_pressed(G.k(s.p, "shove")) or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): return -1
+	var m := mouse_()
+	var best := -1
+	var far := 78.0
+	for o in S:
+		if o == s or not o.g.visible: continue
+		var d := m.distance_to(at(o.g.position + Vector3(0, .95 * o.get("big", 1.0), 0)))
+		if d < far:
+			far = d
+			best = o.p.slot
+	return best
 ## The small arrow over your own character, with your number in it when there are two of you.
 func pointer(a: Vector2, s: Dictionary, c: Color) -> void:
 	if G.duo and s.p.human:
@@ -226,16 +255,23 @@ func pointer(a: Vector2, s: Dictionary, c: Color) -> void:
 ## Either button, for games with only one thing to press.
 func tapped(s: Dictionary) -> bool: return pressed(s, "hop") or pressed(s, "shove")
 func holding_(s: Dictionary) -> bool: return holds(s, "hop") or holds(s, "shove")
-func lean(s: Dictionary, a: String, b: String) -> float: return 0.0 if G._pause else Input.get_axis(G.k(s.p, a), G.k(s.p, b))
+func lean(s: Dictionary, a: String, b: String) -> float:
+	if G._pause: return 0.0
+	# the keys win for as long as any of them is down
+	if steers(s) and not _keyed(s): return pointed(s).x if a == "left" else pointed(s).y
+	return Input.get_axis(G.k(s.p, a), G.k(s.p, b))
+func _keyed(s: Dictionary) -> bool: return ["left", "right", "fwd", "back"].any(func(q): return Input.is_action_pressed(G.k(s.p, q)))
 
 ## Turn an aim. Right always turns it clockwise and left the other way, wherever it points, for as long as you hold:
 ## slowly at first, for small corrections. A real stick points straight at what you want instead.
 func turn_aim(s: Dictionary, a: float, rate: float, dt: float) -> float:
 	var v := Vector2(lean(s, "left", "right"), lean(s, "fwd", "back"))
-	if v.length() > .3 and _sticky(s):
+	var by_mouse := steers(s) and not _keyed(s)
+	if v.length() > .3 and (by_mouse or _sticky(s)):
 		var to := angle_difference(a, v.angle())
 		s.spin_ = 0
-		return a + clampf(to, -1, 1) * minf(absf(to), rate * 1.5 * dt)
+		return a + clampf(to, -1, 1) * minf(absf(to), rate * (6.0 if by_mouse else 1.5) * dt)
+	if by_mouse: return a
 	var way := signi(roundi(v.x))
 	if way != s.get("spin_", 0): s.spint_ = 0.0
 	s.spin_ = way
@@ -355,16 +391,28 @@ func sys(n: String, a: Array) -> void:
 				await G.settle(1.0)
 				Mini.next_up()
 
+## Games with room for more than four.
+const MANY := ["laststool", "traychic", "rocks", "bus", "shakeit", "corkpop", "barfight", "barfight2", "rings", "walkline", "walkline2", "conga", "medusa", "topshelf", "barcrawl", "flipcup", "fakeid"]
+## Where the i-th of everybody stands when they start in a ring.
+func ringed(i: int, rx: float, rz: float) -> Vector2:
+	var a := (i + .5) * TAU / S.size() + PI / 2
+	return Vector2(cos(a) * rx, sin(a) * rz)
+
+## A row across, no wider than this.
+func across(i: int, gap: float, wide: float) -> float: return (i - (S.size() - 1) / 2.0) * minf(gap, wide / maxi(1, S.size() - 1))
+
+static func roomy(id: String) -> bool: return G.players.size() < 5 or id in MANY
+
 ## Games that work with whoever is playing. Two people on one screen cannot keep a secret from each other.
 ## With four people there is no bot left to play the one who must not see the screen.
 static func fits() -> Array:
 	var here_ := G.players.filter(func(p): return p.human).size()
-	return LIST.filter(func(q): return not q.has("trial") and not (here_ > 1 and q.has("alone")) and not (here_ > 3 and q.has("hide")))
+	return LIST.filter(func(q): return not q.has("trial") and roomy(q.id) and not (here_ > 1 and q.has("alone")) and not (here_ > 3 and q.has("hide")))
 
 ## Games still being tried out. They have a tab of their own, and never turn up on the board.
 static func trials() -> Array:
 	var here_ := G.players.filter(func(p): return p.human).size()
-	return LIST.filter(func(q): return q.has("trial") and not (here_ > 1 and q.has("alone")))
+	return LIST.filter(func(q): return q.has("trial") and roomy(q.id) and not (here_ > 1 and q.has("alone")))
 
 ## The game after this one in the list, and round again to the first.
 static func after(id: String) -> Dictionary:
@@ -414,6 +462,9 @@ func teach() -> void:
 	var still_ := 0.0       # how long nobody here has touched anything
 	var out_ := 0.0         # how long everybody here has been out
 	var asked_ := {}
+	if N.host and N.on:
+		for i in G.still_up: N.tell("_ready", [i])
+		G.still_up = []
 	while true:
 		await get_tree().process_frame
 		if closed: return
@@ -620,7 +671,7 @@ const TIES := {
 	pubgolf = [["shots", -1, "fewest strokes"]], rings = [["big_", 1, "biggest flood"]],
 	rocks = [["total", 1, "longest dry"]], shakeit = [["burst", -1, "fewest bursts"]], topshelf = [["late_", 1, "last climb"]], traychic = [["late_", 1, "last tray"]],
 	chandelier = [["hits_", 1, "most cups hit"]], medusa = [["caught_", 1, "most caught"]], walkline = [["falls", -1, "fewest falls"]], walkline2 = [["falls", -1, "fewest falls"]], fakeid = [["right", 1, "most right"]], maze = [["late_", 1, "nearest the shaker"]],
-	highnoon = [["rounds_", 1, "most rounds won"]], armwrestle = [["rounds_", 1, "most rounds won"]], sumo = [["rounds_", 1, "most rounds won"]], lastolive = [["rounds_", 1, "most olives"]], pourdecisions = [["rounds_", 1, "most matches won"]], blindbar = [["rounds_", 1, "most rounds won"]],
+	lastolive = [["rounds_", 1, "most olives"]], pourdecisions = [["rounds_", 1, "most matches won"]], blindbar = [["rounds_", 1, "most rounds won"]],
 	champagne = [["gold_", 1, "most golden glasses"]], bill = [["paid_", -1, "fewest bills paid"]], dancefloor = [["spot_", 1, "most right votes"]], hangover = [["stole_", 1, "most stolen"]]}
 var because := ["", ""]   ## what settled first place and last place, when the scores were level
 ## After its own reasons a game asks who got to their score first, and after that who was quicker with their answers.
@@ -636,14 +687,15 @@ func _untie(order: Array) -> Array:
 	because = ["", ""]
 	if won >= 0: return order
 	var o := order.duplicate()
-	for k in 3: for i in 3:
+	var z := o.size() - 1
+	for k in z: for i in z:
 		if not tied(o[i], o[i + 1]): continue
 		var w := _split(o[i], o[i + 1])
 		if w and not w[0]:
 			var x: Dictionary = o[i]
 			o[i] = o[i + 1]
 			o[i + 1] = x
-	for e in [[0, 0, 1], [1, 2, 3]]: if tied(o[e[1]], o[e[2]]):
+	for e in [[0, 0, 1], [1, z - 1, z]]: if tied(o[e[1]], o[e[2]]):
 		var w := _split(o[e[1]], o[e[2]])
 		if w: because[e[0]] = w[1]
 	return o
@@ -653,7 +705,7 @@ func places(order: Array) -> Array:
 	var l := [0]
 	for i in range(1, order.size()): l.append(l[i - 1] if won < 0 and tied(order[i], order[l[i - 1]]) and _split(order[i], order[l[i - 1]]).is_empty() else i)
 	return l
-var place := [0, 1, 2, 3]
+var place := [0, 1, 2, 3, 4, 5, 6, 7]
 
 func finish(order: Array) -> void:
 	order = _untie(order)
@@ -670,7 +722,7 @@ func finish(order: Array) -> void:
 	if N.on:
 		var d: Array = await N.agree("order", [order.map(func(s): return s.p.slot), S.map(func(s): return s.score), S.map(func(s): return s.card), won, place, because])
 		order = d[0].map(func(i): return S[i])
-		for i in 4: S[i].merge({score = d[1][i], card = d[2][i]}, true)
+		for i in S.size(): S[i].merge({score = d[1][i], card = d[2][i]}, true)
 		won = d[3]
 		place = d[4]
 		because = d[5]
@@ -680,12 +732,16 @@ func finish(order: Array) -> void:
 	if won >= 0: v = _toast_sides(order)
 	else:
 		# a tie is a tie: everyone level at the top wins, and everyone level at the bottom loses
-		var up_ := range(4).filter(func(i): return place[i] == 0).map(func(i): return order[i])
-		var down := range(4).filter(func(i): return place[i] == place[3] and place[3] > 0).map(func(i): return order[i])
+		var n := order.size()
+		var last_: int = place[n - 1]
+		var up_ := range(n).filter(func(i): return place[i] == 0).map(func(i): return order[i])
+		var down := range(n).filter(func(i): return place[i] == last_ and last_ > 0).map(func(i): return order[i])
 		var pay := tips.duplicate()
-		for i in 4:
-			order[i].p.pts += [3, 2, 1, 0][place[i]]
-			tips[i] = pay[place[i]]
+		tips.resize(n)
+		for i in n:
+			# a point for everybody you finished ahead of
+			order[i].p.pts += n - 1 - place[i]
+			tips[i] = pay[mini(place[i], 3)]
 		for s in up_:
 			s.g.mood = "happy"
 			s.p.wins += 1
@@ -693,7 +749,7 @@ func finish(order: Array) -> void:
 		if up_.size() > 1: G.say("tie")
 		else: G.say("won_%d" % order[0].p.ch)
 		if up_.size() == 1 and G.last_win == order[0].p.slot and Voices.ways("streak"): G.then("streak")
-		elif G.opt.who & G.LOSER and down.size() == 1: G.then("lost_%d" % order[3].p.ch)
+		elif G.opt.who & G.LOSER and down.size() == 1: G.then("lost_%d" % order[-1].p.ch)
 		G.last_win = order[0].p.slot if up_.size() == 1 else -1
 		v = _verdict(up_, down, info().sips, order)
 	Dress.say(top, v.lines[0])
@@ -762,7 +818,7 @@ func _tip_rows(v: Verdict, order: Array) -> void:
 func _verdict(up_: Array, down: Array, n: int, order: Array) -> Verdict:
 	var owe := owed(up_, down, n, order)
 	var l := ["%s win%s!" % [crew(up_), "s" if up_.size() == 1 else ""], "%s lose%s" % [crew(down), "s" if down.size() == 1 else ""] if down else "Nobody loses", ""]
-	if won < 0 and up_.size() > 1: l[0] = ["%s tie!" % crew(up_), "Three-way tie!", "Everybody ties!"][up_.size() - 2]
+	if won < 0 and up_.size() > 1: l[0] = "%s tie!" % crew(up_) if up_.size() == 2 else "Everybody ties!" if up_.size() == S.size() else "Three-way tie!" if up_.size() == 3 else "A %d-way tie!" % up_.size()
 	var took := {}
 	for s in order:
 		if not owe.has(s.p.slot): continue
@@ -800,7 +856,7 @@ func _bill(took: Dictionary, down: Array) -> String:
 	if just and same: return "and takes %s" % G.drinks(n) if down.size() == 1 else "and take %s each" % G.drinks(n)
 	var names := wet.map(func(k): return Words.t(S[k].p.name))
 	if not same: return "Drinks: " + ", ".join(wet.map(func(k): return "%s %d" % [Words.t(S[k].p.name), took[k]]))
-	if wet.size() == 4: return "Everyone takes %s" % G.drinks(n)
+	if wet.size() == S.size(): return "Everyone takes %s" % G.drinks(n)
 	if wet.size() == 1: return "%s takes %s" % [names[0], G.drinks(n)]
 	return "%s take %s each" % [", ".join(names.slice(0, -1)) + " and " + names[-1], G.drinks(n)]
 
@@ -844,21 +900,34 @@ func paint_cards() -> void:
 	if practice or phase in ["done", "press"]: return
 	var sided: bool = tabs[0] != ""
 	var gap := 46.0 if sided else 0.0
-	var w := minf(270, (ui.size.x - 70 - 20 * locals().size() - gap) / 4)
-	var x := ui.size.x / 2 - (w * 4 + 42 + 20 * locals().size() + gap) / 2
+	var n := S.size()
+	# more than four: narrower cards, with the name along the top and the score under it
+	var slim := n > 4
+	var space := 8.0 if slim else 14.0
+	var more := 10.0 if slim else 20.0
+	var w := minf(270, (ui.size.x - (40 + space * (n - 1) if slim else 70.0) - more * locals().size() - gap) / n)
+	var x := ui.size.x / 2 - (w * n + space * (n - 1) + more * locals().size() + gap) / 2
 	var l := on_side(0) + on_side(1) if sided else S
 	var from := x
 	for i in l.size():
 		var s: Dictionary = l[i]
 		if sided and i and side_of(s) != side_of(l[i - 1]):
-			_tab(0, from, x - 14)
+			_tab(0, from, x - space)
 			x += gap
 			from = x
 		var mine: bool = s.p.human
-		var r := Rect2(x, ui.size.y - (92 if mine else 78), w + (20 if mine else 0), 80 if mine else 66)
-		if s.get("hot", false): UI.cut(ui, r.grow(12), Color("ffd84a"), s.p.slot, 6)
+		var r := Rect2(x, ui.size.y - (92 if mine else 78), w + (more if mine else 0.0), 80 if mine else 66)
+		x += r.size.x + space
+		if s.get("hot", false): UI.cut(ui, r.grow(12 if not slim else 7), Color("ffd84a"), s.p.slot, 6)
 		UI.cut(ui, r, G.colour(s.p), s.p.slot, 6 if mine else 4)
 		var mid := r.size.y * .5 - 1
+		if slim:
+			var base := r.position.y + r.size.y * .68
+			UI.text(ui, s.p.name, Vector2(r.position.x + 13, r.position.y + r.size.y * .29), UI.fit(s.p.name, 22, r.size.x - 26), UI.INK, null, 0)
+			if s.has("mug_"): UI.mug(ui, Vector2(r.end.x - 34, base), s.mug_, int(tv("lives", 5)), .72)
+			else: UI.text(ui, str(s.score), Vector2(r.end.x - 14, base), 34 if mine else 30, UI.INK, null, 2)
+			if s.get("few", false): _few(Vector2(r.position.x + 24, base), .9)
+			continue
 		var note_: String = s.card if _id() in NOTED else ""
 		# in games where the fewest wins, a glass beside the number says what is being counted
 		if s.get("few", false): _few(r.position + Vector2(r.size.x - 34 - UI.display().get_string_size(str(s.score), HORIZONTAL_ALIGNMENT_LEFT, -1, 46 if mine else 38).x, r.size.y * .45), 1.15 if mine else 1.0)
@@ -866,8 +935,7 @@ func paint_cards() -> void:
 		if s.has("mug_"): UI.mug(ui, r.position + Vector2(r.size.x - 46, r.size.y * .47), s.mug_, int(tv("lives", 5)), 1.1 if mine else .95)
 		else: UI.text(ui, str(s.score), r.position + Vector2(r.size.x - 20, r.size.y * .45), 46 if mine else 38, UI.INK, null, 2)
 		UI.text(ui, note_, r.position + Vector2(18, mid + 14), 17, UI.INK, UI.body(), 0)
-		x += r.size.x + 14
-	if sided: _tab(1, from, x - 14)
+	if sided: _tab(1, from, x - space)
 
 func _few(c: Vector2, k: float) -> void:
 	var g := PackedVector2Array([c + Vector2(-9, -12) * k, c + Vector2(9, -12) * k, c + Vector2(6.5, 12) * k, c + Vector2(-6.5, 12) * k])

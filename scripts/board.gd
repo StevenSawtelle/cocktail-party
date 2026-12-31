@@ -46,8 +46,8 @@ var t := 0.0
 var intro := false       ## the opening: no score cards yet
 var rolling := -1        ## whose die is spinning
 var spin := 0.0
-var purse := [5.0, 5.0, 5.0, 5.0]   ## the tips shown on the cards, counting up to the real number
-var bump := [0.0, 0.0, 0.0, 0.0]    ## a card that has just changed jumps a little
+var purse := [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0]   ## the tips shown on the cards, counting up to the real number
+var bump := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]    ## a card that has just changed jumps a little
 var pick_ := -1          ## the card being pointed at
 var deal_ := {}          ## the big card in the middle: a coaster turning over, or the next mini game
 const SIZE := .96
@@ -64,11 +64,11 @@ func _ready() -> void:
 	world.add_child(cam)
 	cam.make_current()
 	Garnish.shade = false
-	for i in 4:
+	for i in G.players.size():
 		g.append(Garnish.make(world, G.players[i].ch, Vector3.ZERO, SIZE))
 		feet.append(Kit.add(world, Kit.lathe([[1, 0], [0, 0]], 28), Kit.flat(Kit.INK, .34, 1), Vector3.ZERO, Vector3(.66, 1, .34), {line = 0.0}))
 	Garnish.shade = true
-	for i in 4:
+	for i in G.players.size():
 		g[i].position = _stand(i)
 		# leaning back a touch, so they face a camera that looks down
 		g[i].rotation.x = -.26
@@ -122,10 +122,20 @@ func _show(n: int) -> Quaternion:
 
 func _stand(i: int) -> Vector3:
 	var here := []
-	for k in 4: if G.players[k].pos == G.players[i].pos: here.append(k)
+	for k in G.players.size(): if G.players[k].pos == G.players[i].pos: here.append(k)
 	var o := Vector3.ZERO
+	if here.size() > 4:
+		# a real crowd: rows, the one whose go it is in front
+		if active in here: here.erase(active)
+		var j := here.find(i)
+		if j < 0: o = Vector3(0, 0, 1.2)
+		else:
+			var front := here.size() / 2
+			var row := 0 if j < front else 1
+			var many := front if row == 0 else here.size() - front
+			o = Vector3(((j if row == 0 else j - front) - (many - 1) / 2.0) * minf(1.05, 3.5 / many) + (.22 if row else 0.0), 0, .15 if row == 0 else -1.0)
 	# everybody fits on the one space: whoever is up stands at the front, the rest behind
-	if here.size() > 1:
+	elif here.size() > 1:
 		if active in here:
 			here.erase(active)
 			o = Vector3(0, 0, .8) if i == active else Vector3((here.find(i) - (here.size() - 1) / 2.0) * [0, 0, 1.9, 1.15][here.size()], 0, -.55)
@@ -141,6 +151,8 @@ func _place(k: int, id: int) -> void:
 	q.at = id
 	q.node.position = B.pos(id)
 	q.node.visible = true
+	# on a narrow shelf the star is smaller, so it stays on it
+	q.halo.scale = Vector3(.78, 1, .78) if B == Train and id == 26 else Vector3.ONE
 	q.halo.visible = true
 	q.fly = false
 	create_tween().tween_property(q.node, "scale", Vector3.ONE, .5).from(Vector3.ONE * .05).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -180,7 +192,7 @@ func _follow(i: int, d := NEAR) -> void: _see(B.pos(G.players[i].pos), d)
 
 func _crowd() -> Vector3:
 	var c := Vector3.ZERO
-	for i in 4: c += _stand(i) / 4
+	for i in G.players.size(): c += _stand(i) / G.players.size()
 	return c
 
 ## Glides to where it is wanted and settles there without ever overshooting or changing its mind halfway.
@@ -232,7 +244,7 @@ func _run() -> void:
 	var ahead: Dictionary = {}
 	while round_no <= G.rounds:
 		if from_ == 0: ahead = await _round(ahead)
-		for i in range(from_, 4): await _turn(i)
+		for i in range(from_, G.players.size()): await _turn(i)
 		from_ = 0
 		active = -1
 		_settle()
@@ -284,7 +296,7 @@ func _opening() -> void:
 	_say(B.NAME, skip_)
 	if not await _hold(maxf(2.0, G.say(B.HELLO[0]) + .1)): return
 	_see(_crowd(), NEAR)
-	for i in 4:
+	for i in G.players.size():
 		var p: Dictionary = G.players[i]
 		var home := _stand(i)
 		_say(p.name, UI.who(p) if p.human else "Player" if p.owner else "Bot")
@@ -323,7 +335,7 @@ func _turn(i: int) -> void:
 	await N.meet("turn", .02)
 	# the referee's numbers are the ones that count
 	var now: Array = await N.agree("sync", G.players.map(func(q): return [q.tips, q.shakers, q.pos, q.sips, q.items.duplicate()]))
-	if N.on and not N.host: for k in 4: G.players[k].merge({tips = now[k][0], shakers = now[k][1], pos = now[k][2], sips = now[k][3], items = now[k][4]}, true)
+	if N.on and not N.host: for k in G.players.size(): G.players[k].merge({tips = now[k][0], shakers = now[k][1], pos = now[k][2], sips = now[k][3], items = now[k][4]}, true)
 	active = i
 	_settle()
 	_follow(i)
@@ -832,7 +844,7 @@ func _slip(i: int) -> void:
 
 # ---------- what the boards use to make trouble ----------
 ## Everyone standing on one of these spaces.
-func on(ids) -> Array: return range(4).filter(func(k): return G.players[k].pos in ids)
+func on(ids) -> Array: return range(G.players.size()).filter(func(k): return G.players[k].pos in ids)
 func give(i: int, n: int) -> void:
 	if n <= 0: return
 	G.players[i].tips += n
@@ -860,15 +872,15 @@ func spared(i: int) -> bool:
 ## Somebody chooses somebody else. -1 for nobody, when that is allowed. order puts the bot's favourites first.
 func pick(i: int, ask_: String, none: bool, order := Callable(), no := "Nobody") -> int:
 	var p: Dictionary = G.players[i]
-	var who := range(4).filter(func(k): return k != i)
+	var who := range(G.players.size()).filter(func(k): return k != i)
 	var mine := func():
 		_say(title, ask_)
 		about = []
 		var w: Array = who.map(func(q): return G.players[q].name)
 		if none: w.append(no)
-		var r: int = await _ask(w, func(k): pick_ = who[k] if k < 3 else -1)
+		var r: int = await _ask(w, func(k): pick_ = who[k] if k < who.size() else -1)
 		pick_ = -1
-		return who[r] if r < 3 else -1
+		return who[r] if r < who.size() else -1
 	var bot := func():
 		await wait(.6)
 		var o: Array = order.call(who.duplicate()) if order.is_valid() else who
@@ -996,7 +1008,7 @@ func _leader() -> Dictionary:
 
 ## Everyone shuffles over to make room.
 func _settle() -> void:
-	for i in 4:
+	for i in G.players.size():
 		if g[i].position.distance_to(_stand(i)) > .05: create_tween().tween_property(g[i], "position", _stand(i), .22).set_ease(Tween.EASE_OUT)
 
 ## You can walk past it if you would rather keep your tips.
@@ -1089,7 +1101,7 @@ func _land(i: int) -> void:
 			B.show(parts, st)
 			_settle()
 		"G":
-			var who := range(4).filter(func(k): return k != i)
+			var who := range(G.players.size()).filter(func(k): return k != i)
 			_say("Give a drink away", "%s is choosing" % p.name)
 			G.remark("give", .8)
 			var k: int = await pick(i, "Who is thirsty?", false)
@@ -1157,7 +1169,7 @@ func _lucky(i: int) -> void:
 	_say("Lucky coaster")
 	G.say("coaster")
 	G.sfx("card")
-	var luck: Array = await N.agree("luck", [randi() % 6, range(4).filter(func(q): return q != i).pick_random(), ITEMS.keys().pick_random()])
+	var luck: Array = await N.agree("luck", [randi() % 6, range(G.players.size()).filter(func(q): return q != i).pick_random(), ITEMS.keys().pick_random()])
 	deal_ = {kind = "coaster", t = 0.0, flip = .75, face = LUCK[luck[0]]}
 	await wait(.75)
 	G.sfx("flip")
@@ -1174,14 +1186,14 @@ func _lucky(i: int) -> void:
 		1:
 			_wide()
 			await wait(.4)
-			for k in 4:
+			for k in G.players.size():
 				G.drink(G.players[k], 1)
 				g[k].pop(6)
 				_pop(k, "Cheers!")
 			G.sfx("ding")
 			_say("A toast", "Everyone takes a drink")
 		2:
-			var rich := range(4).filter(func(k): return k != i)
+			var rich := range(G.players.size()).filter(func(k): return k != i)
 			rich.sort_custom(func(a, b): return G.players[a].tips > G.players[b].tips)
 			var k: int = rich[0]
 			var n := mini(4, G.players[k].tips)
@@ -1207,7 +1219,7 @@ func _lucky(i: int) -> void:
 			await beat(i, .6)
 		5:
 			var n := 0
-			for k in 4: if k != i: n += take(k, 2)
+			for k in G.players.size(): if k != i: n += take(k, 2)
 			await wait(.4)
 			give(i, n)
 			_say("Whip-round", "%s gets %d tips" % [p.name, n])
@@ -1298,7 +1310,7 @@ func _mini(id: String) -> void:
 	G.uncover()
 	await wait(.7)
 	if order.is_empty(): return
-	for k in 4:
+	for k in G.players.size():
 		var n: int = pay[k]
 		var i := G.players.find(order[k])
 		order[k].tips += n
@@ -1339,10 +1351,14 @@ func _favours() -> void:
 	die.visible = false
 	for q in traps.values(): if is_instance_valid(q.node): q.node.visible = false
 	var spots := [-12.0, -6.1, 6.1, 12.0]
-	for i in 4:
-		g[i].position = Vector3(spots[i], LOW, AWAY + 18.2 + (.9 if i in [1, 2] else 0.0))
+	var full := G.players.size() > 4
+	if full: spots = range(G.players.size()).map(func(i):
+		var half_ := ceili(G.players.size() / 2.0)
+		return -4.9 - (half_ - 1 - i) * 3.15 if i < half_ else 4.9 + (i - half_) * 3.15)
+	for i in G.players.size():
+		g[i].position = Vector3(spots[i], LOW, AWAY + 18.2 + (.9 if (i % 2 == 0 if full else i in [1, 2]) else 0.0))
 		g[i].rotation = Vector3.ZERO
-		g[i].scale = Vector3.ONE * 2.1
+		g[i].scale = Vector3.ONE * (2.1 if not full else 1.55)
 		g[i].face = -signf(spots[i]) * .35
 		g[i].mood = "idle"
 	G.uncover()
@@ -1360,7 +1376,7 @@ func _favours() -> void:
 			from.queue_free()
 			await wait(1.0)
 			continue
-		var who := range(4).filter(func(i): return G.players[i][q[0]] == most)
+		var who := range(G.players.size()).filter(func(i): return G.players[i][q[0]] == most)
 		_say(q[1], "%s takes a golden shaker" % G.players[who[0]].name if who.size() == 1 else "%d of you take a golden shaker" % who.size())
 		# up off the plinth and over to whoever earned it
 		var won_ := []
@@ -1404,7 +1420,7 @@ func _process(dt: float) -> void:
 		if q.fly: continue
 		q.shine.rotation.y = sin(t * 1.7) * .3
 		# somebody is standing there: it floats beside them instead of in front of their face
-		var here_ := range(4).any(func(i): return G.players[i].pos == q.at and g[i].position.distance_to(q.node.position) < 3)
+		var here_ := range(G.players.size()).any(func(i): return G.players[i].pos == q.at and g[i].position.distance_to(q.node.position) < 3)
 		q.shine.position = q.shine.position.lerp(Vector3(2.7 if here_ else 0.0, 1.5 + sin(t * 2.4) * .14 + (.5 if here_ else 0.0), -1.5 if here_ else -.5), minf(1, dt * 9))
 		q.halo.rotation.y = t * .5
 	_feet()
@@ -1415,14 +1431,14 @@ func _process(dt: float) -> void:
 		if deal_.has("gone"):
 			deal_.gone += dt
 			if deal_.gone > .22: deal_ = {}
-	for i in 4:
+	for i in G.players.size():
 		purse[i] = move_toward(purse[i], G.players[i].tips, dt * maxf(9, absf(G.players[i].tips - purse[i]) * 4))
 		bump[i] = move_toward(bump[i], 0, dt * 4)
 	ui.queue_redraw()
 
 ## Shade under everybody's feet. It stays on whatever is below them while they are in the air, and is gone over a drop.
 func _feet() -> void:
-	for i in 4:
+	for i in G.players.size():
 		var p: Vector3 = g[i].position
 		var y := -99.0
 		if ended: y = LOW
@@ -1482,16 +1498,34 @@ func _corner() -> void:
 func _rank(p: Dictionary) -> int: return G.players.filter(func(q): return q.shakers * 1000 + q.tips > p.shakers * 1000 + p.tips).size()
 
 func _cards() -> void:
-	var cw := minf(276, (ui.size.x - 40) / 4 - 14)
-	var x0 := ui.size.x / 2 - (cw + 14) * 2 + 7
-	for i in 4:
+	var n := G.players.size()
+	var slim := n > 4
+	var space := 14.0 if not slim else 7.0
+	var cw := minf(276, (ui.size.x - (40 if not slim else 24)) / n - space)
+	var x0 := ui.size.x / 2 - (cw + space) * n / 2.0 + space / 2
+	for i in n:
 		var p: Dictionary = G.players[i]
 		var up: float = (12.0 if i == active else 0.0) + 9 * bump[i]
-		var r := Rect2(x0 + i * (cw + 14), ui.size.y - 92 - up, cw, 78)
+		var r := Rect2(x0 + i * (cw + space), ui.size.y - (92 if not slim else 98) - up, cw, 78 if not slim else 88)
+		if slim:
+			if i == pick_: UI.cut(ui, r.grow(7), Color("ffd84a"), i, 6)
+			UI.cut(ui, r, G.colour(p), i, 6 if i == active or i == pick_ else 4)
+			UI.text(ui, p.name, r.position + Vector2(12, 20), UI.fit(p.name, 22, cw - 50), UI.INK, null, 0)
+			if range(n).any(func(k): return _rank(G.players[k]) > 0): UI.text(ui, Verdict.NTH[_rank(p)], r.position + Vector2(cw - 12, 20), 15, UI.INK, UI.body(), 2)
+			var y_ := r.position.y + 43
+			Icon.coin(ui, Vector2(r.position.x + 21, y_), 9)
+			UI.text(ui, "%d" % roundi(purse[i]), Vector2(r.position.x + 34, y_), 19, UI.INK, UI.body(), 0)
+			Icon.shaker(ui, Vector2(r.position.x + cw - 42, y_), 11)
+			UI.text(ui, "%d" % p.shakers, Vector2(r.position.x + cw - 27, y_), 19, UI.INK, UI.body(), 0)
+			y_ += 25
+			Icon.glass(ui, Vector2(r.position.x + 21, y_), 10)
+			UI.text(ui, "%d" % p.sips, Vector2(r.position.x + 34, y_), 19, UI.INK, UI.body(), 0)
+			for q in p.items.size(): Icon.item(ui, p.items[q], Vector2(r.position.x + cw - 22 - q * 25, y_), 10)
+			continue
 		if i == pick_: UI.cut(ui, r.grow(11), Color("ffd84a"), i, 6)
 		UI.cut(ui, r, G.colour(p), i, 6 if i == active or i == pick_ else 4)
 		UI.text(ui, p.name, r.position + Vector2(18, 25), UI.fit(p.name, 28, cw - 110), UI.INK, null, 0)
-		var place_: String = "" if range(4).all(func(k): return _rank(G.players[k]) == 0) else ["1st", "2nd", "3rd", "4th"][_rank(p)]
+		var place_: String = "" if range(G.players.size()).all(func(k): return _rank(G.players[k]) == 0) else Verdict.NTH[_rank(p)]
 		var who_: String = (UI.who(p) + ("  " if place_ else "") if p.owner else "") + place_
 		UI.text(ui, who_, r.position + Vector2(cw - 18, 23), 17, UI.INK, UI.body(), 2)
 		var y := r.position.y + 55

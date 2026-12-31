@@ -97,7 +97,7 @@ func _beer(k: int) -> void:
 	for s in S:
 		s.g.pouring = false
 		s.g.pop(8)
-	pop("Hic!", S[randi() % 4].x, S[0].z, Color("ffc53d"))
+	pop("Hic!", S[randi() % S.size()].x, S[0].z, Color("ffc53d"))
 	await wait(.35)
 
 func _mug(m: Node3D) -> void:
@@ -135,11 +135,11 @@ func _build() -> void:
 			glow = Kit.add(n, Kit.extrude(Kit.rrect(CX - .2, CZ - .2, .12), 0), Kit.flat("ffc53d"), Vector3(0, .012, 0), 1.0, {line = 0.0, rx = -PI / 2})
 			glow.scale = Vector3.ONE * .01
 		tiles.append({n = n, lid = lid, glow = glow, t = 0.0, ok = false})
-	for i in 4:
+	for i in S.size():
 		S[i].merge({knows = 0, err = -1, drop_ = 0.0}, true)
 		S[i].g.mood = "idle"
 		S[i].card = "%d falls" % S[i].falls
-		put(S[i], (i - 1.5) * 2.4, -FAR + .75)
+		put(S[i], across(i, 2.4, 14.0), -FAR + .75)
 		S[i].dz = -1.0
 
 ## It wanders across and up. It never touches itself, so every step has one answer.
@@ -246,7 +246,7 @@ func on_ev(n: String, a: Array) -> void:
 			var s: Dictionary = S[a[0]]
 			if s.done: return
 			s.done = true
-			var got: int = POINTS[home.size()]
+			var got: int = POINTS[home.size()] if S.size() < 5 else [9, 7, 5, 4, 3, 2, 1, 1][home.size()]
 			home.append(s)
 			s.score += got
 			s.g.mood = "happy"

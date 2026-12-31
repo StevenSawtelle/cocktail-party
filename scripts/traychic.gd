@@ -70,10 +70,10 @@ func _build(k: int) -> void:
 		else: Props.shot(n, ["ff8a1f", "ff2f4a", "0fa39a"][i / 2 % 3], .4, .5, .95)
 		Kit.bake(n)
 		stuff.append({x = cos(a) * 2.6, z = sin(a) * 2.6, vx = 0.0, vz = 0.0, r = .5, n = n, gone = false, tx = cos(a) * 2.6, tz = sin(a) * 2.6})
-	for i in 4:
+	for i in S.size():
 		S[i].g.mood = "idle"
 		S[i].ang = randf_range(-2, 2)
-		var a: float = i * TAU / 4 + .785
+		var a: float = i * TAU / S.size() + .785
 		put(S[i], cos(a) * 3.6, sin(a) * 3.6)
 
 func frame() -> void:
@@ -100,7 +100,7 @@ func tick() -> void:
 				N.tell("lurch", [g_])
 			if lurch_t > 0 and lurch_t <= STEP: gust = lurch
 			gust = gust.move_toward(Vector2.ZERO, STEP * .09)
-		var goal := (sum * .0115 * tu("tilt") * (1 + turn * .15 + clock / 13 * tu("ramp")) + gust).limit_length(minf(.5, .3 + clock * .01)) if live else Vector2.ZERO
+		var goal := (sum * .0115 * 4 / S.size() * tu("tilt") * (1 + turn * .15 + clock / 13 * tu("ramp")) + gust).limit_length(minf(.5, .3 + clock * .01)) if live else Vector2.ZERO
 		tip_v += ((goal - tip_) * 14 - tip_v * 4.2) * STEP
 		tip_ = (tip_ + tip_v * STEP).limit_length(MOST)     # any further and the rim would go through the table
 		for q in stuff:
@@ -138,8 +138,8 @@ func tick() -> void:
 		if live and s.y < -1.6 and s not in fell: ask("fall%d" % s.p.slot, "fall", [s.p.slot])
 		if s.y < -9: s.g.visible = false
 	lurch_t = maxf(0, lurch_t - STEP)
-	if live: Dress.say(top, "Hold on!" if lurch_t > 0 else "%d left" % (4 - fell.size()))
-	if N.boss and live and fell.size() >= 3: N.tell("end", [fell.map(func(s): return s.p.slot)])
+	if live: Dress.say(top, "Hold on!" if lurch_t > 0 else "%d left" % (S.size() - fell.size()))
+	if N.boss and live and fell.size() >= S.size() - 1: N.tell("end", [fell.map(func(s): return s.p.slot)])
 
 func world() -> Array: return [tip_, stuff.map(func(q): return [snappedf(q.x, .01), snappedf(q.z, .01), q.gone, snappedf(q.vx, .01), snappedf(q.vz, .01)])]
 func on_world(_t: float, a: Array) -> void:
@@ -149,7 +149,7 @@ func on_world(_t: float, a: Array) -> void:
 		stuff[i].merge({tx = b[0], tz = b[1], gone = b[2], vx = b[3], vz = b[4]}, true)
 
 func allow(n: String, a: Array) -> bool:
-	if n == "fall": return live and S[a[0]] not in fell and fell.size() < 3
+	if n == "fall": return live and S[a[0]] not in fell and fell.size() < S.size() - 1
 	return super(n, a)
 
 func on_ev(n: String, a: Array) -> void:
@@ -170,7 +170,7 @@ func on_ev(n: String, a: Array) -> void:
 			live = false
 			fell = a[0].map(func(i): return S[i])
 			for s in S: if s not in fell:
-				s.score += 3
+				s.score += S.size() - 1
 				s.g.mood = "happy"
 				Dress.say(top, "%s stays dry" % s.p.name)
 				pop("+3", s.x, s.z, G.loud(s.p))

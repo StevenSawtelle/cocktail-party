@@ -119,14 +119,14 @@ func _room() -> void:
 	for i in ARROWS:
 		var at_ := Vector3(1.75 + i * .84, .066, 0)
 		Kit.add(pin, Kit.extrude(Geometry2D.offset_polygon(arrow_, .075)[0], 0), Kit.flat("2a1024"), at_, 1.0, {line = 0.0, rx = -PI / 2})
-		Kit.add(pin, Kit.extrude(arrow_, 0), Kit.flat("7a3a1c"), at_ + Vector3(0, .012, 0), 1.0, {line = 0.0, rx = -PI / 2})
+		Kit.add(pin, Kit.extrude(arrow_, 0), Kit.flat("7a3a1c"), at_ + Vector3(0, .03, 0), 1.0, {line = 0.0, rx = -PI / 2})
 		var c := Color("ffd84a").lerp(Color("f03a22"), i / (ARROWS - 1.0))
 		var parts := []
 		# each one fills from its tail to its tip, in thin slices
 		for k in 6:
 			var a := -.36 + k * .76 / 6
 			for q in Geometry2D.intersect_polygons(arrow_, Kit.poly([[a, -1], [a + .76 / 6 + .004, -1], [a + .76 / 6 + .004, 1], [a, 1]])):
-				var m := Kit.add(pin, Kit.extrude(q, 0), Kit.flat(c), at_ + Vector3(0, .024, 0), 1.0, {line = 0.0, rx = -PI / 2})
+				var m := Kit.add(pin, Kit.extrude(q, 0), Kit.flat(c), at_ + Vector3(0, .06, 0), 1.0, {line = 0.0, rx = -PI / 2})
 				parts.append([(i + (k + .5) / 6.0) / ARROWS, m])
 		fills.append_array(parts)
 	pin.visible = false
@@ -334,6 +334,12 @@ func _mine() -> Array:
 			power = _swing(h)
 			if (not holding_(s) and h > .08) or h > 6: return [aim_z, aim_a, power]
 	return []
+
+## The mouse: the line turns to point at it. Up and down still move you along the edge.
+func pointed(_s: Dictionary) -> Vector2:
+	var a := at(Vector3((LEFT + .4), 1.2, aim_z))
+	var b := at(Vector3((LEFT + .4) + cos(aim_a) * 8, 1.2, aim_z + sin(aim_a) * 8))
+	return Vector2(clampf(angle_difference((b - a).angle(), (mouse_() - a).angle()) * 9, -1, 1), 0)
 
 func _swing(h: float) -> float: return 1 - absf(fmod(h * tu("meter") / 1.25, 2.0) - 1)
 

@@ -1,7 +1,7 @@
 extends Parlor
 ## Champagne Tower. Everybody walks along a plank over the same tower and pours. A full glass runs over into the two
 ## below it. Whoever's drop fills a glass takes the point, and whoever pours on the floor loses one.
-const ROWS := [4, 5, 5]
+const ROWS := [[4, 5, 6], [6, 7, 8], [5, 6, 7, 8]]    ## how many glasses in each row, top row first. Wide enough for four to work side by side
 const WIDE := 1.45        ## from one glass to the next
 const HIGH := 1.12        ## from one row to the next
 const FOOT := 1.68        ## where the bottom bowls sit
@@ -35,8 +35,8 @@ func _play() -> void:
 		if k: await sweep()
 		await _tower(ROWS[mini(k + (1 if practice else 0), 2)])
 		for i in 4:
-			put(S[i], [-4.5, -1.5, 1.5, 4.5][i], -.7, PLANK)
-			S[i].merge({on = true, pour = false, jam = 0.0}, true)
+			put(S[i], [-4.5, -1.5, 1.5, 4.5][i], -.7 + i * .3 - .45, PLANK)
+			S[i].merge({on = true, pour = false, jam = 0.0, leap = {}}, true)
 			S[i].g.mood = "idle"
 		if k:
 			unsweep()
@@ -70,8 +70,18 @@ func _plank() -> void:
 		for i in 11: Kit.add(g, Kit.extrude(Kit.rrect(.6, .1, .03), .1), Kit.flat("fff0d0"), Vector3(x, .5 + i * .7, -.7), 1.0, {line = .0026})
 	Kit.bake(g)
 
+## Three golden ones: the left, the middle and the right, and never two in the same row if it can be helped.
+func _golds(l: Array) -> Array:
+	var r := []
+	for k in 3:
+		var row := (k + randi()) % l.size()
+		var at_: int = clampi(int((k + randf()) / 3.0 * l[row]), 0, l[row] - 1)
+		r.append(l.slice(0, row).reduce(func(a, b): return a + b, 0) + at_)
+	return r
+
 ## A coupe. Its foot stands on the rims of the two below.
-func _tower(rows: int) -> void:
+func _tower(wide_: Array) -> void:
+	var rows := wide_.size()
 	n_ = rows
 	for g in glasses: g.n.queue_free()
 	for q in streams + jug: if is_instance_valid(q): q.queue_free()
@@ -79,9 +89,9 @@ func _tower(rows: int) -> void:
 	streams = []
 	jug = []
 	spill = [0.0, 0.0, 0.0, 0.0]
-	var gold: Array = await N.agree("gold", [randi() % (rows * (rows + 1) / 2), randi() % (rows * (rows + 1) / 2)])
-	for r in rows: for i in r + 1:
-		var x := (i - r / 2.0) * WIDE
+	var gold: Array = await N.agree("gold", _golds(wide_))
+	for r in rows: for i in wide_[r]:
+		var x: float = (i - (wide_[r] - 1) / 2.0) * WIDE
 		var y := FOOT + (rows - 1 - r) * HIGH
 		var n := Kit.grp(W, x, y, 1.0)
 		var b := Kit.grp(n)
@@ -97,7 +107,7 @@ func _tower(rows: int) -> void:
 		var over := Kit.grp(n)
 		for k in [-1, 1]: Kit.paper(over, Kit.rrect(.1, HIGH - .06, .05), "ffc46a", Vector3(k * .69, .1, .4))
 		over.visible = false
-		var kids := [] if r == rows - 1 else [glasses.size() + r + 1, glasses.size() + r + 2]
+		var kids := [] if r == rows - 1 else [glasses.size() + wide_[r], glasses.size() + wide_[r] + 1]
 		glasses.append({x = x, y = y, n = n, drink = d, lv = 0.0, show = 0.0, by = -1, gold = gd, kids = kids, t = -9.0, over = over})
 	for i in 4:
 		var st := Kit.grp(W)
@@ -109,6 +119,8 @@ func _tower(rows: int) -> void:
 		Kit.paper(q, Kit.rrect(.62, .16, .05), G.colour(S[i].p).to_html(false), Vector3(0, -.86, .32))
 		Kit.bake(q)
 		jug.append(q)
+
+func pointed(s: Dictionary) -> Vector2: return Vector2(clampf((mouse_().x - at(spot(s)).x) / 45, -1, 1), 0)
 
 ## The first glass under this spot. -1 is the floor.
 func under(x: float) -> int:
@@ -160,10 +172,36 @@ func tick() -> void:
 		if absf(s.x) > END + 1:
 			s.x = signf(s.x) * (END + 1)
 			s.vx = 0.0
+		# lean on somebody for a moment and you leapfrog over them, so nobody is ever stuck on the outside
+		if s.get("leap", {}):
+			var j: Dictionary = s.leap
+			j.t += STEP / .42
+			s.x = lerpf(j.a, j.b, smoothstep(0, 1, minf(1, j.t)))
+			s.y = PLANK + sin(minf(1, j.t) * PI) * 1.9
+			s.vx = 0.0
+			s.pour = false
+			if j.t >= 1:
+				s.y = PLANK
+				s.leap = {}
+				G.sfx("land", 1.3)
+			continue
+		var by_ := {}
+		for o in S: if o != s and absf(want) > .4 and signf(o.x - s.x) == signf(want) and absf(o.x - s.x) < 1.3: by_ = o
+		s.shove_ = s.get("shove_", 0.0) + STEP if by_ else 0.0
+		if by_ and s.shove_ > .16:
+			var to_: float = by_.x + signf(want) * 1.2
+			# over as many as are standing shoulder to shoulder
+			for k in 3: for o in S: if o != s and absf(o.x - to_) < 1.0: to_ = o.x + signf(want) * 1.2
+			s.shove_ = 0.0
+			if absf(to_) <= END + 1:
+				s.leap = {a = s.x, b = to_, t = 0.0}
+				s.g.pop(9)
+				G.sfx("whoosh", 1.4)
+				continue
 		for o in S:
 			if o == s: continue
 			var d: float = s.x - o.x
-			if absf(d) < 1.15:
+			if absf(d) < 1.15 and s.get("leap", {}).is_empty() and o.y < PLANK + .5:
 				# they knock each other along the plank, harder the faster they came
 				var hit: float = absf(s.vx - o.vx)
 				var side := signf(d) if d else (1.0 if s.p.slot > o.p.slot else -1.0)
@@ -175,7 +213,7 @@ func tick() -> void:
 					s.g.pop(-5)
 				elif s.vx * side < 0: s.vx = 0.0
 	if going and N.boss:
-		for i in 4: if S[i].pour: _add(under(S[i].x), tu("flow") * .5 * STEP, i)
+		for i in 4: if S[i].pour: _add(under(S[i].x), tu("flow") * .74 * STEP, i)
 		for i in 4: if spill[i] > .16:
 			spill[i] = 0.0
 			N.tell("spilt", [round_, i])
@@ -207,7 +245,7 @@ func _bot(s: Dictionary) -> Array:
 ## They only ever walk along the plank, and tick() does that.
 func _move(s: Dictionary, _i: Dictionary) -> void: s.punch = maxf(0, s.punch - STEP)
 
-func pack(s: Dictionary) -> Array: return [snappedf(s.x, .001), snappedf(s.vx, .01), int(s.pour)] if s.has("pour") else []
+func pack(s: Dictionary) -> Array: return [snappedf(s.x, .001), snappedf(s.vx, .01), int(s.pour), snappedf(s.y, .01)] if s.has("pour") else []
 func _ghost(s: Dictionary, dt: float) -> void:
 	var r := N.read(s.p.slot, dt)
 	if r.is_empty() or r[0].size() < 3 or r[1].size() < 3: return
@@ -215,6 +253,7 @@ func _ghost(s: Dictionary, dt: float) -> void:
 	s.qx = s.x
 	s.vx = r[1][1]
 	s.pour = bool(r[1][2])
+	if r[0].size() > 3 and r[1].size() > 3: s.y = lerpf(r[0][3], r[1][3], r[2])
 
 func world() -> Array: return [round_, glasses.map(func(g): return int(g.lv * 100)), glasses.map(func(g): return int(now - g.t < .2))]
 func on_world(_t: float, a: Array) -> void:
@@ -270,7 +309,7 @@ func _process(dt: float) -> void:
 		var tilt: float = lerpf(s.get("tilt", 0.0), 1.0 if s.pour else 0.0, 1 - exp(-dt * 16))
 		s.tilt = tilt
 		# held out in front, neck down when it pours
-		jug[i].position = Vector3(s.x + .55 - tilt * .55, PLANK + .75 - tilt * .5 + s.g.hop, .72)
+		jug[i].position = Vector3(s.x + .55 - tilt * .55, s.y + .75 - tilt * .5 + s.g.hop, .72)
 		jug[i].rotation.z = -tilt * PI + (sin(now * 40) * .12 if s.jam > 0 else 0.0)
 		streams[i].visible = s.pour and tilt > .7
 		var u := under(s.x)

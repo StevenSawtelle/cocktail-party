@@ -183,9 +183,17 @@ func tick() -> void:
 			_use(s)
 			s.wait = now + .5
 
+var last_m := Vector2.ZERO
 func _process(dt: float) -> void:
 	super(dt)
 	if on_ and not swept() and not G.auto: for s in locals():
+		# the pointer picks a card up just by being over it
+		var m := mouse_()
+		if G.mouse(s.p) and m != last_m:
+			last_m = m
+			for j in 4: if m.distance_to(at(Vector3(HAND[s.p.slot].x + (j - 1.5) * 1.12, 1.1, HAND[s.p.slot].y))) < 42 and s.sel != j:
+				s.sel = j
+				G.sfx("blip")
 		var w := way(s)
 		if w in [0, 1]:
 			s.sel = posmod(s.sel + (1 if w else -1), 4)

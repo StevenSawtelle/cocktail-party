@@ -7,7 +7,8 @@ extends Node
 signal changed            ## who is here has changed
 signal lost(why: String)  ## we are no longer together
 
-const VERSION := "35"
+const VERSION := "36"
+const MOST := 8           ## how many people can play together
 const LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const BOARDS := ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"]
 const STUN := [["stun.l.google.com", 19302], ["stun.cloudflare.com", 3478]]
@@ -155,12 +156,12 @@ func start_host(quiet := false) -> bool:
 		_udp.close()
 		_udp = null
 	peer = ENetMultiplayerPeer.new()
-	var ok := peer.create_server(port, 3, 3)
+	var ok := peer.create_server(port, MOST - 1, 3)
 	for k in 6:
 		if ok == OK: break
 		port += 1
 		peer = ENetMultiplayerPeer.new()
-		ok = peer.create_server(port, 3, 3)
+		ok = peer.create_server(port, MOST - 1, 3)
 	if ok != OK:
 		leave()
 		status = "This computer would not let the game host"
@@ -271,6 +272,10 @@ func leave() -> void:
 		if on and host:
 			_put(["bye", "The host closed the game"])
 			if peer.host: peer.host.flush()
+		elif on:
+			# say so, rather than leave the host to work it out from the silence
+			_put(["quit"], 1)
+			if peer.host: peer.host.flush()
 		peer.close()
 	peer = null
 	for b in _boards: b.close()
@@ -338,6 +343,12 @@ func _gone(i: int) -> void:
 	roster = roster.filter(func(r): return r.id != i)
 	ping.erase(i)
 	if roster.size() < was: _drop(i)
+
+## Host: a line that has gone quiet, from a computer that has since come back on another.
+func _ghosts(who: String, but: int) -> void:
+	for i in toks.keys(): if who and toks[i] == who and i != but and _t - _seen.get(i, 0.0) > 2.5:
+		peer.disconnect_peer(i, true)
+		_gone(i)
 
 func _cut(run: int) -> void:
 	if not on or run != _run: return
@@ -533,15 +544,13 @@ func _read(from: int, m: Array) -> void:
 			if not host: return
 			var who: String = str(m[3]).left(24) if m.size() > 3 else ""
 			# somebody we have not yet noticed was gone
-			for i in toks.keys(): if who and toks[i] == who and i != from and _t - _seen.get(i, 0.0) > 2.5:
-				peer.disconnect_peer(i, true)
-				_gone(i)
+			_ghosts(who, from)
 			var seat_ := -1
 			for k in away: if who and away[k] == who and not back.has(k): seat_ = k
 			var why := ""
 			if m[1] != VERSION: why = "One of you has an older version of the game"
 			elif not open and seat_ < 0: why = "That game has already started"
-			elif roster.size() >= 4: why = "That game is full"
+			elif roster.size() >= MOST: why = "That game is full"
 			if why:
 				_put(["bye", why], from)
 				return
@@ -560,17 +569,26 @@ func _read(from: int, m: Array) -> void:
 			share_tune()
 			G.sfx("join")
 			if not open: G.returned(from)
+			# they may be back so quickly that their old line still looks alive. Look again in a moment
+			var run := _run
+			get_tree().create_timer(3.2).timeout.connect(func(): if on and host and run == _run and toks.has(from): _ghosts(who, from))
 		"roster":
+			var new_ := roster.is_empty()
 			roster = m[1]
 			sitting = mine().get("side", false)
 			if sitting:
 				changed.emit()
 				return
-			# someone who has just walked in starts on the same page as the host
-			if m.size() > 2 and m[2] > epoch and not G.busy: turn_page(m[2])
+			# someone who has just walked in starts on the same page as the host. Only then: everybody else
+			# turns their own pages, and jumping ahead would leave them one page out for good
+			if new_ and m.size() > 2: turn_page(m[2])
 			changed.emit()
 		"want":
 			if host: want(m[1], from)
+		"quit":
+			if host:
+				if peer: peer.disconnect_peer(from)
+				_gone(from)
 		"tune": if not host: Tune.take(m[1])
 		"left": _left(m[1])
 		"bye":

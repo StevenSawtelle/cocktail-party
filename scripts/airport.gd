@@ -131,7 +131,7 @@ static func event(b: Node, i: int, id: int, st: Dictionary) -> void:
 ## The scanner goes off for whoever is carrying the most.
 static func _search(b: Node, i: int) -> void:
 	b._say("Random search", "Whoever carries the most hands over half")
-	var l := range(4)
+	var l := range(G.players.size())
 	l.sort_custom(func(x, y): return G.players[x].tips > G.players[y].tips)
 	var k: int = l[0]
 	b._follow(k)
@@ -157,8 +157,8 @@ static func _search(b: Node, i: int) -> void:
 		# caught red-handed: it goes to the others
 		b.take(k, lose)
 		b._say("%s sets it off" % G.players[k].name, "The others share %d tips" % lose)
-		var each := ceili(lose / 3.0)
-		for q in 4: if q != k: b.give(q, each)
+		var each := ceili(lose / (G.players.size() - 1.0))
+		for q in G.players.size(): if q != k: b.give(q, each)
 	else:
 		b.take(k, lose)
 		await b.wait(.5)
@@ -175,10 +175,10 @@ static func _gates(b: Node, _i: int) -> void:
 	b._wide()
 	await b.wait(1.2)
 	var was := G.players.map(func(p): return p.pos)
-	for k in 4: G.players[k].pos = was[(k + turn_) % 4]
+	for k in G.players.size(): G.players[k].pos = was[(k + turn_) % G.players.size()]
 	G.sfx("whoosh")
 	var last: Tween
-	for k in 4: last = b._hop(b.g[k], b._stand(k), 1.1, 9.0 + k)
+	for k in G.players.size(): last = b._hop(b.g[k], b._stand(k), 1.1, 9.0 + k)
 	await last.finished
 	G.sfx("land")
 	b._settle()

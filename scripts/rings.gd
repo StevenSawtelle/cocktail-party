@@ -70,10 +70,11 @@ func _play() -> void:
 	for x in [-.55, 0, .55]: Kit.add(cloth, Kit.extrude(Kit.rrect(.14, 2.4, .05), 0), Kit.flat("fff0d0"), Vector3(x, .52, 0), 1.0, {line = 0.0, rx = -PI / 2})
 	Kit.bake(cloth)
 	cloth.visible = false
-	for i in 4:
+	for i in S.size():
 		S[i].merge({score = 0, card = "", way = [], big_ = 0, boosts = int(tu("boosts")), zoom_ = 0.0, mark = int(tu("boosts"))}, true)
 		S[i].g.mood = "idle"
-		put(S[i], [-7, 7, -7, 7][i], [-3.4, -3.4, 3.4, 3.4][i])
+		var h := Vector2([-7, 7, -7, 7][i], [-3.4, -3.4, 3.4, 3.4][i]) if S.size() == 4 else ringed(i, 8.4, 4.4)
+		put(S[i], h.x, h.y)
 		_mug(S[i])
 	await countdown("Run a ring to flood it")
 	live = true
@@ -261,7 +262,7 @@ func on_ev(n: String, a: Array) -> void:
 			finish(o)
 
 func _count() -> void:
-	var n := [0, 0, 0, 0]
+	var n := S.map(func(_s): return 0)
 	for o in own: if o >= 0: n[o] += 1
 	for s in S:
 		s.score = n[s.p.slot]

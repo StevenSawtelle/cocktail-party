@@ -198,7 +198,7 @@ static func _vend(b: Node, i: int) -> void:
 	var v: Node3D = b.parts.vend
 	b._look(v.position + Vector3(-1, 2, 4), 34.0)
 	await b.wait(.9)
-	var get_: Array = await N.agree("vend", range(4).map(func(_q): return b.ITEMS.keys().pick_random()))
+	var get_: Array = await N.agree("vend", range(G.players.size()).map(func(_q): return b.ITEMS.keys().pick_random()))
 	G.sfx("hit")
 	for q in 6:
 		v.rotation.z = .1 if q % 2 else -.1
@@ -210,7 +210,7 @@ static func _vend(b: Node, i: int) -> void:
 	Fx.burst(b.world, v.position + Vector3(0, 3, 1.4), ["ffd84a", "ff6f9c", "4fd0c2", "fff0d0"], 30, 9.0, .25)
 	b._wide()
 	await b.wait(.6)
-	for k in 4:
+	for k in G.players.size():
 		var p: Dictionary = G.players[k]
 		if p.items.size() < 2:
 			p.items.append(get_[k])
@@ -221,7 +221,7 @@ static func _vend(b: Node, i: int) -> void:
 		G.sfx("coin", 1 + k * .1)
 		await b.wait(.3)
 	await b.wait(1.0)
-	for k in 4: b.g[k].mood = "idle"
+	for k in G.players.size(): b.g[k].mood = "idle"
 	b._follow(i)
 
 ## Knees up, eyes shut. Everybody else in the water leaves it.
@@ -275,7 +275,7 @@ static func _balloon(b: Node, i: int) -> void:
 		await b.wait(1.0)
 		return
 	Way.it("balloon", ["air"])
-	var n := Kit.grp(b.world)
+	var n := Kit.grp(b.world, a.x, a.y, a.z)
 	Kit.add(n, Kit.ball(), Kit.paint("ff6f9c", "a81c55"), Vector3.ZERO, Vector3(.9, 1.05, .9), {line = .0036})
 	Way.made()
 	G.sfx("whoosh", 1.2)

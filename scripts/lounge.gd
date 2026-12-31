@@ -271,16 +271,16 @@ static func _conga(b: Node, i: int) -> void:
 	await b.wait(1.0)
 	for n in 3:
 		var last: Tween
-		for k in 4:
+		for k in G.players.size():
 			var ways: Array = next(G.players[k].pos).filter(func(q): return not TOLLS.has(q))
 			G.players[k].pos = ways[0]
 			b.g[k].mood = "happy"
-		for k in 4: last = b._hop(b.g[k], b._stand(k), .5, 2.6)
+		for k in G.players.size(): last = b._hop(b.g[k], b._stand(k), .5, 2.6)
 		G.sfx("pluck", [1.0, 1.25, 1.5][n])
 		await last.finished
-		for k in 4: Fx.burst(b.world, b.g[k].position + Vector3(0, 2.6, 0), [G.colour(G.players[k]).to_html(false), "ffd84a"], 7, 4.0, .16)
+		for k in G.players.size(): Fx.burst(b.world, b.g[k].position + Vector3(0, 2.6, 0), [G.colour(G.players[k]).to_html(false), "ffd84a"], 7, 4.0, .16)
 		await b.wait(.16)
-	for k in 4: b.g[k].mood = "idle"
+	for k in G.players.size(): b.g[k].mood = "idle"
 	b._follow(i)
 	b.give(i, 5)
 	b._say("Nice moves", "%s led it, and earns 5 tips" % G.players[i].name)

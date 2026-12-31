@@ -22,6 +22,7 @@ func room_() -> void: pass
 func reset_() -> void: pass
 func bout() -> int: return 0
 func heckle(_by: Dictionary, _side: int) -> void: pass
+var jeers := true         ## watchers get one heckle a match
 func may_jeer() -> bool: return true
 
 func watchers() -> Array: return S.filter(func(s): return s not in two)
@@ -142,14 +143,14 @@ func _pay(w: int) -> void:
 
 # ---------- heckling ----------
 func tick() -> void:
-	if not fight: return
+	if not fight or not jeers: return
 	for s in watchers():
 		if jeered.has(s.p.slot) or not N.drives(s.p) or not may_jeer(): continue
 		var go_: bool = now > s.jeer_at if not s.p.human or G.auto else false
 		if go_: ask("jeer%d" % s.p.slot, "jeer", [s.p.slot, randi() % 1000])
 
 func allow(n: String, a: Array) -> bool:
-	if n == "jeer": return fight and not jeered.has(int(a[0])) and in_two(a[0]) < 0 and may_jeer()
+	if n == "jeer": return jeers and fight and not jeered.has(int(a[0])) and in_two(a[0]) < 0 and may_jeer()
 	return super(n, a)
 
 func on_ev(n: String, a: Array) -> void:
@@ -165,7 +166,7 @@ func on_ev(n: String, a: Array) -> void:
 func _process(dt: float) -> void:
 	super(dt)
 	if not live or swept(): return
-	if fight and not G.auto: for s in locals():
+	if fight and jeers and not G.auto: for s in locals():
 		if s not in two and not jeered.has(s.p.slot) and pressed(s, "shove") and may_jeer(): ask("jeer%d" % s.p.slot, "jeer", [s.p.slot, randi() % 1000])
 	_prompt()
 
@@ -177,7 +178,7 @@ func _prompt() -> void:
 			if s in two or mine.has(s.p.slot): continue
 			notice("%s or %s?" % [two[0].p.name, two[1].p.name], "Back the winner for %d points" % BET, ["Left, Right", "Stick", ""])
 			return
-	elif fight and not practice:
+	elif fight and jeers and not practice:
 		for s in locals():
 			if s in two or jeered.has(s.p.slot): continue
 			notice(jeer_line[0], jeer_line[1], ["X or click", "X", ""])

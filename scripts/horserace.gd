@@ -130,6 +130,13 @@ func _mount() -> void:
 
 func heard(s: Dictionary) -> Variant:
 	if racing: return null
+	if G.mouse(s.p) and pressed(s, "shove") and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		# click a horse to back it
+		var m := mouse_()
+		for i in 4: if m.distance_to(at(horses[i].global_position + Vector3(0, .8, 0))) < 80:
+			s.sel = i
+			return i
+		return null
 	var w := way(s)
 	if w >= 0:
 		s.sel = posmod(s.sel + (1 if w in [1, 3] else -1), 4)

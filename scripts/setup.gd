@@ -30,12 +30,13 @@ const ROW := 4
 const PAGE := 12
 const SORTS := [["", "All"], ["ffa", "Free for all"], ["duo", "2 v 2"], ["solo", "1 v 3"], ["trial", "Test kitchen"]]
 ## Roughly how long one round of the board takes, in minutes: everybody's go, then a mini game.
-const MINUTES := {air = 2.4, star = 2.4, pool = 2.4, train = 2.4}
+static func minutes() -> float: return 1.2 + .3 * G.players.size()
 const BOARDS := ["air", "star", "pool", "train"]
 static var sort := ""     ## which kind of game is showing. Remembered while the game is open
 var bR: Btn
 var bS: Btn
 var bT: Btn
+var bP: Btn               ## how many are playing, bots included
 var bB: Btn               ## how good the bots are
 var tabs := []            ## the filter buttons
 var arrows := []          ## page back, page on
@@ -97,10 +98,11 @@ func _wall() -> void:
 	list = Control.new()
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(list)
-	bR = Btn.make(ui, "", Vector2(m.x / 2 - 349, m.y - 104), Vector2(212, 52), _len.bind(1), 1, 24)
+	_seats(Vector2(m.x / 2 - 453, m.y - 104))
+	bR = Btn.make(ui, "", Vector2(m.x / 2 - 231, m.y - 104), Vector2(208, 52), _len.bind(1), 1, 24)
 	bR.steps(_len)
-	_robots(Vector2(m.x / 2 - 123, m.y - 104), Vector2(232, 52), 24)
-	bT = Btn.make(ui, "Surprise me", Vector2(m.x / 2 + 123, m.y - 104), Vector2(226, 52), func(): _start(_shown().filter(func(q): return q.id != G.mini).pick_random().id), 0, 26).main()
+	_robots(Vector2(m.x / 2 - 9, m.y - 104), Vector2(222, 52), 24)
+	bT = Btn.make(ui, "Surprise me", Vector2(m.x / 2 + 227, m.y - 104), Vector2(226, 52), func(): _start(_shown().filter(func(q): return q.id != G.mini).pick_random().id), 0, 26).main()
 	ui.draw.connect(_note)
 	if _shown().all(func(q): return q.id != G.mini): sort = "trial" if Mini.trials().any(func(q): return q.id == G.mini) else ""
 	var at_ := 0
@@ -111,7 +113,13 @@ func _wall() -> void:
 func _shown() -> Array: return Mini.trials() if sort == "trial" else Mini.fits().filter(func(q): return sort == "" or q.get("side", "ffa") == sort)
 
 func _filter(k: String) -> void:
+	var was := sort
 	sort = k
+	if _shown().is_empty():
+		# team games are for four
+		sort = was
+		G.sfx("lose", 1.3)
+		return
 	_fill(0, -1)
 
 func _turn(d: int, want := 0) -> void:
@@ -124,6 +132,10 @@ func _fill(p_: int, want: int, from := 0) -> void:
 	for p in ps: p.queue_free()
 	ps.clear()
 	var l := _shown()
+	if l.is_empty():
+		sort = ""
+		l = _shown()
+	var row := _row()
 	pages = ceili(l.size() / float(PAGE))
 	page = clampi(p_, 0, pages - 1)
 	var part := l.slice(page * PAGE, (page + 1) * PAGE)
@@ -138,14 +150,17 @@ func _fill(p_: int, want: int, from := 0) -> void:
 	if from:
 		list.position.x = 60.0 * from
 		create_tween().tween_property(list, "position:x", 0.0, .18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	for i in SORTS.size(): tabs[i].lit = SORTS[i][0] == sort
+	for i in SORTS.size():
+		tabs[i].lit = SORTS[i][0] == sort
+		# with more than four there are no team games
+		tabs[i].modulate.a = 1.0 if SORTS[i][0] in ["", "ffa", "trial"] or G.players.size() < 5 else .45
 	for b in arrows: b.visible = pages > 1
 	var last := ps.size() - 1
 	for i in ps.size():
 		var p: Poster = ps[i]
 		var c := i % ROW
 		p.focus_neighbor_top = p.get_path_to(ps[i - ROW] if i >= ROW else tabs[c])
-		p.focus_neighbor_bottom = p.get_path_to(ps[i + ROW] if i + ROW <= last else ps[last] if i / ROW < last / ROW else bR if c == 0 else bB if c == 1 and bB else bT)
+		p.focus_neighbor_bottom = p.get_path_to(ps[i + ROW] if i + ROW <= last else ps[last] if i / ROW < last / ROW else row[mini(c, row.size() - 1)])
 		# past the end of a row is the next page, so the arrows alone get you everywhere
 		p.focus_neighbor_right = p.get_path_to(ps[i + 1] if c < ROW - 1 and i < last else ps[i / ROW * ROW] if pages < 2 else p)
 		p.focus_neighbor_left = p.get_path_to(ps[i - 1] if c > 0 else ps[mini(last, i + ROW - 1)] if pages < 2 else p)
@@ -154,12 +169,10 @@ func _fill(p_: int, want: int, from := 0) -> void:
 		tabs[i].focus_neighbor_top = tabs[i].get_path_to(tabs[i])
 		tabs[i].focus_neighbor_right = tabs[i].get_path_to(tabs[(i + 1) % tabs.size()])
 		tabs[i].focus_neighbor_left = tabs[i].get_path_to(tabs[posmod(i - 1, tabs.size())])
-	bR.focus_neighbor_top = bR.get_path_to(ps[last / ROW * ROW])
-	bT.focus_neighbor_top = bT.get_path_to(ps[last])
-	if bB: bB.focus_neighbor_top = bB.get_path_to(ps[mini(last, last / ROW * ROW + 1)])
-	bR.focus_neighbor_bottom = bR.get_path_to(bB if bB else bT)
-	if bB: bB.focus_neighbor_bottom = bB.get_path_to(bT)
-	bT.focus_neighbor_left = bT.get_path_to(bB if bB else bR)
+	for i in row.size():
+		row[i].focus_neighbor_top = row[i].get_path_to(ps[mini(last, last / ROW * ROW + i)])
+		row[i].focus_neighbor_bottom = row[i].get_path_to(row[(i + 1) % row.size()])
+	bT.focus_neighbor_left = bT.get_path_to(row[-2])
 	if want >= 0: ps[mini(want, last)].grab_focus()
 	if N.on and not N.host: _guest()
 	ui.queue_redraw()
@@ -231,17 +244,18 @@ func _tables() -> void:
 		b.pressed.connect(func(): bS.grab_focus())
 		ui.add_child(b)
 		boards.append(b)
-	bR = Btn.make(ui, "", Vector2(m.x / 2 - 500, m.y - 104), Vector2(470, 52), _len.bind(1), 1, 24)
+	_seats(Vector2(m.x / 2 - 585, m.y - 104))
+	bR = Btn.make(ui, "", Vector2(m.x / 2 - 363, m.y - 104), Vector2(448, 52), _len.bind(1), 1, 24)
 	bR.steps(_len)
-	_robots(Vector2(m.x / 2 - 16, m.y - 104), Vector2(232, 52), 24)
-	bS = Btn.make(ui, "Deal us in", Vector2(m.x / 2 + 230, m.y - 104), Vector2(270, 52), func(): G.fresh(); G.go("board"), 0, 28).main()
+	_robots(Vector2(m.x / 2 + 99, m.y - 104), Vector2(222, 52), 24)
+	bS = Btn.make(ui, "Deal us in", Vector2(m.x / 2 + 335, m.y - 104), Vector2(250, 52), func(): G.fresh(); G.go("board"), 0, 28).main()
 	for i in 4:
 		boards[i].focus_neighbor_left = boards[i].get_path_to(boards[posmod(i - 1, 4)])
 		boards[i].focus_neighbor_right = boards[i].get_path_to(boards[(i + 1) % 4])
 		boards[i].focus_neighbor_bottom = boards[i].get_path_to(bR)
 		boards[i].focus_neighbor_top = boards[i].get_path_to(boards[i])
 	# one row along the bottom, and up from any of it is the boards
-	var row := [bR, bB, bS].filter(func(b): return b != null)
+	var row := _row()
 	for i in row.size():
 		row[i].focus_neighbor_left = row[i].get_path_to(row[i - 1])
 		row[i].focus_neighbor_right = row[i].get_path_to(row[(i + 1) % row.size()])
@@ -258,13 +272,26 @@ func _tables() -> void:
 func _board(id: String) -> void:
 	G.board = id
 	if bR: _words()
-	for b in [bR, bB, bS]: if b: b.focus_neighbor_top = b.get_path_to(boards[maxi(0, BOARDS.find(id))])
+	for b in _row(): b.focus_neighbor_top = b.get_path_to(boards[maxi(0, BOARDS.find(id))])
 	for b in boards: b.queue_redraw()
 	ui.queue_redraw()
 
+func _row() -> Array: return [bP, bR, bB, bT, bS].filter(func(b): return b != null)
+
+## How many are playing. Bots make up the numbers. More than four plays the games with room for it.
+func _seats(at_: Vector2) -> void:
+	bP = Btn.make(ui, "", at_, Vector2(208, 52), _more.bind(1), 1, 24)
+	bP.steps(_more)
+
+func _more(d: int) -> void:
+	if N.on and not N.host: return
+	var lo: int = maxi(4, G.players.filter(func(p): return p.owner).size())
+	G.resize(lo + posmod(G.players.size() + d - lo, N.MOST - lo + 1))
+	if list: _fill(page, -1)
+	_words()
+
 ## How good the bots are. Not shown when everybody at the table is real.
 func _robots(at_: Vector2, sz: Vector2, fs: int) -> void:
-	if G.players.all(func(p): return p.owner): return
 	bB = Btn.make(ui, "", at_, sz, _smart.bind(1), 2, fs)
 	bB.steps(_smart)
 
@@ -289,8 +316,9 @@ func _len(d: int) -> void:
 	_words()
 
 func _words() -> void:
+	if bP: bP.text = "Players: %d" % G.players.size()
 	if bB: bB.text = "Bots: %s" % G.BOTS[G.opt.bots]
-	if G.mode == "board": bR.text = "%d rounds, about %d minutes" % [G.rounds, roundi(G.rounds * MINUTES[G.board])]
+	if G.mode == "board": bR.text = "%d rounds, about %d minutes" % [G.rounds, roundi(G.rounds * minutes())]
 	else: bR.text = "Rounds: %d" % G.rounds
 
 var rolled := -9.0       ## when the wheel last turned a page. One flick, one page

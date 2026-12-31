@@ -98,7 +98,8 @@ func _draw() -> void:
 		# a way in, right on the picture
 		var kw2 := UI.display().get_string_size(Words.t(Mini.TRY[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		var caps_ := Mini.caps(Mini.TRY)
-		var b2 := Rect2(r.get_center().x - (kw2 + 70 + caps_.size() * 74) / 2, r.end.y - 62, kw2 + 70 + caps_.size() * 74, 54)
+		var w2: float = kw2 + 54 + caps_.reduce(func(n, q): return n + UI.capw(q, 20) + 10, 0.0)
+		var b2 := Rect2(r.get_center().x - w2 / 2, r.end.y - 62, w2, 54)
 		UI.cut(self, b2, UI.CREAM, 2, 5)
 		var x2 := b2.position.x + 24
 		for q in caps_: x2 += UI.keycap(self, q, Vector2(x2, b2.get_center().y), 20) + 10
@@ -137,18 +138,21 @@ func _draw() -> void:
 		y += 45 * z
 	# ready stamps
 	for p in G.players:
-		var a := Rect2(o + Vector2(52 + p.slot * 206, 598), Vector2(194, 78))
+		var many := G.players.size() > 4
+		var each := 824.0 / G.players.size()
+		var a := Rect2(o + Vector2(52 + p.slot * each, 598), Vector2(each - (7 if many else 12), 78))
+		var cx := a.size.x / 2
 		UI.cut(self, a, G.colour(p), p.slot, 4)
 		if is_instance_valid(m.tryout) and p.slot < m.tryout.S.size() and not inked.has(p.slot):
-			if m.tryout.S[p.slot].has("mug_"): UI.mug(self, a.position + Vector2(173, 53), m.tryout.S[p.slot].mug_, int(m.tv("lives", 5)), .56)
-			else: UI.text(self, str(m.tryout.S[p.slot].score), a.position + Vector2(180, 56), 26, UI.INK, null, 2)
-		UI.text(self, p.name, a.position + Vector2(97, 27), UI.fit(p.name, 27, 168), UI.INK)
-		if not p.owner: UI.text(self, "Bot", a.position + Vector2(97, 56), 18, UI.INK, UI.body())
-		elif not inked.has(p.slot): UI.text(self, "Watching" if m.demo_ else "Practicing", a.position + Vector2(97, 56), 18, UI.INK, UI.body())
+			if m.tryout.S[p.slot].has("mug_"): UI.mug(self, a.position + Vector2(a.size.x - 21, 53), m.tryout.S[p.slot].mug_, int(m.tv("lives", 5)), .56 if not many else .46)
+			else: UI.text(self, str(m.tryout.S[p.slot].score), a.position + Vector2(a.size.x - (14 if not many else 10), 56), 26 if not many else 22, UI.INK, null, 2)
+		UI.text(self, p.name, a.position + Vector2(cx, 27), UI.fit(p.name, 27, a.size.x - (26 if not many else 16)), UI.INK)
+		if not p.owner: UI.text(self, "Bot", a.position + Vector2(cx if not many else 10.0, 56), 18 if not many else 15, UI.INK, UI.body(), 1 if not many else 0)
+		elif not inked.has(p.slot): UI.text(self, "Watching" if m.demo_ else "Practicing", a.position + Vector2(cx if not many else 10.0, 56), 18 if not many else 14, UI.INK, UI.body(), 1 if not many else 0)
 		else:
 			# comes down hard, like a rubber stamp
 			var k := 1 + .8 * exp(-(t - inked[p.slot]) * 14)
-			draw_set_transform(a.get_center() + Vector2(4, 4), -.09, Vector2.ONE * k)
+			draw_set_transform(a.get_center() + Vector2(4, 4), -.09, Vector2.ONE * k * minf(1, each / 180))
 			draw_rect(Rect2(-78, -25, 156, 50), UI.CREAM)
 			draw_rect(Rect2(-78, -25, 156, 50), red, false, 5)
 			UI.text(self, "Ready!", Vector2(0, 0), 34, red)

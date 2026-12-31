@@ -85,7 +85,7 @@ func tick() -> void:
 			var v := Vector2(lean(s, "left", "right"), lean(s, "fwd", "back"))
 			var side := _way(s).orthogonal() * -1.0
 			# whichever way the mark would move for the key you press
-			if v.length() > .3 and absf(side.dot(v)) > .12: turn_to = signf(side.dot(v))
+			if v.length() > .3 and absf(side.dot(v)) > (.12 if not steers(s) else .035): turn_to = signf(side.dot(v))
 		else:
 			var b := _bot(s)
 			hold = b[0]

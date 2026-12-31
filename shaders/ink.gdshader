@@ -32,7 +32,8 @@ void vertex() {
 	td = -p.z;
 	vec3 n = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
 	vec2 a = n.xy / max(length(n.xy), .3);
-	float per = reach(PROJECTION_MATRIX, d);
+	// a corner behind the camera moves the other way, or the line along a wall beside you would swell on its way there
+	float per = reach(PROJECTION_MATRIX, max(abs(p.z), .01)) * (p.z > 0. ? -1. : 1.);
 	// a long way off the line gets finer, or small things turn into blobs. And it is a brush: a little heavier lower right
 	float far = per < 60. ? per : 60. + (per - 60.) * .3;
 	own = PROJECTION_MATRIX * p;

@@ -1,7 +1,9 @@
 extends Plat
 ## Bar Crawl. Before each race everyone adds one trap, so the course gets worse and worse.
 ## The whole course fits on one screen: out along the bars, up, and back to the door.
-const PLACE := [5, 3, 2, 1]
+const PLACES := [5, 3, 2, 1]
+var PLACE: Array:
+	get: return PLACES if S.size() < 5 else [9, 7, 5, 4, 3, 2, 1, 0]
 var RACES: int:
 	get: return int(tu("rounds"))
 const TURN := 6
@@ -133,8 +135,8 @@ func _build() -> void:
 	sea = wave("cherry")
 
 func _line_up() -> void:
-	for i in 4:
-		put(S[i], plats[0].x + (i - 1.5) * .95, plats[0].y)
+	for i in S.size():
+		put(S[i], plats[0].x + across(i, .95, 3.3), plats[0].y)
 		S[i].merge({done = false, out = 0.0, start = 0, stun = 0.0, wise = false}, true)
 		S[i].face = side
 
@@ -146,6 +148,11 @@ func _traps() -> void:
 	o.sort_custom(func(a, b): return a.score < b.score)
 	# after the first race only the two at the back add another
 	if race: o = o.slice(0, 2)
+	# with a crowd there is only room for a few, and those who have not had one go first
+	if S.size() > 4:
+		o.sort_custom(func(a, b): return a.get("laid", 0) < b.get("laid", 0) if a.get("laid", 0) != b.get("laid", 0) else a.score < b.score if a.score != b.score else a.p.slot < b.p.slot)
+		o = o.slice(0, 4 if race == 0 else 2)
+		for s in o: s.laid = s.get("laid", 0) + 1
 	for s in o:
 		var free := _free()
 		# room to breathe between one trap and the next
@@ -368,7 +375,7 @@ func tick() -> void:
 	else: drain(left, tu("time"))
 	if left < 10 or home: Dress.say(top, "The door is closing!")
 	else: Dress.say(top, "Race to the door")
-	if N.boss and (home.size() == 4 or first > tu("wait_") or left <= 0): N.tell("end", [home.map(func(s): return s.p.slot)])
+	if N.boss and (home.size() == S.size() or first > tu("wait_") or left <= 0): N.tell("end", [home.map(func(s): return s.p.slot)])
 
 func _ok(s: Dictionary) -> bool: return live and N.drives(s.p) and s.g.visible and s.out <= 0 and not s.done and s.safe <= 0
 
@@ -390,7 +397,7 @@ func on_ev(n: String, a: Array) -> void:
 			home.append(s)
 			G.sfx("win" if home.size() == 1 else "join")
 			kick(.14)
-			pop(["1st", "2nd", "3rd", "4th"][home.size() - 1], s.x, s.y, Color("ffc53d"))
+			pop(Verdict.NTH[home.size() - 1], s.x, s.y, Color("ffc53d"))
 		"end":
 			if not live: return
 			home = a[0].map(func(i): return S[i])

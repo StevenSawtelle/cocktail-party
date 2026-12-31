@@ -17,8 +17,8 @@ var wet_t := 0.0
 # ---------- seats and glasses ----------
 ## Everyone behind the table, facing you.
 func sit(far := 3.2, wide := 6.4, z := .8, big := 1.35) -> void:
-	for i in 4:
-		var a := [-2.6, -.95, .95, 2.6][i] as float
+	for i in S.size():
+		var a := lerpf(-2.6, 2.6, i / (S.size() - 1.0)) if S.size() > 4 else [-2.6, -.95, .95, 2.6][i] as float
 		put(S[i], sin(a) * wide, -cos(a) * far + z)
 		S[i].merge({still = true, big = big, dx = -signf(S[i].x) * .5, dz = .6, sip_ = 0.0, quick = 0.0, hot = false}, true)
 		S[i].g.mood = "idle"
@@ -54,7 +54,7 @@ func lose(l: Array, why: String, n := 1, secs := 1.9) -> void:
 	wet_ = l.map(func(s): return [s, why, n])
 	wet_t = now
 	if l.is_empty(): Dress.say(top, "Nobody this time")
-	else: Dress.say(top, "+%d for %s" % [n, "you" if l.size() == 1 and you(l[0]) else l[0].p.name if l.size() == 1 else "%s and %s" % [l[0].p.name, l[1].p.name] if l.size() == 2 else "all of you" if l.size() == 4 else "three of you"])
+	else: Dress.say(top, "+%d for %s" % [n, "you" if l.size() == 1 and you(l[0]) else l[0].p.name if l.size() == 1 else "%s and %s" % [l[0].p.name, l[1].p.name] if l.size() == 2 else "all of you" if l.size() == S.size() else "three of you" if l.size() == 3 else "%d of you" % l.size()])
 	G.sfx("gulp" if l else "ding")
 	if l.any(func(s): return s.p.human):
 		G.sfx("lose")
@@ -103,7 +103,7 @@ func gather(most: float, bot: Callable, miss = null, full := false) -> Array:
 		await get_tree().process_frame
 		u += get_process_delta_time()
 		if N.boss and u > .8 and res.is_empty(): _count(miss)
-	for i in 4: S[i].quick_ = S[i].get("quick_", 0.0) + minf(res[i][1], most)
+	for i in S.size(): S[i].quick_ = S[i].get("quick_", 0.0) + minf(res[i][1], most)
 	return res
 
 func say(s: Dictionary, v, late_ := false) -> void:
@@ -114,14 +114,14 @@ func say(s: Dictionary, v, late_ := false) -> void:
 		if s.p.human: G.sfx("pick", 1.1)
 	N.req("did", [ask_, s.p.slot, v, snappedf(N.clock() - t0, .001)])
 
-func _count(miss = null) -> void: N.tell("res", [ask_, range(4).map(func(i): return got.get(i, [miss, 99.0]))])
+func _count(miss = null) -> void: N.tell("res", [ask_, range(S.size()).map(func(i): return got.get(i, [miss, 99.0]))])
 
 func allow(n: String, a: Array) -> bool:
 	if n == "did":
 		if a[0] != ask_ or got.has(int(a[1])) or not res.is_empty(): return false
 		got[int(a[1])] = [a[2], a[3]]
 		N.tell("in", [ask_, a[1]])
-		if got.size() == 4 or rush and a[2] != null and a[2] is int and a[2] >= 0: _count(-1 if rush else null)
+		if got.size() == S.size() or rush and a[2] != null and a[2] is int and a[2] >= 0: _count(-1 if rush else null)
 		return false
 	return super(n, a)
 

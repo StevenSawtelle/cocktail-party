@@ -161,8 +161,8 @@ static func _swap(b: Node, st: Dictionary) -> void:
 		# whoever and whatever is on board comes too
 		for q in b.prizes: if q.at >= 0 and not q.fly: q.node.position = pos(q.at)
 		for k in b.traps: b.traps[k].node.position = pos(k) + Vector3(0, b.TOP + .16, .2)
-		for k in 4: if car_of(G.players[k].pos) in [a, c]: b.g[k].position = b._stand(k)
-	for k in 4: if car_of(G.players[k].pos) in [a, c]: b.g[k].mood = "happy"
+		for k in G.players.size(): if car_of(G.players[k].pos) in [a, c]: b.g[k].position = b._stand(k)
+	for k in G.players.size(): if car_of(G.players[k].pos) in [a, c]: b.g[k].mood = "happy"
 	var tw := b.create_tween()
 	tw.tween_method(func(u: float):
 		# straight out, along, and straight back in, so it never touches its neighbours
@@ -178,7 +178,7 @@ static func _swap(b: Node, st: Dictionary) -> void:
 	stuck.call()
 	G.sfx("land", .7)
 	for q in [a, c]: Fx.ring(b.world, Vector3(home(order.find(q)), LOW + .2, 12), "ffd84a", 9.0, .5)
-	for k in 4: b.g[k].mood = "idle"
+	for k in G.players.size(): b.g[k].mood = "idle"
 	b._settle()
 	await b.wait(.8)
 
@@ -254,7 +254,7 @@ static func _brake(b: Node, i: int) -> void:
 	await b.wait(1.1)
 	G.sfx("creak", .5)
 	G.sfx("crack", .7)
-	var on := range(4).filter(func(k): return k != i and not b.spared(k))
+	var on := range(G.players.size()).filter(func(k): return k != i and not b.spared(k))
 	var sum := 0
 	for n in 2:
 		var last: Tween

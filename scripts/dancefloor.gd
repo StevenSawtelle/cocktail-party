@@ -1,18 +1,19 @@
 extends Parlor
-## Dance Floor Freeze. One of them secretly leads. The rest copy, and their tiles light when they match. When the music
-## stops, everybody votes. Each of them leads once.
+## Dance Floor Freeze. One of them secretly leads and the rest copy. The lights keep cutting out, and anybody may change in
+## the dark. When the music stops everybody votes. Every wrong vote pays whoever it lands on, so it is worth looking like
+## the lead when you are not. Each of them leads once.
 const KEYS := [["Left", "Left", ""], ["Up", "Up", ""], ["Down", "Down", ""], ["Right", "Right", ""]]
 var lead := 0             ## the seat that leads
 var step_ := 0            ## how many moves the lead has made
 var dancing := false
 var voting := false
-var clock := 0.0
+var dark := []            ## when the lights go out, and for how long: [start, length]
+var was_dark := false
 var last := 0.0           ## when the lead last moved
 var tiles := []
 var beam: Node3D
 var order_ := []
 var plan := {}            ## bots: seat to [when, which move]
-var good := [0.0, 0.0, 0.0, 0.0]
 var shown := -1           ## who led, once it is out
 
 func _ready() -> void:
@@ -61,20 +62,27 @@ func _song(k: int) -> void:
 	shown = -1
 	step_ = 0
 	plan = {}
-	good = [0.0, 0.0, 0.0, 0.0]
 	beam.visible = false
 	for s in S:
 		s.move_ = 0
+		s.solo_ = 0
 		s.lit = INF
 		s.g.mood = "idle"
 	Dress.say(top, "You lead this one" if S[lead] == me else "One of them is leading")
-	notice("Strike a pose" if S[lead] == me else "Copy the lead dancer", "Keep changing. Don't get caught" if S[lead] == me else "Watch who moves first", ["Arrows", "Stick", ""], true)
+	notice("Strike a pose" if S[lead] == me else "Copy the lead dancer", "Keep changing. Don't get caught" if S[lead] == me else "Fool somebody and score. Watch who moves first", ["Arrows", "Stick", ""], true)
 	G.sfx("ding" if S[lead] == me else "blip")
 	await wait(1.7)
 	if S[lead] != me: board = {}
+	var cuts := []
+	var u := randf_range(1.5, 2.4)
+	while u < tu("dance") - .9:
+		cuts.append([u, tu("dark") * randf_range(.85, 1.2)])
+		u += randf_range(1.9, 3.0) / maxf(.2, tu("cuts"))
+	cuts = await N.agree("dark", cuts)
 	var t: float = await N.meet("dance")
 	G.sfx("go")
-	clock = t
+	dark = cuts.map(func(q): return [t + q[0], q[1]])
+	was_dark = false
 	last = t - .8
 	dancing = true
 	live = true
@@ -83,6 +91,7 @@ func _song(k: int) -> void:
 		drain(t + tu("dance") - N.clock(), tu("dance"))
 		await get_tree().process_frame
 	dancing = false
+	dark = []
 	board = {}
 	plan = {}
 	Dress.say(top, "Freeze!")
@@ -120,6 +129,14 @@ func _song(k: int) -> void:
 			fooled += 1
 			s.g.mood = "sad"
 			pop("Fooled", s.x, s.z, Color("ff8d74"), .4)
+	# a wrong finger pays whoever it is pointing at
+	for o in S:
+		if o == l: continue
+		var n: int = S.filter(func(s): return s != l and s != o and r[s.p.slot][0] != null and int(r[s.p.slot][0]) == o.p.slot).size()
+		if n == 0: continue
+		o.score += n
+		o.g.mood = "happy"
+		pop("Looked guilty +%d" % n, o.x, o.z, G.loud(o.p), 1.3)
 	if fooled:
 		l.score += fooled
 		l.g.mood = "happy"
@@ -134,13 +151,17 @@ func _vote(s: Dictionary) -> void:
 		return
 	await wait(randf_range(.6, 2.2))
 	if not voting: return
-	var l := range(4).filter(func(i): return i != s.p.slot)
-	say(s, lead if randf() < skill01(.15, .5) else l.pick_random())
+	# whoever moved about the most on their own looks guilty to a bot as well
+	var l := range(4).filter(func(i): return i != s.p.slot and i != lead)
+	l.sort_custom(func(a, b): return S[a].get("solo_", 0) > S[b].get("solo_", 0))
+	l.append(l[0])
+	say(s, lead if randf() < skill01(.12, .42) else l.pick_random())
 
 const SPOT := [0, 3, 1, 2]    ## left, right, up, down: which place in the row
 func heard(s: Dictionary) -> Variant:
 	if not voting: return null
 	if s.p.slot == lead: return -1
+	if poked(s) >= 0: return poked(s)
 	var w := way(s)
 	return null if w < 0 or SPOT[w] == s.p.slot else SPOT[w]
 
@@ -155,20 +176,30 @@ func _process(dt: float) -> void:
 		s.shadow.position.y = .17
 		tiles[i][0].visible = (dancing and c > s.lit) or shown == i
 	if not dancing or phase != "play": return
+	var off_ := out_now()
+	if off_ != was_dark:
+		was_dark = off_
+		G.sfx("tick", .55 if off_ else 1.1)
 	if not G.auto:
 		for s in locals():
 			var w := way(s)
 			if w >= 0 and w + 1 != s.move_: _strike(s, w + 1)
 	for s in bots():
 		if s.p.slot == lead:
-			if not plan.has(lead): plan[lead] = [last + randf_range(.85, 1.45), _other(s.move_)]
-		elif not plan.has(s.p.slot) and randf() < dt * skill01(.05, .12): plan[s.p.slot] = [c + .05, _other(s.move_)]     # shows off, and looks guilty
+			# a good lead waits for the dark
+			var next: Array = dark.filter(func(q): return q[0] > c - .1)
+			if not plan.has(lead): plan[lead] = [next[0][0] + randf_range(.1, .4) if next and next[0][0] - c < tu("least_") - .3 and randf() < skill01(.35, .8) else last + randf_range(.85, 1.45), _other(s.move_)]
+		elif not plan.has(s.p.slot) and randf() < dt * (1.6 if off_ else skill01(.05, .14)): plan[s.p.slot] = [c + .05, _other(s.move_)]     # shows off, and looks guilty
 		if plan.has(s.p.slot) and c > plan[s.p.slot][0]:
 			var m: int = plan[s.p.slot][1]
 			plan.erase(s.p.slot)
 			if m != s.move_: _strike(s, m)
 	# somebody who only stands there gives the game away, so the music moves them on
 	if N.boss and c > last + tu("least_"): ask("push%d" % step_, "move", [lead, _other(S[lead].move_), step_])
+
+func out_now() -> bool:
+	var c := N.clock()
+	return dark.any(func(q): return c > q[0] and c < q[0] + q[1])
 
 func _move(s: Dictionary, _i: Dictionary) -> void: s.punch = maxf(0, s.punch - STEP)
 
@@ -186,7 +217,7 @@ func on_ev(n: String, a: Array) -> void:
 	var c := N.clock()
 	s.move_ = a[1]
 	s.g.pop(7)
-	G.sfx("blip", [0, .8, 1.0, 1.25, .65][a[1]])
+	if not out_now() or s in locals(): G.sfx("blip", [0, .8, 1.0, 1.25, .65][a[1]])
 	if a[0] == lead:
 		step_ += 1
 		last = c
@@ -197,9 +228,21 @@ func on_ev(n: String, a: Array) -> void:
 			o.lit = c if o.move_ == s.move_ else INF
 			if N.drives(o.p) and (not o.p.human or G.auto):
 				plan[o.p.slot] = [c + tu("late") + randf_range(0, skill01(.7, .4)), a[1] if randf() < skill01(.8, .95) else _other(a[1])]
-	else: s.lit = c + .05 if s.move_ == S[lead].move_ else INF
+	else:
+		s.lit = c + .05 if s.move_ == S[lead].move_ else INF
+		if s.move_ != S[lead].move_: s.solo_ = s.get("solo_", 0) + 1
 
 func draw_on() -> void:
+	if dancing and out_now():
+		# lights out: only their eyes, and you cannot tell what they are up to
+		ui.draw_rect(Rect2(Vector2.ZERO, ui.size), Color("120a2c"))
+		for s in S:
+			var e := at(spot(s) + Vector3(0, 1.55, .3))
+			var shut := fposmod(now * .9 + s.p.slot * .37, 1.0) < .08
+			for d in [-1, 1]:
+				if shut: continue
+				ui.draw_circle(e + Vector2(d * 15, 0), 12, UI.CREAM, true, -1, true)
+				ui.draw_circle(e + Vector2(d * 15 + 2, 1), 5, UI.INK, true, -1, true)
 	if voting and not mine.has(me.p.slot) and S[lead] != me and not G.auto:
 		for i in 4:
 			if S[i] == me: continue

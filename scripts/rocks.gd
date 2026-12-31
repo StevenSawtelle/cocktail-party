@@ -61,12 +61,12 @@ func _build(k: int) -> void:
 			if k and r < ROWS - 1 and randf() < tu("holes"): continue
 			ledge((i - (n - 1) / 2.0) * PITCH, y, PITCH / 2 - .04, "cube", {h = .9})
 	sea = wave("ff8a1f")
-	var seats := [0, 1, 2, 3]
+	var seats := range(S.size())
 	seats.shuffle()
-	for i in 4:
+	for i in S.size():
 		S[i].g.mood = "idle"
 		S[i].card = "Still dry"
-		put(S[i], [-7.5, -2.5, 2.5, 7.5][seats[i]], (ROWS - 1) * RISE)
+		put(S[i], across(seats[i], 5.0, 17.5), (ROWS - 1) * RISE)
 	eye = Vector2(0, 4.5)
 
 func _skin(p: Dictionary) -> void:
@@ -105,7 +105,7 @@ func tick() -> void:
 		if s.done or not N.drives(s.p): continue
 		if s.on: _start(s.on)
 		if s.y < -4.2: ask("fell%d" % s.p.slot, "fell", [s.p.slot])
-	Dress.say(top, "It is getting warm" if clock > 9 and clock < 11 else "%d left" % (4 - fell.size()))
+	Dress.say(top, "It is getting warm" if clock > 9 and clock < 11 else "%d left" % (S.size() - fell.size()))
 	if not N.boss: return
 	melt_t -= STEP
 	if melt_t < 0:
@@ -141,11 +141,11 @@ func on_ev(n: String, a: Array) -> void:
 		"end":
 			if over_: return
 			for s in S: if not s.done:
-				s.score += 3
+				s.score += S.size() - 1
 				s.total += clock + 5
 				s.g.mood = "happy"
 				Dress.say(top, "%s stays on ice" % s.p.name)
-				pop("+3", s.x, s.y, G.loud(s.p))
+				pop("+%d" % (S.size() - 1), s.x, s.y, G.loud(s.p))
 			G.sfx("ding")
 			live = false
 			over_ = true
@@ -159,7 +159,7 @@ func finish(o: Array) -> void:
 	Places.icebox(W)
 	sea = wave("ff8a1f")
 	ledge(0, 0, 9, "bar", {h = 5.0})
-	for i in 4: put(S[i], (i - 1.5) * 3.4, 0)
+	for i in S.size(): put(S[i], across(i, 3.4, 15.4), 0)
 	super(o)
 
 ## Is there something to stand on around here?

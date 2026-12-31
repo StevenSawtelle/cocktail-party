@@ -1058,6 +1058,56 @@ func run(plan: PackedStringArray) -> void:
 				add_child(n)
 				print(a[1], " builds in ", Time.get_ticks_msec() - ms, " ms")
 				n.free()
+			"up_": print("NET UP ", G.screen._id() if G.screen is Mini else G.at_, " phase ", G.screen.get("phase"), " ready ", G.screen.get("up"), " ep ", N.epoch, " live ", N.game.get("live") if is_instance_valid(N.game) else "-")
+			"clickon":
+				# click on whoever sits in this seat, and say who my character picked
+				var c_: Mini = N.game
+				for d_ in [true, false]:
+					var e := InputEventMouseButton.new()
+					e.button_index = MOUSE_BUTTON_LEFT
+					e.position = c_.at(c_.S[int(a[1])].g.position + Vector3(0, .95, 0)) * Vector2(get_window().size) / get_viewport().get_visible_rect().size
+					e.global_position = e.position
+					e.pressed = d_
+					var mm := InputEventMouseMotion.new()
+					mm.position = e.position
+					mm.global_position = e.position
+					Input.parse_input_event(mm)
+					Input.parse_input_event(e)
+					await w(.1)
+				print("CLICKED ", a[1], " picked ", c_.me.get("sel"), " open ", c_.get("open_"), " at ", snappedf(N.clock(), .1))
+			"aimat":
+				# the pointer rests at a place on the screen (0 to 1 each way). Does the aim come to it?
+				var g_: Mini = N.game
+				var seen_ := []
+				var go_t := Time.get_ticks_msec() + int(float(a[3]) * 1000)
+				var next_t := 0
+				while is_instance_valid(g_) and Time.get_ticks_msec() < go_t:
+					var e := InputEventMouseMotion.new()
+					e.position = Vector2(float(a[1]), float(a[2])) * Vector2(get_window().size)
+					e.global_position = e.position
+					e.relative = Vector2(3, 3)
+					Input.parse_input_event(e)
+					await get_tree().process_frame
+					if is_instance_valid(g_) and Time.get_ticks_msec() > next_t:
+						next_t = Time.get_ticks_msec() + 700
+						var h_: Dictionary = g_.locals()[0]
+						seen_.append([g_.pointed(h_).snapped(Vector2(.01, .01)), snappedf(float(h_.get("ang", h_.get("aim", h_.get("x", 0.0)))), .01), snappedf(Vector2(h_.get("dx", 0.0), h_.get("dz", 0.0)).angle(), .01), g_.get("turnn"), g_.pick.map(func(q_): return Vector2(q_.x, q_.y).snapped(Vector2(.1, .1))) if g_.get("pick") is Array and g_._id() == "lastolive" else ""])
+				if is_instance_valid(g_): print("STEER ", g_._id(), " ", seen_, " ", Mini.caps(["Left, Right", "Stick"]))
+			"steer":
+				# hold the pointer over a place on the floor (X:Z:SECONDS) and see whether my character goes there
+				var g_: Mini = N.game
+				var go_t := Time.get_ticks_msec() + int(float(a[3]) * 1000)
+				var from_ := Vector2(g_.me.get("x", 0), g_.me.get("z", 0))
+				var near_ := 99.0
+				while is_instance_valid(g_) and Time.get_ticks_msec() < go_t:
+					var e := InputEventMouseMotion.new()
+					e.position = g_.at(Vector3(float(a[1]), g_.me.get("y", 0.0), float(a[2]))) * Vector2(get_window().size) / get_viewport().get_visible_rect().size
+					e.global_position = e.position
+					e.relative = Vector2(3, 3)
+					Input.parse_input_event(e)
+					near_ = minf(near_, Vector2(g_.me.x, g_.me.z).distance_to(Vector2(float(a[1]), float(a[2]))))
+					await get_tree().process_frame
+				if is_instance_valid(g_): print("STEER ", g_._id(), " from ", from_.snapped(Vector2(.1, .1)), " to ", [a[1], a[2]], " nearest ", snappedf(near_, .01), " says ", Mini.caps(["Arrows", "Stick"]), " ", g_.live if g_.get("live") != null else "-", " still ", g_.me.get("still"), " stun ", g_.me.get("stun"), " out ", g_.me.get("out"), " lean ", g_.pointed(g_.me), " done ", g_.me.get("done"), " fast ", g_.me.get("fast"))
 			"click":
 				for d in [true, false]:
 					var e := InputEventMouseButton.new()
@@ -1216,7 +1266,8 @@ func run(plan: PackedStringArray) -> void:
 			"cut":        # the line goes dead without a goodbye
 				if N.peer: N.peer.host.destroy()
 				N._cut(N._run)
-			"net_": print("NET ", N.host, " on=", N.on, " sit=", N.sitting, " ", G.screen.get_script().resource_path.get_file(), " ", G.players.map(func(p_): return [p_.name, p_.owner]), " round ", G.screen.get("round_no"))
+			"back_": G.come_back()        # what the game does by itself after a lost connection
+			"net_": print("NET ep ", N.epoch, " ", N.host, " on=", N.on, " sit=", N.sitting, " ", G.screen.get_script().resource_path.get_file(), " ", G.players.map(func(p_): return [p_.name, p_.owner]), " round ", G.screen.get("round_no"))
 			"lounge": G.screen._show("desk"); await w(.3); await shot_("desk" + str(N.id == 1)); G.screen._lounge()
 			"port":
 				if N.game is Terminal: print("PORT ", N.game.S.map(func(s_): return [s_.p.name, s_.g.visible, roundi(s_.x), roundi(s_.z)]), " gate ", N.game.gate_, " ball ", N.game.b.map(func(v_): return roundi(v_)))

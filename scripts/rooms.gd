@@ -29,7 +29,7 @@ static func street(W: Node3D, cam: Camera3D) -> Dictionary:
 		var w: float = f[1] / 2
 		Kit.paper(n, Sets.slab(-w - .06, -3, w + .06, f[2] + .06), Kit.INK)
 		Kit.paper(n, Sets.slab(-w, -3, w, f[2]), f[3], Vector3(0, 0, .01))
-		for i in 6: Kit.paper(n, Sets.slab(-w, .3 + i * .5, w, .34 + i * .5), f[4], Vector3(0, 0, .015))
+		for i in 6: if .5 + i * .5 < f[2]: Kit.paper(n, Sets.slab(-w, .3 + i * .5, w, .34 + i * .5), f[4], Vector3(0, 0, .015))
 		Kit.paper(n, Kit.poly([[-w * .7, f[2]], [w * .7, f[2]], [w * .5, f[2] + .62], [-w * .5, f[2] + .62]]), Kit.INK, Vector3(0, 0, .02))
 		Kit.paper(n, Kit.poly([[-w * .64, f[2] - .02], [w * .64, f[2] - .02], [w * .45, f[2] + .55], [-w * .45, f[2] + .55]]), "fff0d0", Vector3(0, 0, .03))
 		Sets.icon(n, f[5], f[4], Vector3(0, f[2] + .25, .04), .26, f[3])
@@ -39,85 +39,29 @@ static func street(W: Node3D, cam: Camera3D) -> Dictionary:
 		# the porch roof
 		Kit.paper(n, Kit.poly([[-w - .3, .98], [w + .3, .98], [w + .1, 1.26], [-w - .1, 1.26]]), "7a2f1a", Vector3(0, 0, .05))
 		for d in [-1, 1]: Kit.paper(n, Sets.slab(d * (w + .1) - .05, -1, d * (w + .1) + .05, .98), "7a2f1a", Vector3(0, 0, .05))
-	# the clock tower at the end of the street
+	# the bell tower at the end of the street. It rings when they may draw
 	var t := Kit.grp(b, 0, h, .3)
 	Kit.paper(t, Kit.poly([[-1.5, -3], [1.5, -3], [1.3, 3.3], [-1.3, 3.3]]), Kit.INK)
 	Kit.paper(t, Kit.poly([[-1.42, -3], [1.42, -3], [1.22, 3.24], [-1.22, 3.24]]), "fff0d0", Vector3(0, 0, .01))
 	Kit.paper(t, Kit.poly([[.7, -3], [1.42, -3], [1.22, 3.24], [.62, 3.24]]), "e2bf92", Vector3(0, 0, .015))
 	Kit.paper(t, Places.arch(.5, 1.0), "7a2f1a", Vector3(0, -.1, .02))
-	Kit.paper(t, Kit.ell(1.16, 1.16, 44), Kit.INK, Vector3(0, 2.05, .03))
-	Kit.paper(t, Kit.ell(1.06, 1.06, 44), "ffb81c", Vector3(0, 2.05, .035))
-	Kit.paper(t, Kit.ell(.88, .88, 44), "fff8e4", Vector3(0, 2.05, .04))
-	for i in 12:
-		var v := Vector2.from_angle(PI / 2 - i * TAU / 12)
-		Kit.stick(t, v * (.62 if i % 3 else .54) + Vector2(0, 2.05), v * .8 + Vector2(0, 2.05), .03 if i else .06, .03 if i else .06, "f03a22" if i == 0 else Kit.INK, .045)
+	Kit.paper(t, Places.arch(.92, 2.0), Kit.INK, Vector3(0, 1.0, .02))
+	Kit.paper(t, Places.arch(.84, 1.92), "3a1530", Vector3(0, 1.04, .03))
+	Kit.paper(t, Sets.slab(-1.06, .86, 1.06, 1.06), "f03a22", Vector3(0, 0, .035))
 	Kit.bake(b, [m])
-	var hands := []
-	for e in [[.42, .065, Kit.INK], [.68, .045, "f03a22"]]:
-		var n := Kit.grp(b, 0, h + 2.05, .36 + hands.size() * .01)
-		Kit.paper(n, Kit.poly([[-e[1], -.1], [e[1], -.1], [e[1] * .5, e[0]], [-e[1] * .5, e[0]]]), e[2])
-		hands.append(n)
+	var bell := Kit.grp(b, 0, h + 2.62, .36)
+	Kit.paper(bell, Kit.bez(-.16, 0, [[.16, 0], [.42, -.12, .36, -.62, .6, -.94], [-.6, -.94], [-.36, -.62, -.42, -.12, -.16, 0]]), Kit.INK, Vector3.ZERO, {s = 1.0})
+	Kit.paper(bell, Kit.ell(.16, .16, 20), Kit.INK, Vector3(0, -.98, 0))
+	Kit.paper(bell, Kit.ell(.11, .11, 20), "f03a22", Vector3(0, -1.0, .003))
+	Kit.paper(bell, Kit.bez(-.12, -.05, [[.12, -.05], [.34, -.16, .29, -.6, .5, -.88], [-.5, -.88], [-.29, -.6, -.34, -.16, -.12, -.05]]), "ffb81c", Vector3(0, 0, .006))
+	Kit.paper(bell, Kit.poly([[-.42, -.76], [.42, -.76], [.5, -.88], [-.5, -.88]]), "d98a2c", Vector3(0, 0, .009))
 	# barrels and a cactus to stand behind, if you are nervous
-	Sets.barrel_up(g, Vector3(-6.0, 0, -5.0), .8)
-	Sets.barrel_up(g, Vector3(6.0, 0, -5.0), .8)
+	Sets.barrel_up(g, Vector3(-3.4, 0, -5.0), .8)
+	Sets.barrel_up(g, Vector3(3.4, 0, -5.0), .8)
 	Sets.cactus(g, Vector3(-11.9, 0, 3.6), .85)
 	Sets.cactus(g, Vector3(11.9, 0, 3.9), .75)
 	Kit.bake(g)
-	return {hands = hands, m = m}
-
-## Arm wrestling: a ring, ropes and all, with the whole town in the dark round it.
-static func ring(W: Node3D) -> Dictionary:
-	var g := Sets.hall(W, 21, 12.6, {floor = "f7c98a", alt = "efb870", style = "mat", trim = "f03a22", rim = "8a1f2a", carpet = "1c1440", carpet2 = "261a52", wall = "1d1446", glow = "5a2a7a", glowh = 6.0, wall2 = "241a52", paper = "none"})
-	var m := Sets.mover(W)
-	Sets.crowd(m, -12, 12, 1.5, -6.7, "2f2060", .95, 4.2, 5)
-	Sets.crowd(m, -12, 12, .7, -6.6, "3d2a78", 1.1, 5.0, 8)
-	# lamps over the ring
-	for x in [-7.4, 7.4]:
-		Kit.paper(g, Kit.poly([[-.6, 0], [.6, 0], [2.9, -6.2], [-2.9, -6.2]]), "ffe08a", Vector3(x, 6.2, -6.5), {a = .16})
-		Sets.pendant(m, Vector3(x, 8.4, -6.3), 1.8, "tomato", 1.25, .7)
-	# four posts and three ropes round the back and sides
-	for x in [-9.7, 9.7]: for z in [-5.2, 4.9]:
-		post(g, x, z, 2.7, .3, "f03a22" if x < 0 else "0fa39a")
-		Kit.add(g, Kit.lathe([[0, 0], [.42, 0], [.42, .3], [0, .3]], 24), Kit.flat("ffd84a"), Vector3(x, 2.7, z), 1.0, {line = .003})
-	for i in 3:
-		var y := .85 + i * .72
-		var c := ["fff0d0", "ffb81c", "f03a22"][i] as String
-		Kit.add(g, Way.sweep([Vector3(-9.36, y, -5.2), Vector3(9.36, y, -5.2)], Way.box(.13, .13)), Kit.flat(c), Vector3.ZERO, 1.0, {line = .0028})
-		for x in [-9.7, 9.7]: Kit.add(g, Way.sweep([Vector3(x, y, -4.86), Vector3(x, y, 4.56)], Way.box(.13, .13)), Kit.flat(c), Vector3.ZERO, 1.0, {line = .0028})
-	# a star in the middle of the canvas
-	Places.lay(g, Lounge._burst(16, 3.9, 3.4), "ffb81c", 0, .006, .6)
-	Places.lay(g, Kit.ell(3.5, 3.5, 48), "f7c98a", 0, .012, .6)
-	# the barrel they lean on
-	var t := Vector3(0, 0, 1.0)
-	Kit.add(g, Kit.lathe([[0, 0], [1.25, 0], [1.5, .7], [1.42, 1.3], [0, 1.3]], 40), Kit.paint("a84a1c", "6a2814"), t, 1.0, {line = .0036})
-	for y in [.24, 1.02]: Kit.add(g, Kit.lathe([[1.37 if y < .5 else 1.5, y], [1.46 if y < .5 else 1.52, y + .02], [1.5 if y < .5 else 1.49, y + .16], [1.38, y + .16]], 40), Kit.flat("ffb81c"), t, 1.0, {line = 0.0})
-	Kit.add(g, Kit.lathe([[0, 1.3], [1.95, 1.3], [1.95, 1.5], [0, 1.5]], 44), Kit.flat("0b4a58"), t, 1.0, {line = .0034})
-	Kit.add(g, Kit.lathe([[0, 1.506], [1.75, 1.506]], 44), Kit.flat("0fa39a"), t, 1.0, {line = 0.0})
-	Kit.bake(g)
-	return {m = m}
-
-## Bar Top Sumo: a round table in the lounge, seen from the ceiling fan. The floor is a long way down.
-static func aloft(W: Node3D) -> void:
-	var y := -3.4
-	var g := Kit.grp(W)
-	var lay := func(p: PackedVector2Array, c, x: float, up: float, z: float): Places.lay(g, p, c, x, up, z)
-	lay.call(Sets.slab(-60, -40, 60, 40), "5a1a50", 0, y - .1, 0)
-	Sets.scatter(g, Rect2(-15, -7, 30, 15), 34, ["681f5c"], func(p): return Vector3(p.x, y - .08, p.y), true, 1.5, 17)
-	lay.call(Kit.ell(9.4, 9.4, 64), "ffb81c", 0, y - .05, 0)
-	lay.call(Kit.ell(9.0, 9.0, 64), "8a2450", 0, y - .035, 0)
-	lay.call(Lounge._burst(20, 8.2, 6.9), "a8306a", 0, y - .02, 0)
-	Kit.paper(g, Sets.slab(-40, 0, 40, 22), "0c5a62", Vector3(0, y, -9.4))
-	for i in 17: Kit.paper(g, Kit.rrect(2.2, 26, .3), "0f6a70", Vector3(-24 + i * 3.0, y + 6, -9.37))
-	Kit.add(g, Kit.extrude(Sets.slab(-30, 0, 30, .7), .3), "wood", Vector3(0, y, -9.2), 1.0, {line = .003})
-	var m := Sets.mover(W)
-	Sets.sofa(g, Vector3(-9.2, y, -7.2), "orange", 1.35)
-	Sets.sofa(g, Vector3(9.2, y, -7.2), "orange", 1.35)
-	Sets.plant(g, Vector3(-14.2, y, -6.4), 1.4, 0)
-	Sets.plant(g, Vector3(14.2, y, -6.4), 1.4, 1)
-	Sets.art(g, Vector3(-9.2, y + 5.6, -9.3), 1.25, 0)
-	Sets.art(g, Vector3(9.2, y + 5.6, -9.3), 1.25, 1)
-	Sets.clock(m, g, Vector3(0, y + 6.2, -9.3), 1.3)
-	Kit.bake(g)
+	return {bell = bell, m = m}
 
 ## Last Olive: a velvet booth with one enormous martini in it.
 static func velvet(W: Node3D) -> Dictionary:
@@ -144,14 +88,22 @@ static func backbar(W: Node3D) -> Dictionary:
 			if k == 1 and absi(i - 7) < 3: continue
 			Props.bottle(g, Vector3(-9.8 + i * 1.4, y + .1, -6.75), (i * 3 + k * 5) % 10, .52)
 	for d in [-1, 1]: Sets.pendant(m, Vector3(d * 5.4, 8.8, -5.9), 1.9, "tomato", 1.0, .8)
-	# the counter
-	Kit.add(g, Kit.extrude(Kit.rrect(13.6, 2.7, .5), 1.1), Kit.flat("f0641c"), Vector3(0, .55, 1.6), 1.0, {line = .0036, rx = -PI / 2})
-	for i in 8: Kit.add(g, Kit.extrude(Kit.rrect(1.42, .8, .14), .1), Kit.flat("ff8a1f"), Vector3(-5.6 + i * 1.6, .52, 2.98), 1.0, {line = .0028})
-	Kit.add(g, Kit.extrude(Kit.rrect(14.4, 3.3, .7), .26), Kit.flat("ffd84a"), Vector3(0, 1.24, 1.6), 1.0, {line = .0036, rx = -PI / 2})
-	Places.lay(g, Kit.rrect(13.7, 2.6, .5), "0fa39a", 0, 1.376, 1.6)
-	# a coaster in the middle, where the glass stands
-	Places.lay(g, Kit.ell(1.42, 1.1, 44), "fff0d0", 0, 1.384, 1.6)
-	Places.lay(g, Kit.ell(1.24, .94, 44), "f03a22", 0, 1.391, 1.6)
+	# the counter: a wooden front in panels, a brass rail along its foot, and a thick polished top
+	Kit.add(g, Kit.extrude(Kit.rrect(13.6, 2.7, .5), 1.1), Kit.flat("7a2f1a"), Vector3(0, .55, 1.6), 1.0, {line = .0036, rx = -PI / 2})
+	for i in 7:
+		var x := -5.52 + i * 1.84
+		Kit.paper(g, Kit.rrect(1.6, .84, .06), "4a1a14", Vector3(x, .6, 2.962))
+		Kit.paper(g, Kit.rrect(1.44, .68, .04), "a8442a", Vector3(x, .6, 2.968))
+		Kit.paper(g, Kit.poly([[-.34, 0], [0, .24], [.34, 0], [0, -.24]]), "ffb81c", Vector3(x, .6, 2.974))
+	Kit.add(g, Kit.extrude(Kit.rrect(14.4, 3.3, .7), .3), Kit.flat("c25a24"), Vector3(0, 1.22, 1.6), 1.0, {line = .0036, rx = -PI / 2})
+	Kit.add(g, Kit.extrude(Kit.rrect(14.5, 3.4, .75), .08), Kit.flat("ffc53d"), Vector3(0, 1.16, 1.6), 1.0, {line = .0026, rx = -PI / 2})
+	Places.lay(g, Kit.rrect(13.9, 2.8, .55), "e07a34", 0, 1.376, 1.6)
+	# the grain, in long soft strokes
+	for q in [[-5.0, .72, 2.6], [-4.2, 2.5, 3.2], [4.6, .8, 3.0], [5.2, 2.4, 2.2], [-5.6, 1.7, 1.4], [5.9, 1.6, 1.2]]: Places.lay(g, Kit.rrect(q[2], .09, .045), "c9642a", q[0], 1.382, q[1])
+	# a bar towel along the middle, and the cork mat comes with the glass
+	Places.lay(g, Kit.rrect(6.4, 2.1, .1), "2a1024", 0, 1.384, 1.62)
+	Places.lay(g, Kit.rrect(6.24, 1.96, .06), "0fa39a", 0, 1.39, 1.62)
+	for d in [-1, 1]: for k in 2: Places.lay(g, Kit.rrect(.14, 1.96, .02), "fff0d0", d * (2.55 + k * .28), 1.396, 1.62)
 	Kit.bake(g)
 	return {m = m}
 
@@ -247,14 +199,32 @@ static func disco(W: Node3D) -> Dictionary:
 		var n := Kit.grp(m, -5.4 + i * 3.6, 9.6, -6.6)
 		Kit.paper(n, Kit.poly([[-.12, 0], [.12, 0], [1.5, -10], [-1.5, -10]]), ["ff4f9a", "ffb81c", "20c0b4", "a86aff"][i], Vector3.ZERO, {a = .2})
 		m.add(n, "swing", .32, .9 + i * .13, i * 1.6)
-	# the mirror ball, in panes
-	var ball_ := Kit.grp(W, 0, 4.1, -6.0)
-	Kit.stick(ball_, Vector2(0, 1.1), Vector2(0, 6), .03, .03)
-	Kit.add(ball_, Kit.ball(), Kit.flat("8fa8d8"), Vector3.ZERO, 1.15, {line = .0034})
-	for r in 5:
-		var y := -.76 + r * .38
-		var w := sqrt(1.15 * 1.15 - y * y)
-		for k in 5: Kit.paper(ball_, Kit.rrect(w * .33, .3, .03), ["dff4f2", "b8c8ee", "fff0d0", "ff9ac4"][(r * 3 + k * 5) % 4], Vector3((k - 2) * w * .37, y, 1.16))
+	# the mirror ball: rows of panes that narrow and squash toward its edges, so it reads as round
+	var R_ := 1.25
+	var ball_ := Kit.grp(W, 0, 3.55, -6.0)
+	Kit.stick(ball_, Vector2(0, R_ - .05), Vector2(0, 7), .03, .03)
+	Kit.paper(ball_, Kit.ell(R_ + .07, R_ + .07, 64), Kit.INK)
+	Kit.paper(ball_, Kit.ell(R_, R_, 64), "5a6fb8", Vector3(0, 0, .02))
+	Kit.paper(ball_, Kit.rrect(.5, .3, .06), Kit.INK, Vector3(0, R_ + .06, .01))
+	Kit.paper(ball_, Kit.rrect(.38, .2, .04), "ffb81c", Vector3(0, R_ + .06, .03))
+	var ROW := 7
+	for r in ROW:
+		var a0 := -PI / 2 + PI * (r + .1) / ROW
+		var a1 := -PI / 2 + PI * (r + .9) / ROW
+		var many: int = maxi(3, roundi(8 * cos((a0 + a1) / 2)))
+		for k in many:
+			var b0 := -PI / 2 + PI * (k + .08) / many
+			var b1 := -PI / 2 + PI * (k + .92) / many
+			var p := PackedVector2Array()
+			for e in [[a0, b0], [a0, b1], [a1, b1], [a1, b0]]: p.append(Vector2(sin(e[1]) * cos(e[0]), sin(e[0])) * R_ * .985)
+			# lit from the upper left
+			var lit := (-sin((b0 + b1) / 2) * cos((a0 + a1) / 2) + sin((a0 + a1) / 2)) * .5
+			var c: String = "ffffff" if lit > .38 else "dff4f2" if lit > .1 else "a9bdf0" if lit > -.3 else "7f95da"
+			if (r * 5 + k * 3) % 11 == 0: c = "ff8ac0" if lit > -.1 else "c85a9a"
+			elif (r * 3 + k * 7) % 13 == 0: c = "ffe08a" if lit > -.1 else "d9a84a"
+			Kit.paper(ball_, p, c, Vector3(0, 0, .04))
+	Kit.paper(ball_, Sets.spark(.52, .1, 4), "ffffff", Vector3(-.62, .66, .06))
+	Kit.paper(ball_, Sets.spark(.28, .06, 4), "ffffff", Vector3(-.05, 1.0, .06))
 	Kit.bake(ball_)
 	Kit.bake(g)
 	return {m = m}

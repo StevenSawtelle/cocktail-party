@@ -13,11 +13,12 @@ var mini := "lastcall"    ## the mini game last played
 var humans := 1
 var rounds := 3
 var board := "air"        ## which board: air, star or pool
+var crowd := 4             ## seats at the table, bots included. More than four plays the games with room for it
 var players: Array = []   ## {ch, name, human, slot, sips, tips, shakers, pos, pts, wins}
 var OPTIONS := "user://options.cfg"     ## tests save theirs somewhere else
 ## The settings, as the options page keeps them: volumes from 0 to 10, and which choice is picked for the rest.
 var opt := {master = 10, tune = 8, fx = 10, vox = 10, song = 0, away = true, full = false, turn = 0, shake = true, smooth = 2, rate = 0, fps = false,
-	clean = 0, bots = 1, limit = 1, who = 2, learn = true, keys = true, buzz = true, name = "",
+	clean = 0, bots = 1, limit = 1, who = 2, learn = true, keys = true, mouse = false, buzz = true, name = "",
 	dev = OS.has_feature("dev") or OS.has_feature("editor")}     # on from the start in the maker's own copy, off in everybody else's
 ## [file, name] of every song you can choose.
 const SONGS := [["theme", "Cocktail Party"], ["board", "Starlite Lounge"], ["party", "Dust Devil Surf"], ["palms", "Palm Shadows"], ["getaway", "The Getaway Car"], ["chacha", "Cha Cha Cactus"],
@@ -27,7 +28,7 @@ const SUITS := {title = "theme", select = "theme", setup = "theme", online = "ro
 	conga = "party", laststool = "party", badbatch = "torch", barfight = "getaway", barfight2 = "mambo", stumble = "torch", bullseye = "booth", poolsharks = "palms", poolsharks2 = "palms", tower = "booth", lastcall = "vacancy", usual = "chacha", pour = "booth", topshelf = "vacancy",
 	barcrawl = "party", kegking = "mambo", barslide = "chacha", tabdodgers = "vacancy", bouncer = "getaway", shakeit = "torch", traychic = "chacha", maze = "getaway", corkpop = "mambo", bus = "palms", rocks = "rocket",
 	flipcup = "party", flipcup2 = "rocket", kingscup = "booth", rackem = "vacancy", ragecage = "mambo", pubgolf = "palms", rings = "party", walkline = "booth", walkline2 = "booth", threeleg = "chacha", mexico = "chacha", pyramid = "palms", spoons = "chacha", governor = "vacancy", medusa = "torch", nailedit = "mambo", horserace = "getaway", baseball = "party", chandelier = "booth", fakeid = "getaway",
-	highnoon = "torch", armwrestle = "mambo", sumo = "party", lastolive = "booth", pourdecisions = "vacancy", blindbar = "chacha", champagne = "booth", bill = "chacha", dancefloor = "party", cartderby = "getaway", hangover = "palms"}
+	highnoon = "torch", lastolive = "booth", pourdecisions = "vacancy", blindbar = "chacha", champagne = "booth", bill = "chacha", dancefloor = "party", cartderby = "getaway", hangover = "palms"}
 var screen: Node
 var busy := false
 var pace := 1.0           ## normal game speed; tests raise it
@@ -272,6 +273,14 @@ func did(p: Dictionary, e: InputEvent, a: String) -> bool: return e.is_action_pr
 ## May this player use the mouse?
 func mouse(p: Dictionary) -> bool: return not duo or hands[p.get("hand", 0)] == "keys"
 
+## Do they want the mouse to steer as well? Set in the options, and only where a game can use it.
+func steers(p: Dictionary) -> bool: return opt.mouse and p.get("human", false) and mouse(p) and (duo or not pad())
+
+## With the mouse steering, what each key is called instead.
+const MOUSED := {"Arrows": "Mouse", "Left, Right": "Mouse", "Left, Right or mouse": "Mouse", "Up, Down": "Up, Down", "Space or click": "Click", "X or click": "Left click", "C or right click": "Right click"}
+## On a keyboard to yourself, both ways to do it.
+const BOTH := {"Arrows": "WASD or arrows", "Left, Right": "A, D or arrows", "Left, Right or mouse": "A, D or mouse", "Up, Down": "W, S or arrows", "Left": "A or Left", "Right": "D or Right", "Up": "W or Up", "Down": "S or Down", "Arrows or mouse": "WASD or mouse"}
+
 ## Which hand something came from: a pad, or one side of the keyboard. Empty for anything else.
 func hand_of(e: InputEvent) -> String:
 	if e is InputEventJoypadButton or e is InputEventJoypadMotion: return "pad%d" % e.device
@@ -279,8 +288,14 @@ func hand_of(e: InputEvent) -> String:
 	return ""
 
 ## What this player's version of a key is called. The row is [keys, pad, what it does].
+## The game on the screen right now.
+func _shown() -> String: return N.game._id() if N.game is Mini and is_instance_valid(N.game) else mini
+
 func cap(p: Dictionary, row: Array) -> String:
-	if not duo: return icon(row[1]) if pad() else row[0]
+	if steers(p) and _shown() in Mini.MICE and (not pad() or duo):
+		if row[0] == "Space" and row != Mini.TRY and not Mini.HELP.get(_shown(), {}).get("keys", []).any(func(q): return q[1] == "B"): return "Right click"
+		if MOUSED.has(row[0]): return MOUSED[row[0]]
+	if not duo: return icon(row[1]) if pad() else BOTH.get(row[0], row[0])
 	var h: String = hands[p.get("hand", 0)]
 	return icon(row[1], int(h.trim_prefix("pad"))) if h.begins_with("pad") else CAPS[h].get(row[0], row[0])
 
@@ -304,11 +319,37 @@ func _seat(who: Array) -> void:
 	players.clear()
 	var pool := range(Garnish.CAST.size()).filter(func(i): return not who.any(func(r): return r.ch == i))
 	pool.shuffle()
-	for i in 4:
+	for i in clampi(maxi(crowd, who.size()), 4, N.MOST):
 		var real := i < who.size()
 		var c: int = who[i].ch if real else pool.pop_back()
 		players.append({ch = c, name = who[i].name if real and who[i].get("name", "") != "" else Garnish.CAST[c].n, human = real and who[i].id == N.id, owner = who[i].id if real else 0, slot = i, hand = i})
 	fresh()
+
+## More or fewer bots at the table. Everybody who is already sitting keeps their seat.
+func resize(n: int) -> void:
+	crowd = n
+	var least := maxi(4, players.filter(func(p): return p.owner).size())
+	while players.size() > maxi(n, least): players.pop_back()
+	while players.size() < n:
+		var c: int = range(Garnish.CAST.size()).filter(func(i): return not players.any(func(p): return p.ch == i)).pick_random()
+		players.append({ch = c, name = Garnish.CAST[c].n, human = false, owner = 0, slot = players.size(), hand = players.size()})
+		players[-1].merge(BLANK.duplicate(true), true)
+const BLANK := {items = [], sips = 0, tips = 5, shakers = 0, pos = 0, pts = 0, wins = 0}
+
+# ---------- how the night is going ----------
+## Points from every mini game since you sat down, whoever you are: {key: [points, wins, drinks, games]}.
+## It lasts through going back to the lounge, changing games and dropping out, and starts again at the main menu.
+var night := {}
+func _who(p: Dictionary) -> String:
+	if N.on and p.get("owner", 0): return "me" if p.owner == 1 else N.toks.get(p.owner, N.away.get(p.slot, str(p.owner)))
+	return ("ch%d" if p.get("owner", 0) else "bot%d") % p.ch
+
+## A game is over: add it up. The host does the sums, and everybody gets them with the results.
+func tot_up() -> void:
+	for p in players:
+		var l: Array = night.get(_who(p), [0, 0, 0, 0])
+		night[_who(p)] = [l[0] + p.pts, l[1] + p.wins, l[2] + p.sips, l[3] + 1]
+		p.all = night[_who(p)].duplicate()
 
 ## Seats for everyone in the lobby, then bots.
 func seat_online() -> void:
@@ -321,7 +362,7 @@ func seat_online() -> void:
 var last_win := -1        ## who won the last mini game, to notice two in a row
 func fresh() -> void:
 	last_win = -1
-	for p in players: p.merge({items = [], sips = 0, tips = 5, shakers = 0, pos = 0, pts = 0, wins = 0}, true)
+	for p in players: p.merge(BLANK.duplicate(true), true)
 
 ## Takes the penalty and returns what the sign should say.
 func drink(p: Dictionary, n: int) -> String:
@@ -341,7 +382,11 @@ func note(s: String) -> void:
 	_note_t = 4.0
 
 ## The host moves everyone to the next screen, with the same players and settings.
+var _orders := 0
 func told(d: Dictionary) -> void:
+	_orders += 1
+	var this_ := _orders
+	# a newer order on its way makes this one old news
 	mode = d.mode
 	mini = d.mini
 	rounds = d.rounds
@@ -354,7 +399,7 @@ func told(d: Dictionary) -> void:
 	var ps: Array = d.players
 	for p in ps: p.human = p.owner == N.id
 	await settle()
-	if not N.on: return
+	if not N.on or this_ != _orders: return
 	resume = d.get("resume", {})
 	players = ps
 	duo = false
@@ -403,6 +448,7 @@ func settle(most := 2.0) -> void:
 		u += get_process_delta_time()
 	busy = false
 
+var still_up := []        ## host: seats that were ready before a postcard had to start again
 var at_ := ""             ## which screen we are on
 var resume := {}          ## a board game being picked up where it was, so somebody can come back in
 
@@ -418,8 +464,12 @@ func returned(id: int) -> void:
 	var called: String = who[0].name if who[0].name != "" else Garnish.CAST[who[0].ch].n
 	if screen is Mini and not screen.embedded and screen.phase == "teach":
 		note("%s is back" % called)
+		# the postcard starts again with them in it. Whoever was ready still is
+		var was: Array = screen.up.keys()
 		await settle()
-		go(mini)
+		if not screen is Mini: return
+		go(screen._id())
+		still_up = was
 	elif at_ in ["results", "setup"]:
 		note("%s is back" % called)
 		await settle()
@@ -432,6 +482,8 @@ func _order(path: String, e: int) -> Dictionary:
 
 func go(path: String) -> void:
 	if path != "board": resume = {}
+	if path == "title": night.clear()
+	elif path == "results" and mode == "mini" and N.host and not busy: tot_up()
 	if N.on:
 		if path == "title": N.leave()
 		elif not N.host: return

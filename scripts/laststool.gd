@@ -42,10 +42,10 @@ func _play() -> void:
 	stools.clear()
 	going = S.duplicate()
 	gone.clear()
-	for i in 4:
+	for i in S.size():
 		S[i].merge({score = 0, card = "Still in"}, true)
 		S[i].g.mood = "idle"
-		var a := i * TAU / 4 + .7
+		var a := i * TAU / S.size() + .7
 		put(S[i], cos(a) * 4.6, sin(a) * 4.6)
 	await countdown("Keep moving")
 	for k in 3:
@@ -56,7 +56,7 @@ func _play() -> void:
 		wind_at = 1e12
 		trick = 0
 		pops_at = 1e12
-		_rings(await N.agree("spots", _spots(3 - k)))
+		_rings(await N.agree("spots", _spots(_seats(k))))
 		playing = true
 		live = true
 		G.music(true)
@@ -69,8 +69,13 @@ func _play() -> void:
 		await wait(1.5)
 		await N.meet("again")
 	var left: Array = going + []
-	left.append_array([gone[2], gone[1], gone[0]])
+	var out_ := gone.duplicate()
+	out_.reverse()
+	left.append_array(out_)
 	finish(left)
+
+## Three songs whoever is here: with a crowd, a few go out each time.
+func _seats(k: int) -> int: return [[3, 2, 1], [3, 2, 1], [4, 2, 1], [5, 3, 1], [5, 3, 1]][clampi(S.size() - 4, 0, 4)][k]
 
 func _clear() -> void:
 	for q in stools:
@@ -166,7 +171,7 @@ func tick() -> void:
 	if N.boss and (stools.all(func(q): return q.by >= 0) or waiting > 12):
 		var out: Array = going.filter(func(s): return not s.still)
 		# with several standing, the slowest to the last stool is out
-		if out: N.tell("out", [out.pick_random().p.slot])
+		if out: N.tell("out", [out.map(func(s): return s.p.slot)])
 
 ## Waiting on a ring while the band plays is against the rules.
 func _no_camping(s: Dictionary) -> void:
@@ -228,16 +233,20 @@ func on_ev(n: String, a: Array) -> void:
 			pop("Seated!", q.x, q.z, Color("ffc53d"), 1)
 		"out":
 			if not live: return
-			var s: Dictionary = S[a[0]]
 			live = false
-			going.erase(s)
-			gone.append(s)
-			s.card = "Out in round %d" % gone.size()
-			s.g.mood = "sad"
-			s.still = true
-			put(s, -9.6 if gone.size() % 2 else 9.6, 2.0 + gone.size())
+			var song: int = 1 + (gone[-1].out_ if gone else 0)
+			for i in a[0]:
+				var s: Dictionary = S[i]
+				going.erase(s)
+				gone.append(s)
+				s.out_ = song
+				s.card = "Out in round %d" % song
+				s.g.mood = "sad"
+				s.still = true
+				var row := (gone.size() - 1) / 2
+				put(s, -9.6 if gone.size() % 2 else 9.6, 2.0 + gone.size() if S.size() < 5 else 5.2 - row * 1.9)
 			G.sfx("sad")
-			Dress.say(top, "%s is left standing" % s.p.name)
+			Dress.say(top, "%s is left standing" % S[a[0][0]].p.name if a[0].size() == 1 else "%d left standing" % a[0].size())
 
 func _move(s: Dictionary, i: Dictionary) -> void:
 	if s.still: return
@@ -278,5 +287,5 @@ func _handy(s: Dictionary) -> Dictionary:
 	l.sort_custom(func(a, b): return Vector2(a.x - s.x, a.z - s.z).length() < Vector2(b.x - s.x, b.z - s.z).length())
 	return l[0]
 
-## They go out one at a time, so nobody is level.
-func tied(_a: Dictionary, _b: Dictionary) -> bool: return false
+## Out in the same song is level.
+func tied(a: Dictionary, b: Dictionary) -> bool: return a in gone and b in gone and a.out_ == b.out_

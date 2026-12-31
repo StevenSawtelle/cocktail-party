@@ -40,17 +40,17 @@ func _play() -> void:
 	cards = int(tu("rounds")) * 4
 	heap = null
 	_heap()
-	for i in 4:
+	for i in S.size():
 		S[i].merge({score = 0, card = "Row of 0", row = 0, off = 0, best = 0, on_bus = true}, true)
 		S[i].g.mood = "idle"
-		put(S[i], (i - 1.5) * 3.2, 1.0)
+		put(S[i], across(i, 3.2, 16.0), 1.0)
 	await countdown("Stand on your answer")
 	live = true
 	for k in int(tu("rounds")):
 		ride = k
 		stands(k + 1, int(tu("rounds")), "Ride")
 		await _ride(k)
-		if off_.size() > 2: break
+		if off_.size() > S.size() - 2: break
 	live = false
 	phase = "wait"
 	Dress.say(top, "Last stop!")
@@ -126,7 +126,7 @@ func _ride(k: int) -> void:
 			u += get_process_delta_time()
 			if N.boss and u > .8 and ans.is_empty(): N.tell("flip", [S.map(func(s): return locked.get(s.p.slot, zone(s)))])
 		await _flip(c, q)
-		if off_.size() > 2: return
+		if off_.size() > S.size() - 2: return
 
 func _right(c: int, q: int) -> int:
 	var r := Cards.rank(c)
@@ -209,7 +209,7 @@ func _flip(c: int, q: int) -> void:
 ## Four in a row. They hop down beside the bus and watch the others.
 func _get_off(s: Dictionary) -> void:
 	off_.append(s)
-	s.card = ["First off!", "Second off", "Third off", ""][off_.size() - 1]
+	s.card = ["First off!", "Second off", "Third off", "Off the bus"][mini(3, off_.size() - 1)]
 	Dress.say(top, "%s off the bus!" % ("You are" if you(s) else s.p.name + " is"))
 	pop("Off the bus!", s.x, s.z - 1, Color("9ff0c8"))
 	G.sfx("join")
@@ -220,19 +220,19 @@ func _get_off(s: Dictionary) -> void:
 	if not live: return
 	s.done = true
 	s.out = 1.0
-	put(s, [-11.0, 11.0, -11.0][mini(2, off_.find(s))], [-1.2, -1.2, 1.2][mini(2, off_.find(s))])
+	put(s, -11.0 if off_.find(s) % 2 == 0 else 11.0, -1.2 + off_.find(s) / 2 * 1.8)
 
 func finish(o: Array) -> void:
-	for i in 4:
+	for i in S.size():
 		S[i].done = false
 		S[i].out = 0.0
-		put(S[i], (i - 1.5) * 3.2, 1.0)
+		put(S[i], across(i, 3.2, 16.0), 1.0)
 	super(o)
 
 func allow(n: String, a: Array) -> bool:
 	if n == "lock":
 		locked[int(a[0])] = a[1]
-		if locked.size() == 4 and ans.is_empty(): N.tell("flip", [range(4).map(func(i): return locked[i])])
+		if locked.size() == S.size() and ans.is_empty(): N.tell("flip", [range(S.size()).map(func(i): return locked[i])])
 		return false
 	return super(n, a)
 

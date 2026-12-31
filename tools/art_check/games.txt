@@ -44,8 +44,6 @@ pyramid
 mexico
 poolsharks2
 highnoon
-armwrestle
-sumo
 lastolive
 pourdecisions
 blindbar

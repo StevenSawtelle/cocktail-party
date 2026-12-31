@@ -1,6 +1,7 @@
 extends Duel
 ## Last Olive. One enormous martini, one olive, two toothpicks. Chase it round the glass and jab. A jab at the other
-## toothpick knocks it away. The olive sinks, and at the bottom nobody gets it. First to three.
+## toothpick knocks it away. Only the red end of the olive is soft: jab the skin and it skids off, spinning. So get round
+## to the red end first. The olive sinks, and at the bottom nobody gets it. First to three.
 const TIP := .95         ## the point of the glass
 const TOP := 3.35         ## the drink comes up to here
 const WIDE := 1.36        ## how fast the sides open
@@ -16,6 +17,10 @@ var turn_on := 0.0
 var num := 0              ## which olive this is
 var ans := -9             ## who got it. -1 nobody, -9 still in play
 var loose := false
+var oa := 0.0             ## which way the red end points, and how fast it is turning
+var os_ := 0.0
+var oa_to := 0.0
+var toks := 0
 
 func _ready() -> void:
 	spots = [Vector2(-5.5, 1.3), Vector2(5.5, 1.3), Vector2(-9.2, -1.8), Vector2(9.2, -1.8)]
@@ -42,9 +47,10 @@ func room_() -> void:
 	Kit.bake(g)
 	olive = Kit.grp(W)
 	Kit.add(olive, Kit.ball(), Kit.flat("9ac42a"), Vector3.ZERO, Vector3(.42, .36, .36), {line = .0036})
-	Kit.paper(olive, Kit.ell(.13, .13, 20), Kit.INK, Vector3(.2, .03, .37))
-	Kit.paper(olive, Kit.ell(.09, .09, 20), "f03a22", Vector3(.2, .03, .375))
-	Kit.paper(olive, Kit.ell(.1, .05, 14), "d8f07a", Vector3(-.16, .17, .37), {rz = .5})
+	# the pimento sticks well out of one end, so you can always see which end that is
+	Kit.paper(olive, Kit.bez(.2, .26, [[.5, .34, .74, .2, .74, 0], [.74, -.2, .5, -.34, .2, -.26], [.32, -.1, .32, .1, .2, .26]]), Kit.INK, Vector3(0, 0, .37))
+	Kit.paper(olive, Kit.bez(.27, .18, [[.5, .24, .66, .14, .66, 0], [.66, -.14, .5, -.24, .27, -.18], [.37, -.07, .37, .07, .27, .18]]), "ff3b22", Vector3(0, 0, .375))
+	Kit.paper(olive, Kit.ell(.13, .055, 14), "d8f07a", Vector3(-.12, .19, .37), {rz = .3})
 	Kit.bake(olive)
 	olive.visible = false
 	pick = []
@@ -65,6 +71,9 @@ func reset_() -> void:
 		pick.append({n = n, x = 0.0, y = 0.0, vx = 0.0, vy = 0.0, jab = 0.0, cool = 0.0, hurt = 0.0, got = false, T = Vector2.ZERO, lag = 0.0, wait_ = 1.0})
 		_home(i)
 
+## Is a tip at this spot on the red end?
+func soft(p: Vector2) -> bool: return absf(angle_difference((p - o).angle(), oa)) < deg_to_rad(tu("soft"))
+
 func _home(i: int) -> void: pick[i].merge({x = -2.1 if i == 0 else 2.1, y = 3.1, vx = 0.0, vy = 0.0, jab = 0.0, cool = 0.0, hurt = 0.0, got = false, wait_ = randf_range(.8, 1.6)}, true)
 
 func bout() -> int:
@@ -75,13 +84,16 @@ func _olive_() -> void:
 	num += 1
 	ans = -9
 	Dress.say(top, "Spear the olive" if maxi(pips[0], pips[1]) < 2 else "Next olive could win it")
-	var a: Array = await N.agree("olive", [randf_range(-1.1, 1.1)])
+	var a: Array = await N.agree("olive", [randf_range(-1.1, 1.1), randf() * TAU, [-1.0, 1.0].pick_random() * randf_range(.8, 1.5)])
 	await N.meet("drop")
 	for i in 2: _home(i)
 	o = Vector2(a[0], 4.8)
 	o_to = o
 	ov = Vector2(0, -3)
 	goal = Vector2(-a[0], 2.4)
+	oa = a[1]
+	oa_to = oa
+	os_ = a[2]
 	t_olive = 0.0
 	turn_on = .8
 	olive.visible = true
@@ -111,8 +123,10 @@ func _olive_() -> void:
 	olive.visible = false
 	olive.scale = Vector3.ONE
 
-func world() -> Array: return [snappedf(o.x, .001), snappedf(o.y, .001), num]
-func on_world(_t: float, a: Array) -> void: if a[2] == num: o_to = Vector2(a[0], a[1])
+func world() -> Array: return [snappedf(o.x, .001), snappedf(o.y, .001), num, snappedf(oa, .01)]
+func on_world(_t: float, a: Array) -> void: if a[2] == num:
+		o_to = Vector2(a[0], a[1])
+		oa_to = a[3]
 func pack(s: Dictionary) -> Array:
 	var i := side_in(s)
 	if i < 0 or pick.size() < 2: return []
@@ -144,13 +158,18 @@ func tick() -> void:
 				var d := o - Vector2(q.x, q.y)
 				if d.length() < 1.25 and q.jab <= 0: f += d.normalized() * (1.25 - d.length()) * tu("shy")
 			ov += f * STEP
+			# it keeps rolling over, faster after a knock
+			os_ = move_toward(os_, signf(os_ + .001) * tu("roll"), STEP * 4)
+			oa = wrapf(oa + os_ * STEP, -PI, PI)
 			o += ov * STEP
 			var w := maxf(0, half_at(o.y) - .5)
 			if absf(o.x) > w:
 				o.x = signf(o.x) * w
 				ov.x *= -.5
 			if t_olive > tu("sink") and ans == -9: ask("sank%d" % num, "sank", [num])
-	elif loose: o = o.lerp(o_to, minf(1, STEP * 16))
+	elif loose:
+		o = o.lerp(o_to, minf(1, STEP * 16))
+		oa = lerp_angle(oa, oa_to, minf(1, STEP * 16))
 	for i in 2:
 		var s: Dictionary = two[i]
 		var q: Dictionary = pick[i]
@@ -185,9 +204,24 @@ func tick() -> void:
 		var w: float = maxf(.05, half_at(q.y) - .16)
 		q.x = clampf(q.x, -w, w)
 		if q.jab > 0 and loose and ans == -9:
-			if Vector2(q.x, q.y).distance_to(o) < REACH: ask("got%d" % num, "got", [num, i])
+			if Vector2(q.x, q.y).distance_to(o) < REACH + (.16 if soft(Vector2(q.x, q.y)) else 0.0):
+				if soft(Vector2(q.x, q.y)): ask("got%d" % num, "got", [num, i])
+				else:
+					# the skin is too tough: it skids off and the toothpick bounces back
+					var v2 := Vector2(q.vx, q.vy).normalized()
+					q.jab = 0.0
+					q.hurt = .22
+					q.vx = -v2.x * 4.5
+					q.vy = -v2.y * 4.5
+					toks += 1
+					N.req("tok", [num, i, snappedf(v2.x, .01), snappedf(v2.y, .01)])
 			var e: Dictionary = pick[1 - i]
 			if e.hurt <= 0 and Vector2(q.x - e.x, q.y - e.y).length() < .5: ask("clash%d" % i, "clash", [i, signf(e.x - q.x) if absf(e.x - q.x) > .02 else (1.0 if i == 0 else -1.0)])
+
+func pointed(s: Dictionary) -> Vector2:
+	var q: Dictionary = pick[side_in(s)]
+	var v := mouse_() - at(Vector3(q.x, q.y, 1.0))
+	return Vector2.ZERO if v.length() < 6 else (v / 42).limit_length(1)
 
 func _bot_pick(i: int) -> Array:
 	var q: Dictionary = pick[i]
@@ -195,16 +229,19 @@ func _bot_pick(i: int) -> Array:
 	q.lag -= STEP
 	if q.lag <= 0:
 		q.lag = skill01(.3, .1)
-		q.T = o + ov * .1 + Vector2(randf_range(-.4, .4), randf_range(-.4, .4)) * skill01(1.2, .5)
+		# round to the red end first, then straight in
+		var r_ := Vector2.from_angle(oa + os_ * .16)
+		q.near_ = absf(angle_difference((Vector2(q.x, q.y) - o).angle(), oa)) < deg_to_rad(skill01(75, 48))
+		q.T = o + ov * .1 + r_ * (.35 if q.near_ else 1.15) + Vector2(randf_range(-.4, .4), randf_range(-.4, .4)) * skill01(1.0, .4)
 	var d: Vector2 = q.T - Vector2(q.x, q.y)
-	var go_: bool = q.wait_ <= 0 and d.length() < 1.45
+	var go_: bool = q.wait_ <= 0 and (q.get("near_", false) or randf() < .004) and Vector2(q.x, q.y).distance_to(o) < 1.5
 	if go_: q.wait_ = skill01(1.5, .8) * randf_range(.7, 1.3)
 	return [d.normalized() if d.length() > .8 or go_ else d.normalized() * .3, go_]
 
 func allow(n: String, a: Array) -> bool:
 	match n:
 		"got", "sank": return a[0] == num and ans == -9 and loose
-		"clash": return loose
+		"clash", "tok": return loose
 	return super(n, a)
 
 func on_ev(n: String, a: Array) -> void:
@@ -212,6 +249,12 @@ func on_ev(n: String, a: Array) -> void:
 	match n:
 		"got": if a[0] == num: ans = a[1]
 		"sank": if a[0] == num: ans = -1
+		"tok":
+			if a[0] != num or not loose: return
+			ov = Vector2(a[2], a[3]) * 5.5
+			os_ = (4.5 + randf() * 2) * (1.0 if fposmod(a[2] * 7.3 + a[3] * 3.1, 1.0) > .5 else -1.0)
+			G.sfx("pong", .8)
+			pop("Tok!", o.x, 1.2, Color("d8f07a"), o.y - 1.0)
 		"clash":
 			if pick.size() < 2 or two.size() < 2: return
 			var e: Dictionary = pick[1 - a[0]]
@@ -252,10 +295,10 @@ func _process(dt: float) -> void:
 		q.n.rotation.z = -atan2(hold.x - tip.x, hold.y - tip.y)
 		if q.got:
 			olive.position = Vector3(tip.x, tip.y + .12, .8)
-			olive.rotation.z = 0.0
+			olive.rotation.z = lerp_angle(olive.rotation.z, -PI / 2 - .1, minf(1, dt * 10))
 	if ans < 0 or loose:
 		olive.position = Vector3(o.x, o.y, .72)
-		olive.rotation.z = sin(now * 2.2) * .25 - ov.x * .1
+		olive.rotation.z = oa
 
 func draw_on() -> void:
 	if not loose: return

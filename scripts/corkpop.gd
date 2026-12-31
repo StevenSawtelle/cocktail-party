@@ -42,11 +42,12 @@ func _play() -> void:
 	Places.cellar(W, cam)
 	for q in TABLES:
 		Sets.barrel_up(W, Vector3(q[0], 0, q[1]), q[2], q[3])
-	for i in 4:
+	for i in S.size():
 		S[i].merge({score = 0, card = "", ammo = mini(MOST, int(tu("ammo"))), charge = 0.0, hold = false, fan = false, downs = 0, gun = _bottle()}, true)
 		S[i].g.mood = "idle"
-		put(S[i], [-8.8, 8.8, -8.8, 8.8][i], [-4, -4, 4.2, 4.2][i])
-		S[i].dx = 1.0 if i % 2 == 0 else -1.0
+		var h := Vector2([-8.8, 8.8, -8.8, 8.8][i], [-4, -4, 4.2, 4.2][i]) if S.size() == 4 else ringed(i, 9.4, 4.9)
+		put(S[i], h.x, h.y)
+		S[i].dx = -signf(h.x + .01)
 		S[i].dz = 0.0
 		_note(S[i])
 	for i in 6: _cork(next_id + i, randf_range(-9, 9), randf_range(-4.6, 4.6))

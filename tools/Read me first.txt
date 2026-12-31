@@ -1,4 +1,4 @@
-COCKTAIL PARTY - test version 0.36.0
+COCKTAIL PARTY - test version 0.37.0
 
 START
 1. Unzip this folder, then open "Cocktail Party".
@@ -11,6 +11,7 @@ PLAY TOGETHER
 2. Everyone else picks Play online, then Join a game, and types the code.
 3. Pick a character, and you all meet at Palm Springs Airport.
 4. Walk to a gate together: Gate 1 is the board game, Gate 2 is mini games.
+   Up to 8 can play. The host sets the number of players on the game list.
    The host can call everyone aboard. Bots fill empty seats.
 
 UP TO FOUR PEOPLE, ONE COMPUTER
@@ -26,6 +27,7 @@ WASD player: Space, F and R. Arrows player: Enter, / and P. Controller: A, X and
 
 KEYS
 Arrows or WASD to move. Space to jump or pour. X or click to shove or use. Esc for the menu. R when you are ready.
+Prefer the mouse? Options, Controls, "Steer with the mouse". Left click shoves, right click jumps.
 Bar Fight 2: C or right click for your power (G or . when sharing the keyboard, B on a controller).
 Spoons: the same button takes a spoon.
 Stumble Home: arrows walk and turn. Or WASD to walk and the mouse to look.

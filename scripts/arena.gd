@@ -150,10 +150,23 @@ func _my_pad(s: Dictionary) -> Dictionary:
 		var v := Vector2(lean(s, "left", "right"), lean(s, "fwd", "back"))
 		if v.length() < .3: v = Vector2.ZERO
 		v = v.limit_length(1)
+		if steers(s) and not _keyed(s): v = _round_it(s, v)
 		o = {x = v.x, z = v.y, jump = s.get("j_", false), held = holds(s, "hop"), act = s.get("a_", false)}
 	s.j_ = false
 	s.a_ = false
 	return o
+
+## Following the pointer: something solid is in the way, so bear off to one side of it, then the other.
+func _round_it(s: Dictionary, v: Vector2) -> Vector2:
+	var went := Vector2(s.x, s.z).distance_to(s.get("mw_was", Vector2.INF)) / STEP
+	s.mw_was = Vector2(s.x, s.z)
+	s.mw_bent = maxf(0, s.get("mw_bent", 0.0) - STEP)
+	s.mw_held = s.get("mw_held", 0.0) + STEP if v.length() > .7 and went < 1.2 and s.stun <= 0 else 0.0
+	if s.mw_held > .12:
+		s.mw_held = 0.0
+		s.mw_side = -s.get("mw_side", -1.0) if s.mw_bent > 0 or not s.has("mw_side") else s.mw_side
+		s.mw_bent = .5
+	return v.rotated(s.mw_side * 1.25) if s.mw_bent > 0 else v
 
 func _process(dt: float) -> void:
 	super(dt)

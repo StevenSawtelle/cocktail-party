@@ -12,11 +12,18 @@ func _ready() -> void:
 	top = Dress.canopy(self, 8.75)
 	who = Garnish.make(self, maxi(0, G.players.filter(func(p): return p.human).map(func(p): return p.ch).reduce(func(a, b): return maxi(a, b), 0)), Vector3(0, 0, 1.2), 1.1)
 	ui.draw.connect(_paint)
-	Btn.make(ui, "Leave", Vector2(ui.size.x / 2 - 110, ui.size.y - 104), Vector2(220, 52), func(): over = true; G.go("title"), 0, 28).main().grab_focus()
+	Btn.make(ui, "Leave", Vector2(ui.size.x / 2 - 110, ui.size.y - 104), Vector2(220, 52), _leave, 0, 28).set_meta("shy", true)       # never lit by itself: a stray press must not throw their seat away
 	_knock()
+
+func _leave() -> void:
+	over = true
+	G.go("title")
+
+func _unhandled_input(e: InputEvent) -> void: if e.is_action_pressed("pause") and not G.busy: _leave()
 
 func _knock() -> void:
 	Dress.say(top, "Getting you back in")
+	var orders: int = G._orders
 	while not over and not N.on and t < TRY:
 		var c := N.last
 		await N.start_join(c)
@@ -26,6 +33,8 @@ func _knock() -> void:
 		if N.status in ["That game has already started", "That game is full", "One of you has an older version of the game"] and t > 25: break
 		await get_tree().create_timer(1.5).timeout
 	if over: return
+	# the host has already sent us somewhere: on our way there, and nothing here may get in between
+	if G._orders != orders: return
 	if not N.on:
 		Dress.say(top, "Could not get back in")
 		line_ = N.status
@@ -33,7 +42,7 @@ func _knock() -> void:
 		return
 	if not N.sitting:
 		# they are in the lounge, between games
-		G._goto("online", 0)
+		G._goto("online", N.epoch)
 		return
 	Dress.say(top, "You're back!")
 	G.sfx("join")
@@ -45,6 +54,7 @@ func _process(dt: float) -> void:
 	ui.queue_redraw()
 
 func _paint() -> void:
+	UI.hints(ui, [["Esc", "Start", "Leave"]])
 	var s := Words.t(line_)
 	var w := UI.display().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 70
 	UI.cut(ui, Rect2(ui.size.x / 2 - w / 2, 196, w, 62), UI.CREAM, 1, 5)

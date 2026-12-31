@@ -260,13 +260,13 @@ func _process(dt: float) -> void:
 ## Hold an arrow and your aim keeps turning. Hold the button and the cue draws back.
 func _aim(s: Dictionary, dt: float) -> void:
 	s.ang = turn_aim(s, s.ang, 1.9 * tu("turn"), dt)
-	if holds(s, "hop") and N.clock() - t0 > .25:
+	if holding_(s) and N.clock() - t0 > .25:
 		if s.held_ < 0: s.held_ = 0.0
 		s.held_ += dt * .95 * tu("draw")
 		s.pow = clampf(1 - absf(fmod(s.held_, 2.0) - 1), .06, 1)
 
 func heard(s: Dictionary) -> Variant:
-	if s.held_ > 0 and not holds(s, "hop"): return [snappedf(s.ang, .0001), snappedf(s.pow, .001)]
+	if s.held_ > 0 and not holding_(s): return [snappedf(s.ang, .0001), snappedf(s.pow, .001)]
 	return null
 func unsaid(s: Dictionary, _m) -> Variant: return [snappedf(s.ang, .0001), snappedf(maxf(.35, s.pow), .001)] if s.p.slot in up_now else [0.0, 0.0]
 

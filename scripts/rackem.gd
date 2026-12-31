@@ -243,6 +243,12 @@ func _next() -> void:
 	elif n_turn >= MOST and _left(0) != _left(1) or n_turn >= MOST + 8: N.tell("end")
 	else: N.tell("turn", [turnn if both else 1 - turnn, n_turn + 1, both])
 
+## The mouse: turn until the throw comes down in line with the pointer.
+func pointed(s: Dictionary) -> Vector2:
+	if not s.has("hand"): return Vector2.ZERO
+	var v := _toss(s, s.aim, .5)
+	return Vector2(clampf((mouse_().x - at(seen(_from(s) + v * .7 + Vector3(0, -.5 * PULL * .49, 0))).x) / 55, -1, 1), 0)
+
 func _mine(s: Dictionary, dt: float) -> void:
 	if not s.has("hand") or not is_instance_valid(s.hand): return
 	var can: bool = side_of(s) == turnn and n_turn >= 0 and not sent.has(s.p.slot) and N.clock() > t0 and not G.auto

@@ -550,6 +550,10 @@ func seek(s: Dictionary, T: Dictionary) -> Dictionary:
 	if under:
 		if absf(goal - s.x) > .3: o.x = signf(goal - s.x)
 		elif ty > s.y: o.jump = true
+		elif ty < s.y - .4:
+			# straight below: drop through, or step off the edge if this one is solid
+			if not c.solid and c.r == 0: o.down = true
+			else: o.x = 1.0 if s.x > c.x else -1.0
 		return o
 	var d := signf(T.x - s.x)
 	o.x = d

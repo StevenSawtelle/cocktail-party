@@ -1,8 +1,9 @@
 extends Parlor
-## Last One Paying. The bill goes round the table, and every pass adds to it. Send it on, or slap it straight back as it
-## lands. When the waiter walks out, whoever has it pays. Most money left wins.
-const PURSE := 30
-const EARLY := .28        ## a press this long before it lands still counts, as a slap
+## Last One Paying. Somebody has the bill. While you hold it you pocket a dollar at a time, and the bill grows by the same.
+## Send it on whenever you like, but when the waiter walks out whoever has it pays the lot. The kitchen doors swing a
+## moment before, and sometimes they swing for nothing. Pressing when you do not have it: butterfingers. Most money wins.
+const PURSE := 20
+const FIRST := 6          ## what the bill starts at
 var bills := []           ## {n, seq, at, from, t0, t1, sum, tab}
 var rnd := 0
 var going := false
@@ -15,6 +16,9 @@ var tray_: Node3D
 var swing := 0.0
 var steps_ := 0.0
 var bot_t := {}
+var numb := {}            ## seat to when their hands work again
+var creaks := []          ## host: false alarms still to come
+var paid_t := 0.0
 
 func _ready() -> void:
 	close_up(18, 10.8, Vector3(0, 1.15, .9))
@@ -40,7 +44,7 @@ func _play() -> void:
 		put(s, at_[i].x, at_[i].y)
 		s.g.mood = "idle"
 	_waiter()
-	await countdown("Pass the bill")
+	await countdown("Hold it as long as you dare")
 	var rounds := 1 if practice else int(tu("rounds"))
 	for k in rounds:
 		rnd = k
@@ -72,12 +76,13 @@ func _new(i: int, at_: int) -> Dictionary:
 	Kit.add(n, Kit.extrude(Kit.poly([[-.42, -.36], [.42, -.36], [.42, .32], [.28, .4], [.14, .32], [0, .4], [-.14, .32], [-.28, .4], [-.42, .32]]), .02), Kit.flat("fff8e4"), Vector3(0, .15, 0), 1.0, {line = .0022, rx = -PI / 2})
 	for k in 3: Places.lay(n, Kit.rrect(.5 - k * .1, .06, .02), "b8a088", -.06, .166, -.14 + k * .16)
 	Kit.bake(n)
-	return {n = n, seq = 0, at = at_, from = -1, t0 = 0.0, t1 = 0.0, sum = 2, quick = false}
+	return {n = n, seq = 0, at = at_, from = -1, t0 = 0.0, t1 = 0.0, sum = FIRST, took = 0, next = 0.0}
 
 func _bill_(k: int) -> void:
 	for b in bills: b.n.queue_free()
 	bills = []
 	bot_t = {}
+	numb = {}
 	passes = 0
 	warned = false
 	waiter.visible = false
@@ -85,16 +90,21 @@ func _bill_(k: int) -> void:
 	var two_ := k >= 3
 	var a: Array = await N.agree("bill", [randi() % 4, randf_range(tu("least"), tu("longest"))])
 	for i in 2 if two_ else 1: bills.append(_new(i, (a[0] + i * 2) % 4))
-	Dress.say(top, "Two bills now!" if k == 3 else "Pass the bill")
-	for s in S:
-		s.g.mood = "idle"
-		s.quick = 0.0
+	Dress.say(top, "Two bills now!" if k == 3 else "Who wants it?")
+	for s in S: s.g.mood = "idle"
 	G.sfx("register")
 	var t: float = await N.meet("bill")
 	for b in bills:
 		b.t0 = t
 		b.t1 = t + .7
+		b.next = b.t1 + tu("each")
 	end_t = t + a[1] + .7
+	# the doors swing for nothing once or twice, never right before the real one
+	creaks = []
+	var c := t + randf_range(2.0, 3.6)
+	while c < end_t - 2.6:
+		if randf() < tu("fakes"): creaks.append(c)
+		c += randf_range(2.0, 3.6)
 	going = true
 	live = true
 	while going: await get_tree().process_frame
@@ -150,27 +160,33 @@ func _process(dt: float) -> void:
 		if b.from < 0: u = u * u
 		var other: float = .55 if bills.size() == 2 and bills[0].at == bills[1].at and b == bills[1] and u >= 1 else 0.0
 		b.n.position = q.lerp(p, u) + Vector3(other, .43 + other * .3 + sin(u * PI) * (.5 if b.from >= 0 else 0.0), 0)
-		b.n.rotation.y = (1 - u) * (TAU if b.quick else PI) * (1 if b.seq % 2 else -1) + (sin(c * 38) * .07 if u >= 1 and going and c > b.t1 + tu("hold") * .55 else 0.0)
+		b.n.rotation.y = (1 - u) * PI * (1 if b.seq % 2 else -1) + (sin(c * 30) * .05 if u >= 1 and going else 0.0)
 	if not going: return
 	if not G.auto and not swept():
 		for s in locals():
 			var w := way(s)
-			var back_ := tapped(s)
-			if w < 0 and not back_: continue
+			var who_ := poked(s)
+			if w < 0 and who_ < 0 or c < numb.get(s.p.slot, 0.0): continue
 			var b := _mine(s.p.slot)
-			if b.is_empty(): continue
-			_send(s, b, b.from if back_ and w < 0 else toward_(s, w))
+			if b: _send(s, b, who_ if who_ >= 0 else toward_(s, w))
+			# grabbing at nothing: their hands are no use for a moment
+			elif bills.all(func(q): return c > q.t0 + .12 or q.from != s.p.slot): ask("numb%d" % s.p.slot, "numb", [rnd, s.p.slot, c + tu("numb")])
 	for s in bots():
 		var b := _mine(s.p.slot)
 		if b.is_empty(): continue
 		var key := "%d_%d" % [bills.find(b), b.seq]
-		if not bot_t.has(key): bot_t[key] = b.t1 + (randf_range(-.05, .15) if randf() < skill01(.12, .4) else randf_range(.2, skill01(1.0, .55)))
+		if not bot_t.has(key): bot_t[key] = b.t1 + randf_range(.5, 2.6)
+		if swing > 0: bot_t[key] = minf(bot_t[key], c + randf_range(.1, skill01(.7, .3)))
 		if c > bot_t[key]:
 			bot_t[key] = c + .4
 			var l := range(4).filter(func(i): return i != s.p.slot)
-			_send(s, b, b.from if b.from >= 0 and randf() < .35 else l.pick_random())
+			_send(s, b, l.pick_random())
 	if N.boss:
-		for i in bills.size(): if c > bills[i].t1 + tu("hold"): ask("stall%d_%d" % [i, bills[i].seq], "stall", [rnd, i, bills[i].seq])
+		# it pays whoever holds it, and grows as it does
+		for i in bills.size(): if c > bills[i].t1 + tu("each") * (bills[i].took + 1) and c < end_t: ask("pay%d_%d_%d" % [i, bills[i].seq, bills[i].took], "pay", [rnd, i, bills[i].seq, bills[i].took])
+		if creaks and c > creaks[0]:
+			creaks.pop_front()
+			N.tell("creak", [rnd])
 		if c > end_t - 1.3 and not warned and not practice:
 			warned = true
 			N.tell("doors", [rnd])
@@ -178,65 +194,74 @@ func _process(dt: float) -> void:
 	board = {}
 	for s in locals():
 		var b := _mine(s.p.slot)
-		if b.is_empty() or passes > 3 or G.duo: continue
-		notice("Pass it on!", "Point at somebody, or slap it straight back" if b.from >= 0 else "Point at somebody", ["Arrows", "Stick", ""], true)
+		if b.is_empty() or b.took > 3 or passes > 8 or G.duo: continue
+		notice("Cash in, or pass it on", "Point at whoever should have it", ["Arrows", "Stick", ""], true)
 
-## The bill in front of this seat, if it is down or just about to be.
+## The bill in front of this seat, once it is down.
 func _mine(slot: int) -> Dictionary:
-	for b in bills: if b.at == slot and N.clock() > b.t1 - EARLY: return b
+	for b in bills: if b.at == slot and N.clock() > b.t1: return b
 	return {}
 
 func _send(s: Dictionary, b: Dictionary, to: int) -> void:
 	if to < 0 or to == s.p.slot: return
-	ask("send%d_%d" % [bills.find(b), b.seq], "send", [rnd, bills.find(b), b.seq, to, N.clock() < b.t1 + .16 and b.from >= 0])
+	ask("send%d_%d" % [bills.find(b), b.seq], "send", [rnd, bills.find(b), b.seq, to])
 
 func allow(n: String, a: Array) -> bool:
 	match n:
-		"send", "stall": return going and a[0] == rnd and a[1] < bills.size() and bills[a[1]].seq == a[2]
+		"pay": return going and a[0] == rnd and a[1] < bills.size() and bills[a[1]].seq == a[2] and bills[a[1]].took == a[3]
+		"numb": return going and a[0] == rnd
+		"send": return going and a[0] == rnd and a[1] < bills.size() and bills[a[1]].seq == a[2]
 		"waiter": return going and a[0] == rnd
 	return super(n, a)
 
 func on_ev(n: String, a: Array) -> void:
 	super(n, a)
-	if n in ["send", "stall", "waiter", "doors"] and a[0] != rnd: return
+	if n in ["send", "pay", "numb", "creak", "waiter", "doors"] and a[0] != rnd: return
 	match n:
 		"send":
 			var b: Dictionary = bills[a[1]]
 			var s: Dictionary = S[b.at]
 			b.seq += 1
-			b.sum += 1
+			b.took = 0
 			passes += 1
 			b.from = b.at
 			b.at = a[3]
-			b.quick = a[4]
-			b.t0 = maxf(N.clock(), b.t1) if a[4] else N.clock()
-			b.t1 = b.t0 + tu("fly") * maxf(.5, 1 - passes * .022 * tu("ramp")) * (.78 if a[4] else 1.0)
+			b.t0 = N.clock()
+			b.t1 = b.t0 + tu("fly")
 			s.g.pop(8)
 			s.punch = .18
 			var d := Vector2(S[b.at].x - s.x, S[b.at].z - s.z).normalized()
 			s.dx = d.x
 			s.dz = d.y
-			G.sfx("hit" if a[4] else "swish", 1 + minf(.6, passes * .03))
-			if a[4]:
-				kick(.07)
-				pop("Slap!", s.x, s.z, G.loud(s.p), .3)
-		"stall":
+			G.sfx("swish", 1 + minf(.6, passes * .03))
+		"pay":
 			var b: Dictionary = bills[a[1]]
-			b.seq += 1
-			b.sum += 2
-			b.t1 = N.clock()
-			G.sfx("coin", .7)
-			pop("Too slow +$2", S[b.at].x, S[b.at].z, Color("ff8d74"), .5)
+			b.took += 1
+			b.sum += 1
+			S[b.at].score += 1
+			S[b.at].g.pop(3)
+			G.sfx("coin", .9 + minf(.8, b.took * .07) if S[b.at] in locals() else .7)
+			pop("+$1", S[b.at].x, S[b.at].z, G.loud(S[b.at].p), .3)
+		"numb":
+			numb[a[1]] = a[2]
+			S[a[1]].g.pop(-6)
+			pop("Butterfingers!", S[a[1]].x, S[a[1]].z, Color("ff8d74"), .3)
+			if S[a[1]] in locals(): G.sfx("lose", 1.5)
+		"creak":
+			swing = .9
+			G.sfx("creak", 1.2)
 		"doors":
 			swing = 1.3
 			G.sfx("creak", 1.2)
-			Dress.say(top, "Here comes the waiter")
 		"waiter": going = false
 
 func draw_on() -> void:
+	for s in S:
+		var left: float = numb.get(s.p.slot, 0.0) - N.clock()
+		if left > 0 and going: tag(s, "Butterfingers", Color("ff8d74"), 2.0)
 	for b in bills:
 		var c := at(b.n.position + Vector3(0, .3, 0)) + Vector2(0, -42)
 		var t := "$%d" % b.sum
 		var w: float = UI.display().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 30
-		UI.cut(ui, Rect2(c.x - w / 2, c.y - 23, w, 46), Color("ffd84a") if b.sum < 8 else Color("ff8d74"), 1, 4)
+		UI.cut(ui, Rect2(c.x - w / 2, c.y - 23, w, 46), Color("ffd84a") if b.sum < 12 else Color("ff8d74"), 1, 4)
 		UI.text(ui, t, c, 34, UI.INK)

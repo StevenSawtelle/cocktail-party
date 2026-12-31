@@ -38,9 +38,15 @@ func room_() -> void:
 	cups = []
 	for i in 3:
 		var n := Kit.grp(W)
-		var c := Kit.grp(n, 0, 1.34, 0)
-		c.rotation.z = PI
-		Props.party_cup(c, Vector3.ZERO, 1.3, "f03a22", 0.0)
+		# a magician's cup, mouth down: straight sides, a thick rolled lip, two gold bands and a star on the front
+		Kit.add(n, Kit.lathe([[0, 0], [.66, 0], [.72, .05], [.72, .15], [.65, .2], [0, .2]], 40), Kit.flat("ffb81c"), Vector3.ZERO, 1.0, {line = .0034})
+		Kit.add(n, Kit.lathe([[0, .2], [.625, .2], [.44, 1.42], [.38, 1.5], [0, 1.5]], 40), Kit.paint("f03a22", "a81f2a"), Vector3.ZERO, 1.0, {line = .0034})
+		Kit.add(n, Kit.lathe([[.505, 1.03], [.525, 1.05], [.505, 1.17], [.482, 1.17]], 40), Kit.flat("ffb81c"), Vector3.ZERO, 1.0, {line = .0022})
+		var star_ := Kit.grp(n, 0, .62, .6)
+		star_.rotation.x = -.15
+		Kit.paper(star_, Kit.star(5, .27, .12), Kit.INK, Vector3.ZERO, {rz = PI / 2})
+		Kit.paper(star_, Kit.star(5, .21, .09), "fff0d0", Vector3(0, 0, .012), {rz = PI / 2})
+		Kit.bake(n)
 		cups.append(n)
 	shot_ = Kit.grp(W)
 	var q := Props.shot(shot_, "ffb81c", .24, .33, .66)
@@ -151,6 +157,9 @@ func _bot(s: Dictionary) -> void:
 func heard(s: Dictionary) -> Variant:
 	if betting: return super(s)
 	if side_in(s) != 1 - hider: return -1
+	if G.mouse(s.p) and pressed(s, "shove") and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		for i in 3: if mouse_().distance_to(at(Vector3(X[i], Y + .7, Z))) < 78: return i
+		return null
 	if pressed(s, "left"): return 0
 	if pressed(s, "right"): return 2
 	if pressed(s, "fwd") or pressed(s, "back"): return 1
@@ -206,7 +215,9 @@ func _process(dt: float) -> void:
 	if shuffling and not G.auto and two.size() == 2:
 		var h: Dictionary = two[hider]
 		if h in locals() and queue.size() < 2:
-			var k := 0 if pressed(h, "left") else 1 if pressed(h, "right") else 2 if pressed(h, "fwd") or pressed(h, "back") else 3 if tapped(h) else -1
+			var k := 9
+			if G.mouse(h.p) and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and pressed(h, "shove"): for i in 4: if _panel(i).has_point(mouse_()): k = i
+			if k == 9: k = 0 if pressed(h, "left") else 1 if pressed(h, "right") else 2 if pressed(h, "fwd") or pressed(h, "back") else 3 if pressed(h, "hop") else -1
 			if k >= 0: N.req("swap", [hider, k])
 	if act_ < 0 and queue.size():
 		act_ = queue.pop_front()
@@ -252,6 +263,8 @@ func _process(dt: float) -> void:
 	shot_.position = Vector3(X[seat_[under]], Y, Z) + off[under]
 	shot_.visible = raise[under] > .04
 
+func _panel(i: int) -> Rect2: return Rect2(ui.size.x / 2 - 520 + i * 262, ui.size.y - 168, 252, 52)
+
 func draw_on() -> void:
 	if dim > 0:
 		var a := minf(1, minf(dim, tu("dark") - dim) * 9)
@@ -260,10 +273,9 @@ func draw_on() -> void:
 	if two.is_empty() or G.auto: return
 	var h: Dictionary = two[hider]
 	if shuffling and h in locals():
-		var y := ui.size.y - 168
 		var l := [[["Left", "Left", ""], "Left pair"], [["Right", "Right", ""], "Right pair"], [["Up", "Up", ""], "Both ends"], [["Space", "A", ""], "Fake it"]]
 		for i in 4:
-			var r := Rect2(ui.size.x / 2 - 470 + i * 238, y, 226, 52)
+			var r := _panel(i)
 			UI.cut(ui, r, UI.CREAM, i, 4)
 			var w := UI.keycap(ui, G.cap(h.p, l[i][0]), r.position + Vector2(12, 26), 24)
 			UI.text(ui, l[i][1], r.position + Vector2(22 + w, 26), 24, UI.INK, null, 0)

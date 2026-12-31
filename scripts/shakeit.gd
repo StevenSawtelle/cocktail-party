@@ -42,10 +42,11 @@ func _play() -> void:
 	clock = 0
 	bank = 0
 	splats.clear()
-	for i in 4:
+	for i in S.size():
 		S[i].merge({score = 0, card = "", burst = 0}, true)
 		S[i].g.mood = "idle"
-		put(S[i], [-8, 8, -8, 8][i], [-4, -4, 4, 4][i])
+		var h := Vector2([-8, 8, -8, 8][i], [-4, -4, 4, 4][i]) if S.size() == 4 else ringed(i, 8.6, 4.4)
+		put(S[i], h.x, h.y)
 	_fresh(_anywhere(7.0))
 	await countdown("Hold it. But not too long")
 	live = true

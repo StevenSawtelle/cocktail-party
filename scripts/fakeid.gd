@@ -46,9 +46,9 @@ func _play() -> void:
 	var later := ["name", "state", "barred"]
 	later.shuffle()
 	order_ = ["age", "exp", "face"] + later
-	for i in 4:
-		put(S[i], -5.0 + i * 3.4, 6.2)
-		S[i].merge({score = 0, card = "0 right", right = 0, still = true, big = .95, dx = 0.0, dz = -.4, sip_ = 0.0}, true)
+	for i in S.size():
+		put(S[i], .1 + across(i, 3.4, 15.4), 6.2)
+		S[i].merge({score = 0, card = "0 right", right = 0, still = true, big = .95 if S.size() < 5 else .8, dx = 0.0, dz = -.4, sip_ = 0.0}, true)
 		S[i].g.mood = "idle"
 	# the card says until when it is good, so that counts from the start
 	_rule_up("age")
@@ -136,7 +136,7 @@ func _guest(k: int, n: int) -> void:
 	for s in S:
 		s.pick = r[s.p.slot][0]
 		if s in ok:
-			var p: int = PAY[ok.find(s)]
+			var p: int = PAY[mini(ok.find(s), PAY.size() - 1)]
 			s.score += p
 			s.right += 1
 			s.g.pop(7)
@@ -210,7 +210,7 @@ func draw_on() -> void:
 		UI.text(ui, t, a, 24, UI.INK, UI.body())
 	for s in S:
 		if open_ and said.has(s.p.slot): tag(s, "Decided", G.colour(s.p), 2.15)
-		elif shown and s.has("pick"): tag(s, s.told, Color("7fe0a8") if s.pick == int(guest.flaw == "") else Color("ff8d74"))
+		elif shown and s.has("told"): tag(s, s.told, Color("7fe0a8") if s.pick == int(guest.flaw == "") else Color("ff8d74"))
 
 func arrow(s: Dictionary, c: Color) -> void:
 	if not shown and not said.has(s.p.slot): super(s, c)
