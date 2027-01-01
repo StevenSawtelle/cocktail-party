@@ -101,13 +101,34 @@ func _stove(i: int) -> void:
 	var c := G.colour(S[i].p)
 	var g := Kit.grp(W, POT[i][0], 0, POT[i][1])
 	flat(Kit.ell(FAT * 1.35, FAT * 1.1, 40), c, Vector3(POT[i][0], .012, POT[i][1] + .35), 0.0, 0.0)
+	var side := 1.0 if POT[i][0] < 0 else -1.0
+	# the stove: cream enamel, with an oven door in your colour and four brass knobs
 	Kit.add(g, Kit.extrude(Kit.rrect(2.3, 2.0, .22), STOVE), Kit.flat("fff0d0"), Vector3(0, STOVE / 2, 0), 1.0, {line = .0036, rx = -PI / 2})
-	Kit.paper(g, Kit.rrect(1.7, .56, .1), c.to_html(false), Vector3(0, .42, 1.01))
-	for x in [-.75, -.25, .25, .75]: Kit.paper(g, Kit.ell(.09, .09, 14), Kit.INK, Vector3(x, .85, 1.01))
-	# the pan
-	Kit.add(g, Kit.lathe([[0, STOVE], [.86, STOVE], [1.0, STOVE + .26], [.92, STOVE + .26], [.82, STOVE + .08], [0, STOVE + .08]], 40), Kit.flat("3a3466"), Vector3.ZERO, 1.0, {line = .0034})
-	var out := 1.0 if POT[i][0] < 0 else -1.0
-	Kit.add(g, Kit.extrude(Kit.rrect(.9, .2, .08), .14), Kit.flat("2a1024"), Vector3(out * 1.4, STOVE + .2, .1), 1.0, {line = .003})
+	Kit.paper(g, Kit.rrect(1.84, .56, .12), Kit.INK, Vector3(0, .36, 1.006))
+	Kit.paper(g, Kit.rrect(1.76, .48, .09), c.to_html(false), Vector3(0, .36, 1.01))
+	Kit.paper(g, Kit.rrect(1.2, .24, .07), c.darkened(.42).to_html(false), Vector3(0, .3, 1.014))
+	Kit.paper(g, Kit.rrect(1.3, .07, .03), "fff8e4", Vector3(0, .52, 1.018))
+	for x in [-.72, -.24, .24, .72]:
+		Kit.paper(g, Kit.ell(.115, .115, 20), Kit.INK, Vector3(x, .8, 1.006))
+		Kit.paper(g, Kit.ell(.085, .085, 20), "ffb81c", Vector3(x, .8, 1.01))
+	# the ring it stands on, glowing at the edge
+	for q in [[1.06, Kit.INK, .006], [1.02, "ff8a1f", .012], [.94, "8f1f1a", .018]]: Kit.add(g, Kit.lathe([[q[0], STOVE + q[2]], [0, STOVE + q[2]]], 48), Kit.flat(q[1]), Vector3.ZERO, 1.0, {line = 0.0})
+	# a red enamel pan: thick wall, pale rim, dark inside with a shine round one side
+	var at_ := Kit.grp(g, 0, STOVE, 0)
+	# the handle comes toward you over the front corner, wood with a brass collar and a hole to hang it by
+	var h := Kit.grp(at_, 0, .24, 0)
+	h.rotation.y = -side * .82
+	h.scale.x = side
+	Kit.add(h, Kit.extrude(Kit.bez(.86, .13, [[1.14, .13], [1.3, .13, 1.7, .19, 1.9, .19], [2.12, .19, 2.12, -.19, 1.9, -.19], [1.7, -.19, 1.3, -.13, 1.14, -.13], [.86, -.13]]), .13), Kit.flat("c8602a"), Vector3.ZERO, 1.0, {line = .0034, rx = -PI / 2})
+	Places.lay(h, Kit.rrect(.2, .25, .03), "ffc53d", 1.08, .068, 0)
+	Places.lay(h, Kit.bez(1.3, .05, [[1.5, .09, 1.66, .11, 1.76, .1], [1.66, .03, 1.5, .02, 1.3, .05]]), "ee9450", 0, .068, 0)
+	Places.lay(h, Kit.ell(.07, .07, 18), Kit.INK, 1.92, .07, 0)
+	Kit.add(at_, Kit.lathe([[0, .03], [.8, .03], [.88, .07], [1.0, .34], [.92, .34], [.84, .13], [0, .13]], 48), Kit.flat("e23a26"), Vector3.ZERO, 1.0, {line = .0036})
+	Kit.add(at_, Kit.lathe([[.995, .345], [.925, .345]], 48), Kit.flat("ffb9a0"), Vector3.ZERO, 1.0, {line = 0.0})
+	Kit.add(at_, Kit.lathe([[.84, .135], [.922, .34]], 48), Kit.flat("3c2a4c"), Vector3.ZERO, 1.0, {line = 0.0})
+	Kit.add(at_, Kit.lathe([[.84, .14], [0, .14]], 48), Kit.flat("2c1c3a"), Vector3.ZERO, 1.0, {line = 0.0})
+	Places.lay(at_, Kit.arc(.68, .07, 1.9, 2.1), "5d4674", 0, .146, 0)
+	Places.lay(at_, Kit.ell(.06, .06, 14), "5d4674", -.12, .146, -.67)
 	Kit.bake(g)
 	var b := Kit.grp(W, POT[i][0], 0, POT[i][1] - 1.12)
 	pans.append({want = [], got = [], cook = -1.0, node = g, board = b, food = [], tick = 0.0, serve = 0})

@@ -499,6 +499,15 @@ func _poolsharks2() -> void:
 	# the same, with a 2 on it
 	var n := cut(Kit.ell(.6, .6, 36), "f03a22", "a3261f", -1.3, 1.2, 8)
 	Kit.text3(n, "2", 1.0, "fff0d0", Vector3(-.02, 0, .2))
+func _topshelf2() -> void:
+	_topshelf()
+	var n := cut(Kit.ell(.6, .6, 36), "f03a22", "a3261f", -1.3, 1.2, 8)
+	Kit.text3(n, "2", 1.0, "fff0d0", Vector3(-.02, 0, .2))
+func _bubbly() -> void:
+	_champagne()
+	# the tap over it, and a stream coming down into the top glass
+	cut(Kit.rrect(.2, .9, .08), "ffb81c", null, 0, 1.75, 1.5)
+	cut(Kit.bez(-.42, 2.5, [[.42, 2.5], [.42, 2.1], [.3, 1.95, .2, 1.9, .2, 1.75], [-.2, 1.75], [-.2, 1.9, -.3, 1.95, -.42, 2.1]]), "f03a22", "a3261f", 0, -.1, 4)
 func _highnoon() -> void:
 	# the bell, and a bottle from each side
 	g.scale = Vector3.ONE * .92

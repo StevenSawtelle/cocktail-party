@@ -1,6 +1,7 @@
 extends Parlor
-## Chandelier. Everybody's cup rides round on a turntable with a gold one, and slides in and out as it goes. Hold to charge a
-## bounce, lean to aim it, let go. Whoever's cup it lands in takes one. In the gold one, everybody else does.
+## Chandelier. One ball, one throw at a time. Everybody's cup rides round on a turntable with a gold one. Bounce the ball
+## into somebody's cup and they lose a life. In the gold one, everybody else does. While somebody is aiming, the rest of
+## you can slide your cups along their slots to spoil it. Out of lives and your cup comes off the table. Last one left wins.
 const FLY := .75
 const SPOTS := 5
 const FEET := [200.0, 247.0, 293.0, 340.0]
@@ -10,60 +11,85 @@ const FAR := 8.2
 var plate: Node3D
 var cups := {}
 var balls := []            ## {n, from, to, t, s}
-var over_ := false
-var flips := 0.0
-var turned := false
+var who_ := -1              ## whose throw it is
+var thrown := false
+var landed := false
+var till := 0.0            ## throw by then, or it goes on its own
+var turns := 0
+var gone := []             ## who is out, first out first
+const SLIDE := .72         ## how far a cup goes either way along its slot
 
 func _ready() -> void:
-	close_up(18.4, 11.4, Vector3(0, 1.2, .8))
+	close_up(17.0, 10.5, Vector3(0, 1.25, .75))
 	_begin()
 
 func _play() -> void:
 	await deal()
 	level()
 	_room()
-	over_ = false
-	turned = false
+	who_ = -1
+	turns = 0
+	gone = []
 	balls.clear()
-	stock()
 	for i in 4:
 		var a := deg_to_rad(FEET[i])
 		put(S[i], cos(a) * 6.6, sin(a) * 4.9 + .9)
-		S[i].merge({still = true, big = 1.35, dx = -signf(S[i].x) * .5, dz = .6, sip_ = 0.0, hot = false, busy = 0.0, power = 0.0, up = false, aim = 0.0, clock = 0.0, want = -9, next = randf_range(.4, 1.6), off = Vector2.ZERO}, true)
+		S[i].merge({still = true, big = 1.35, dx = -signf(S[i].x) * .5, dz = .6, sip_ = 0.0, hot = false, score = 0, card = "", hits_ = 0, lives = _lives(), mug_ = 0.0, slide = 0.0, out_ = false,
+			power = 0.0, up = false, aim = 0.0, clock = 0.0, want = -9, next = 0.0, stop = 0.0, lag_ = 0.0, go_ = 0.0, off = Vector2.ZERO}, true)
 		S[i].g.mood = "idle"
-	flips = tu("time") / 2
-	await countdown("Hold, aim, let go")
+	var first: int = await N.agree("first", randi() % 4)
+	await countdown("One throw at a time")
 	live = true
-	while not over_:
-		await get_tree().process_frame
-		var left := tu("time") - now
-		Dress.say(top, "")
-		drain(left, tu("time"))
-		if not turned and now > flips:
-			turned = true
-			G.sfx("whoosh", .8)
-			pop("Other way!", 0, .4, Color("ffd84a"), .6)
-		if N.boss and left <= 0 and balls.is_empty(): N.tell("end")
+	var run_ := W
+	who_ = first
+	while true:
+		await _turn()
+		if W != run_: return
+		if _in().size() < 2: break
+		turns += 1
+		while S[(who_ + 1) % 4].lives <= 0: who_ = (who_ + 1) % 4
+		who_ = (who_ + 1) % 4
 	live = false
-	await wait(.9)
-	for s in S: s.hot = false
-	await wrap_up("Time!")
+	who_ = -1
+	for s in _in(): s.g.mood = "happy"
+	Dress.say(top, "Last one standing!")
+	G.sfx("cheer")
+	await wait(1.3)
+	var o := _in()
+	for i in gone.size(): o.append(gone[-1 - i])
+	finish(o)
 
-func _angle(t: float) -> float:
-	var f := func(u: float) -> float: return (.5 * u + .005 * u * u * tu("ramp") + .75 * sin(u * .7)) * tu("spin")
-	return f.call(t) if t < flips else 2 * f.call(flips) - f.call(flips + (t - flips))
+func _lives() -> int: return int(tu("lives"))
+func _in() -> Array: return S.filter(func(s): return s.lives > 0)
+
+func _turn() -> void:
+	var s: Dictionary = S[who_]
+	thrown = false
+	landed = false
+	s.merge({power = 0.0, up = false, clock = 0.0, aim = 0.0, want = -9}, true)
+	for o in S: o.hot = o == s
+	Dress.say(top, "Your throw" if you(s) else "%s throws" % s.p.name)
+	if s.p.human: G.sfx("ding", 1.2)
+	await N.meet("turn%d" % turns)
+	s.next = now + randf_range(.25, .7)
+	till = now + tu("think")
+	while not landed: await get_tree().process_frame
+	s.hot = false
+	await wait(1.15)
+
+func _angle(t: float) -> float: return (.55 * t + .0022 * t * t * tu("ramp") + .75 * sin(t * .7)) * tu("spin")
 
 ## Where somebody's cup is on the table at that time.
 func _cup(i: int, t: float) -> Vector2:
 	var a := i * TAU / SPOTS + _angle(t)
 	return MID + Vector2(cos(a), sin(a)) * _out(i, t)
 
-## How far from the middle. They slide along their slots, each in its own time, so no two throws are the same length.
-func _out(i: int, t: float) -> float: return 2.35 + .72 * sin(t * (1.15 if i == 4 else .7 + .08 * i) + i * 2.1)
+## How far from the middle. Yours is wherever you slid it. The gold one slides by itself.
+func _out(i: int, t: float) -> float: return 2.35 + (SLIDE * sin(t * 1.15 + 8.4) if i == 4 else S[i].get("slide", 0.0) as float)
 
 ## Whose cup a ball coming down here lands in: a seat, 4 for gold, -1 for the table.
 func _under(p: Vector2, t: float) -> int:
-	for i in SPOTS: if p.distance_to(_cup(i, t)) < .74 * tu("window"): return i
+	for i in SPOTS: if (i == 4 or S[i].lives > 0) and p.distance_to(_cup(i, t)) < .74 * tu("window"): return i
 	return -1
 
 ## A throw starts at the edge of the table in front of you and goes toward the middle, give or take your aim.
@@ -72,15 +98,28 @@ func _way(s: Dictionary) -> Vector2: return (MID - Vector2(s.x, s.z)).normalized
 func _spot(s: Dictionary) -> Vector2: return _from(s) + _way(s) * lerpf(NEAR, FAR, s.power) * .8
 
 func tick() -> void:
+	if not live or who_ < 0: return
 	for s in S:
-		if not N.drives(s.p) or not live or over_: continue
-		if s.busy > now or tu("time") - now < 0:
-			s.power = 0.0
-			s.up = false
+		if not N.drives(s.p) or s.lives <= 0: continue
+		var person: bool = s.p.human and not G.auto
+		if s.p.slot != who_:
+			# push your cup along its slot, toward whichever way you press
+			var a: float = s.p.slot * TAU / SPOTS + _angle(now)
+			var push := 0.0
+			if person and steers(s) and not _keyed(s):
+				# with a mouse the cup goes wherever along its slot the pointer is
+				var o := cam.project_ray_origin(mouse_())
+				var d := cam.project_ray_normal(mouse_())
+				var p := o + d * ((1.0 - o.y) / minf(d.y, -.01))
+				push = clampf(((Vector2(p.x, p.z) - MID).dot(Vector2(cos(a), sin(a))) - 2.35 - s.slide) * 5, -1, 1)
+			elif person: push = clampf(Vector2(lean(s, "left", "right"), lean(s, "fwd", "back")).dot(Vector2(cos(a), sin(a))) * 1.5, -1, 1)
+			else: push = _dodge(s)
+			s.slide = clampf(s.slide + push * STEP * tu("dodge"), -SLIDE, SLIDE)
 			continue
+		if thrown: continue
 		var hold := false
 		var turn_to := 0.0
-		if s.p.human and not G.auto:
+		if person:
 			hold = holding_(s) and not swept()
 			var v := Vector2(lean(s, "left", "right"), lean(s, "fwd", "back"))
 			var side := _way(s).orthogonal() * -1.0
@@ -91,36 +130,48 @@ func tick() -> void:
 			hold = b[0]
 			turn_to = b[1]
 		s.aim = clampf(s.aim + turn_to * STEP * 1.1, -.62, .62)
+		if now > till: hold = false
 		if hold:
 			if not s.up: s.clock = 0.0
 			s.up = true
 			s.clock += STEP / 1.15 * tu("charge")
 			# up to the top and back down again, for as long as you hold it
 			s.power = pingpong(s.clock, 1.0)
-		elif s.up:
+		elif s.up or now > till:
 			s.up = false
 			_throw(s)
+
+## A bot sees the mark coming for its cup, a moment late, and slides the other way.
+func _dodge(s: Dictionary) -> float:
+	var t: Dictionary = S[who_]
+	if now > s.lag_:
+		s.lag_ = now + randf_range(.25, .6) * skill01(1.5, .8)
+		var me_ := _cup(s.p.slot, now + .4)
+		var mark: Vector2 = _spot(t) if t.power > .02 or thrown else Vector2(99, 99)
+		if mark.distance_to(me_) < 1.5:
+			var out_ := (me_ - MID).normalized()
+			s.go_ = signf((me_ - mark).dot(out_)) if randf() < skill01(.45, .85) else 0.0
+			if s.go_ * s.slide > SLIDE * .9: s.go_ = -s.go_
+		else: s.go_ = [-1.0, 0.0, 0.0, 1.0].pick_random()
+	return s.go_
 
 ## Pick a cup, work out where it will be, and let go when the mark is on it.
 func _bot(s: Dictionary) -> Array:
 	if s.want == -9:
 		if now < s.next: return [false, 0.0]
-		var l := S.filter(func(o): return o != s)
-		l.sort_custom(func(a, b): return a.score < b.score)
-		s.want = 4 if randf() < skill01(.12, .3) else l[0 if randf() < .3 + .3 * skill() else randi() % 3].p.slot
-		s.off = Vector2.from_angle(randf() * TAU) * absf(randfn(0, skill01(.75, .42)))
-		s.stop = now + 3.2
+		var l := _in().filter(func(o): return o != s)
+		l.sort_custom(func(a, b): return a.lives > b.lives)
+		s.want = 4 if randf() < skill01(.12, .28) else l[0 if randf() < .3 + .3 * skill() else randi() % l.size()].p.slot
+		s.off = Vector2.from_angle(randf() * TAU) * absf(randfn(0, skill01(.62, .3)))
+		s.stop = now + 4.0
 	var to: Vector2 = _cup(s.want, now + FLY) + s.off
 	var want := wrapf((to - _from(s)).angle() - (MID - Vector2(s.x, s.z)).angle(), -PI, PI)
 	var d: float = want - s.aim
-	if s.up and s.clock > .12 and _spot(s).distance_to(to) < .24 or now > s.stop:
-		s.want = -9
-		s.next = now + randf_range(.2, skill01(1.7, .8))
-		return [false, 0.0]
+	if s.up and s.clock > .3 and _spot(s).distance_to(to) < .24 or now > s.stop: return [false, 0.0]
 	return [true, signf(d) if absf(d) > .03 else 0.0]
 
 func _throw(s: Dictionary) -> void:
-	s.busy = now + FLY + tu("wait")
+	thrown = true
 	var p := _spot(s)
 	N.req("throw", [s.p.slot, snappedf(now, .001), snappedf(p.x, .01), snappedf(p.y, .01)])
 
@@ -129,6 +180,7 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(plate): return
 	plate.rotation.y = -_angle(now)
 	for i in cups:
+		if i < 4 and not S[i].has("slide"): continue
 		var a: float = i * TAU / SPOTS
 		cups[i].position = Vector3(cos(a), 0, sin(a)) * _out(i, now) + Vector3(0, .16, 0)
 	for b in balls.duplicate():
@@ -143,10 +195,11 @@ func _process(dt: float) -> void:
 			continue
 		balls.erase(b)
 		b.n.queue_free()
-		if N.drives(b.s.p) and live: N.req("land", [b.s.p.slot, _under(Vector2(b.to.x, b.to.z), b.t + FLY), snappedf(b.to.x, .01), snappedf(b.to.z, .01)])
+		if N.drives(b.s.p) and live and not landed: N.req("land", [b.s.p.slot, _under(Vector2(b.to.x, b.to.z), b.t + FLY), snappedf(b.to.x, .01), snappedf(b.to.z, .01)])
 
 func allow(n: String, a: Array) -> bool:
-	if n in ["land", "throw"]: return live and not over_
+	if n == "throw": return live and a[0] == who_ and balls.is_empty() and not landed
+	if n == "land": return live and a[0] == who_ and not landed
 	return super(n, a)
 
 func on_ev(n: String, a: Array) -> void:
@@ -154,6 +207,7 @@ func on_ev(n: String, a: Array) -> void:
 	match n:
 		"throw":
 			var s: Dictionary = S[a[0]]
+			thrown = true
 			var b := Kit.grp(W)
 			Kit.add(b, Kit.ball(), Kit.paint("ffffff", "e6cfae"), Vector3.ZERO, .24, {line = .003})
 			var f := _from(s)
@@ -162,11 +216,13 @@ func on_ev(n: String, a: Array) -> void:
 			s.g.pop(6)
 			G.sfx("swish", 1.2)
 		"land":
+			landed = true
 			var by: Dictionary = S[a[0]]
 			var to: int = a[1]
 			var p := Vector3(a[2], .62, a[3])
 			if to < 0:
 				G.sfx("step", .8)
+				pop("Missed!", by.x, by.z, Color("ff8d74"), .3)
 				Fx.burst(W, p, ["fff0d0"], 4, 2.4, .08, .45)
 				return
 			Fx.burst(W, p + Vector3(0, .7, 0), ["ffb81c", "fff0d0"], 18 if to == 4 else 9, 6.0 if to == 4 else 4.0, .12, .45)
@@ -176,36 +232,61 @@ func on_ev(n: String, a: Array) -> void:
 				pop("Everyone else!", by.x, by.z, G.loud(by.p), .3)
 				G.sfx("win", 1.2)
 				kick(.16)
-			_land(S.filter(func(s): return s != by) if to == 4 else [S[to]])
-		"end": over_ = true
+			_land(_in().filter(func(s): return s != by) if to == 4 else [S[to]])
 
 func _land(l: Array) -> void:
+	var out_ := []
 	for s in l:
-		s.score += 1
+		s.lives -= 1
+		s.mug_ = 1.0 - s.lives / float(_lives())
 		s.sip_ = .9
-		s.hot = true
-		s.lit = now
 		s.g.pop(-8)
-		if s.p.human: kick(.1)
-		pop("+1", s.x, s.z, Color("ff8d74"), .5)
+		if s.p.human:
+			kick(.1)
+			G.buzz(s.p)
+		if s.lives > 0:
+			pop("One left!" if s.lives == 1 else "Drink!", s.x, s.z, Color("ff8d74"), .5)
+			continue
+		out_.append(s)
+		s.g.mood = "sad"
+		pop("Out!", s.x, s.z, Color("ff8d74"), .5)
+		# the cup comes off the table
+		var n: Node3D = cups[s.p.slot]
+		var tw := n.create_tween()
+		tw.tween_property(n, "scale", Vector3.ONE * 1.25, .12)
+		tw.tween_property(n, "scale", Vector3.ONE * .02, .25).set_ease(Tween.EASE_IN)
+		tw.tween_callback(n.hide)
 	G.sfx("gulp")
-	var stamp := now
-	await wait(1.0)
-	for s in l: if s.lit <= stamp: s.hot = false
+	if out_:
+		G.sfx("sad")
+		out_.sort_custom(func(a, b): return a.hits_ < b.hits_)
+		gone.append_array(out_)
+		for s in _in(): s.score += out_.size()
+		Dress.say(top, "You're out!" if out_.size() == 1 and you(out_[0]) else "%s is out!" % out_[0].p.name if out_.size() == 1 else "%d of you are out!" % out_.size())
 
-func pack(s: Dictionary) -> Array: return [snappedf(s.get("power", 0.0), .01), snappedf(s.get("aim", 0.0), .01)]
+func pack(s: Dictionary) -> Array: return [snappedf(s.get("power", 0.0), .01), snappedf(s.get("aim", 0.0), .01), snappedf(s.get("slide", 0.0), .01)]
 func _ghost(s: Dictionary, dt: float) -> void:
 	var r := N.read(s.p.slot, dt)
 	if r.is_empty() or not s.has("power"): return
 	s.power = lerpf(r[0][0], r[1][0], r[2])
 	s.aim = lerpf(r[0][1], r[1][1], r[2])
+	s.slide = lerpf(r[0][2], r[1][2], r[2])
 
+func arrow(s: Dictionary, c: Color) -> void: if s.get("lives", 1) > 0: super(s, c)
 func draw_on() -> void:
-	if not live: return
-	for s in S:
-		if not s.has("power") or s.busy > now: continue
-		var mine: bool = s in locals()
-		if not mine and s.power <= .01: continue
+	if not live or who_ < 0: return
+	for s in S: if s.lives <= 0:
+		var c := at(spot(s) + Vector3(0, 2.9, 0))
+		UI.cut(ui, Rect2(c.x - 34, c.y - 18, 68, 36), UI.CREAM, s.p.slot, 4)
+		UI.text(ui, "Out", c, 23, UI.INK)
+	# which cup is yours, when it is somebody else's throw
+	for s in locals(): if s.lives > 0 and s.p.slot != who_:
+		var q := _cup(s.p.slot, now)
+		pointer(at(Vector3(q.x, 2.0, q.y)) + Vector2(0, sin(now * 7) * 3), s, G.colour(s.p))
+	if turns < 4 and locals().any(func(s): return s.lives > 0 and s.p.slot != who_) and not thrown: tip("Slide your cup out of the way")
+	for s in [S[who_]]:
+		if thrown: continue
+		var mine := true
 		# a dotted line across the table, and a mark where it comes down. The harder you charge the further it goes
 		var f := _from(s)
 		var p := _spot(s)

@@ -137,30 +137,42 @@ func _grass(c: Dictionary) -> void:
 	for i in 8: lay.call(Kit.rrect(1.42, 11.9, .3), "43994f", -9.94 + i * 2.84, -.008, 0)
 	# the fairway: one smooth ribbon from the tee to the hole, mown the other way
 	var way := Curve2D.new()
-	var l: Array = [c.tee] + c.way
-	for i in l.size():
-		var p := Vector2(l[i][0], l[i][1] * flip)
-		var a := Vector2(l[maxi(0, i - 1)][0], l[maxi(0, i - 1)][1] * flip)
-		var b := Vector2(l[mini(l.size() - 1, i + 1)][0], l[mini(l.size() - 1, i + 1)][1] * flip)
-		way.add_point(p, (a - b) * .17, (b - a) * .17)
+	var bends := PackedVector2Array()
+	for q in [c.tee] + c.way: bends.append(Vector2(q[0], q[1] * flip))
+	# round every corner off, and again, until there are none
+	for k in 4:
+		var soft := PackedVector2Array([bends[0]])
+		for i in bends.size() - 1: soft.append_array([bends[i].lerp(bends[i + 1], .25), bends[i].lerp(bends[i + 1], .75)])
+		soft.append(bends[-1])
+		bends = soft
+	for p in bends: way.add_point(p)
 	var long := way.get_baked_length()
-	var n := int(long / .32)
+	var n := int(long / .2)
 	var line := PackedVector2Array()
 	for i in n + 1: line.append(way.sample_baked(long * i / n) * Vector2(1, -1))
 	# worked out large and shrunk again, or the round corners come out as three straight cuts
 	var band := func(r: float) -> Array: return Geometry2D.offset_polyline(Transform2D(0, Vector2(100, 100), 0, Vector2.ZERO) * line, r * 100, Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND).map(func(q): return Transform2D(0, Vector2(.01, .01), 0, Vector2.ZERO) * q)
-	var fair: Array = band.call(1.24)
-	for q in band.call(1.36): lay.call(q, "3a8a48", 0, -.004, 0)
-	for q in fair: lay.call(q, "62b85e", 0, -.001, 0)
-	# the mown stripes stop at the edge of the fairway
-	for i in n / 2:
-		var u := long * (i * 2 + 1) / n
-		if i % 4 > 1: continue
-		var p := way.sample_baked(u)
-		var d := (way.sample_baked(minf(long, u + .1)) - way.sample_baked(maxf(0, u - .1))).angle()
-		var stripe := PackedVector2Array()
-		for q in Kit.rrect(.62, 2.6, .1): stripe.append(q.rotated(-d) + Vector2(p.x, -p.y))
-		for f in fair: for q in Geometry2D.intersect_polygons(stripe, f): lay.call(q, "70c468", 0, .002, 0)
+	var fair: Array = band.call(1.22)
+	# a dark edge, a collar of longer grass, then the fairway itself
+	for q in band.call(1.62): lay.call(q, "35824a", 0, -.005, 0)
+	for q in band.call(1.54): lay.call(q, "55ae58", 0, -.003, 0)
+	for q in fair: lay.call(q, "66bf60", 0, -.001, 0)
+	# mown in a check: two lanes side by side, each light where the other is dark
+	var blocks := maxi(4, roundi(long / 1.15))
+	for i in blocks:
+		for side in [-1, 1]:
+			if (i + int(side > 0)) % 2: continue
+			var a_ := PackedVector2Array()
+			var b_ := PackedVector2Array()
+			for k in 7:
+				var u := long * (i + k / 6.0) / blocks
+				var p := way.sample_baked(u)
+				var d: Vector2 = (way.sample_baked(minf(long, u + .12)) - way.sample_baked(maxf(0, u - .12))).normalized().orthogonal() * float(side)
+				a_.append(p * Vector2(1, -1))
+				b_.append((p + d * 1.4) * Vector2(1, -1))
+			b_.reverse()
+			a_.append_array(b_)
+			for f in fair: for q in Geometry2D.intersect_polygons(a_, f): lay.call(q, "84d672", 0, .002, 0)
 	# the putting green, in rings
 	for q in [[2.05, "3a8a48"], [1.95, "8ad476"], [1.45, "7cca6c"]]: lay.call(Kit.ell(q[0], q[0] * .92, 40), q[1], cup.x, .004 + (2.05 - q[0]) * .004, cup.y)
 	for q in sands:
@@ -182,7 +194,7 @@ func _grass(c: Dictionary) -> void:
 	for tries in 300:
 		if left < 1: break
 		var p := Vector2(r.randf_range(-10.6, 10.6), r.randf_range(-5.3, 5.3))
-		if way.get_closest_point(p).distance_to(p) < 1.75 or p.distance_to(cup) < 2.3: continue
+		if way.get_closest_point(p).distance_to(p) < 1.95 or p.distance_to(cup) < 2.3: continue
 		if (walls + pools).any(func(q): return p.x > q[0] - .5 and p.x < q[1] + .5 and p.y > q[2] - .5 and p.y < q[3] + .5): continue
 		if sands.any(func(q): return absf(p.x - q[0]) < q[2] + .5 and absf(p.y - q[1]) < q[3] + .5): continue
 		if grown.any(func(q): return p.distance_to(q) < .7): continue

@@ -4,6 +4,7 @@ star fff0d0 12102a ffb81c     # the ribs across the jukebox, made to wrap round 
 rackem fff0d0 12102a ffb81c   # the same jukebox, its star and the end of its arm
 barfight ffd35c a83e2e        # a car headlight, rooftops standing in front of each other
 topshelf c8a890 201148        # stars twinkling, rooftops standing in front of each other
+topshelf2 c8a890 201148       # the same
 pubgolf 2f7a3e 3a8a48 ffb81c  # sand and the green lie across the fairway; windmill sail
 conga fff0d0                  # the mouths of the cups, each on its own cup
 usual 12102a                  # the olive on a stick

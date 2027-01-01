@@ -28,7 +28,7 @@ const SUITS := {title = "theme", select = "theme", setup = "theme", online = "ro
 	conga = "party", laststool = "party", badbatch = "torch", barfight = "getaway", barfight2 = "mambo", stumble = "torch", bullseye = "booth", poolsharks = "palms", poolsharks2 = "palms", tower = "booth", lastcall = "vacancy", usual = "chacha", pour = "booth", topshelf = "vacancy",
 	barcrawl = "party", kegking = "mambo", barslide = "chacha", tabdodgers = "vacancy", bouncer = "getaway", shakeit = "torch", traychic = "chacha", maze = "getaway", corkpop = "mambo", bus = "palms", rocks = "rocket",
 	flipcup = "party", flipcup2 = "rocket", kingscup = "booth", rackem = "vacancy", ragecage = "mambo", pubgolf = "palms", rings = "party", walkline = "booth", walkline2 = "booth", threeleg = "chacha", mexico = "chacha", pyramid = "palms", spoons = "chacha", governor = "vacancy", medusa = "torch", nailedit = "mambo", horserace = "getaway", baseball = "party", chandelier = "booth", fakeid = "getaway",
-	highnoon = "torch", lastolive = "booth", pourdecisions = "vacancy", blindbar = "chacha", champagne = "booth", bill = "chacha", dancefloor = "party", cartderby = "getaway", hangover = "palms"}
+	highnoon = "torch", lastolive = "booth", pourdecisions = "vacancy", blindbar = "chacha", champagne = "booth", bubbly = "vacancy", topshelf2 = "party", bill = "chacha", dancefloor = "party", cartderby = "getaway", hangover = "palms"}
 var screen: Node
 var busy := false
 var pace := 1.0           ## normal game speed; tests raise it

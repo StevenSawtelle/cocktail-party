@@ -39,6 +39,7 @@ var loose := []         ## things falling or flying: {x, y, vx, vy, r, node, by}
 var _part := 0.0        ## how far we are between two steps, so motion is smooth on any screen
 var _eye0 := Vector2.ZERO
 
+var full_jump := false    ## every jump goes all the way up, however short the press
 func scene(w: float, h: float) -> void:
 	wide = w
 	high = h
@@ -275,7 +276,7 @@ func _move(s: Dictionary, i: Dictionary) -> void:
 		s.merge({buf = 0.0, coy = 0.0, on = {}, jmp = true}, true)
 		s.g.pop(5)
 		if s.p.human: G.sfx("jump")
-	if s.jmp and s.vy > 0 and not i.get("held", false):
+	if s.jmp and s.vy > 0 and not i.get("held", false) and not full_jump:
 		s.vy *= .5
 		s.jmp = false
 	if i.get("down", false) and grounded and s.on and not s.on.solid and s.on.r == 0:
@@ -297,7 +298,7 @@ func _move(s: Dictionary, i: Dictionary) -> void:
 				hurt(s, o, s.face * 11.5 * tv("push"), 5.5 * minf(1, tv("push")), tv("daze", .38), "shove")
 	# a touch of hang time at the top of a jump, for steering
 	var pull := UP if s.vy > 0 else DOWN
-	if absf(s.vy) < 1.8 and i.get("held", false): pull = UP * .62
+	if absf(s.vy) < 1.8 and (full_jump or i.get("held", false)): pull = UP * .62
 	s.vy = maxf(s.vy - pull * STEP, -19)
 	s.py = s.y
 	s.x += s.vx * STEP

@@ -144,8 +144,11 @@ func _glass(who: int, big: bool) -> Dictionary:
 	Kit.add(n, Kit.lathe([[.57, h * .5], [.575, h * .72]], 26), Kit.flat(c), Vector3.ZERO, 1.0, {line = .0})
 	var ring := Kit.ring(.32 if big else .27, .075)
 	Kit.add(n, ring, Kit.flat("ffd98a"), Vector3(-.72, h * .5, 0), Vector3(1, 1.15, 1), {line = .003})
-	# its shadow on the bar, above every colour painted there
-	Kit.add(n, Kit.lathe([[.94, .05], [0, .05]], 30), Kit.flat("5a2210"), Vector3(.1, 0, .1), 1.0, {line = 0.0})
+	# its shadow lies flat on the bar, whatever the mug leaning over it does
+	var shade := Kit.grp(W)
+	Kit.add(shade, Kit.lathe([[.96, 0], [0, 0]], 36), Kit.flat("2a0c10", .42), Vector3.ZERO, 1.0, {line = 0.0})
+	shade.scale.z = .8
+	n.tree_exiting.connect(func(): if is_instance_valid(shade): shade.queue_free())
 	Kit.bake(n)
 	var foam := Kit.grp(n, 0, h, 0)
 	var white := Kit.paint("fffaf0", "e8c890")
@@ -155,7 +158,7 @@ func _glass(who: int, big: bool) -> Dictionary:
 	for i in 6: Kit.add(foam, Kit.ball(), white, Vector3(cos(i * TAU / 6 + .3) * .39, .14, sin(i * TAU / 6 + .3) * .39), Vector3(.225, .18, .225), {line = .0035})
 	Kit.add(foam, Kit.ball(), white, Vector3(0, .22, 0), Vector3(.29, .23, .29), {line = .0035})
 	Kit.bake(foam)
-	return {who = who, x = LEFT, z = 0.0, vx = 0.0, vz = 0.0, y = 0.0, vy = 0.0, n = n, off = false, big = big, gold = false, foam = foam, spin = 0.0, slosh = 0.0, old = 0.0}
+	return {shade = shade, who = who, x = LEFT, z = 0.0, vx = 0.0, vz = 0.0, y = 0.0, vy = 0.0, n = n, off = false, big = big, gold = false, foam = foam, spin = 0.0, slosh = 0.0, old = 0.0}
 
 ## The shover stands behind the glass. Everyone else watches from the back counter.
 func _seats() -> void:
@@ -400,6 +403,8 @@ func _process(dt: float) -> void:
 		q.old = lerpf(q.old, v, minf(1, dt * 14))
 		q.foam.rotation.z = -q.slosh
 		q.n.position = Vector3(q.x, q.y, q.z)
+		q.shade.position = Vector3(q.x + .14, .06, q.z + .1)
+		q.shade.visible = not q.off and q.n.visible
 		q.n.rotation.z = clampf(q.y * .3, -1.5, 0) - (clampf(v * .008, 0, .1) if not q.off else 0.0)
 		if v > 1.2 and not q.off and trail <= 0:
 			# a wet trail that dries behind it

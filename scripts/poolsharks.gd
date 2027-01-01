@@ -300,7 +300,7 @@ func _bot(s: Dictionary) -> void:
 	say(s, [snappedf(ang, .0001), snappedf(clampf(.22 + far * .055 + randf_range(-.08, .1), .2, 1), .001)])
 
 func arrow(_s: Dictionary, _c: Color) -> void: pass
-## Arrowheads run ahead of you, as far as the first thing in the way. They fill up as the power does.
+## Arrowheads run ahead of you, always the same length, whatever is in the way. They fill up as the power does.
 const HEAD := [Vector2(-.3, -.3), Vector2(.0, -.3), Vector2(.3, 0), Vector2(.0, .3), Vector2(-.3, .3), Vector2(.0, 0)]
 func draw_on() -> void:
 	if not open_: return
@@ -308,18 +308,10 @@ func draw_on() -> void:
 		if said.has(s.p.slot) or s.p.slot not in up_now: continue
 		var b: Dictionary = bodies[s.p.slot]
 		var v := Vector2.from_angle(s.ang)
-		var most := 7.4
-		for o in bodies: if not o.gone and o != b:
-			var d: Vector2 = o.p - b.p
-			var along := d.dot(v)
-			var off := absf(d.dot(v.orthogonal()))
-			if along > 0 and off < o.r + ME: most = minf(most, along - sqrt(pow(o.r + ME, 2) - off * off))
 		var l := []
 		for i in 9:
 			var u := 1.25 + i * .72
-			var p: Vector2 = b.p + v * u
-			if i and u > most - .1 or absf(p.x) > HALF.x - .2 or absf(p.y) > HALF.y - .2: break
-			l.append(p)
+			l.append(b.p + v * u)
 		var full: float = s.pow * l.size() if s.held_ >= 0 else 0.0
 		for i in l.size():
 			var put_ := func(p: PackedVector2Array) -> PackedVector2Array:

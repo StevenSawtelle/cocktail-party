@@ -127,7 +127,7 @@ func _guest(k: int, n: int) -> void:
 	board = {}
 	var real: bool = guest.flaw == ""
 	_stamp(real)
-	Dress.say(top, "In you go!" if real else {age = "Too young!", face = "That is not them!", exp = "Out of date!", name = "Wrong name!", state = "Not from %s!" % banned, barred = "Barred!"}[guest.flaw])
+	Dress.say(top, "In you go!" if real else {age = "Too young!", face = "That is not them!", exp = "Out of date!", name = "Wrong name!", state = "Not from %s!" % banned, barred = "That face is barred!"}[guest.flaw])
 	G.sfx("hit", 1.3)
 	kick(.1)
 	if g_: g_.mood = "happy" if real else "sad"
@@ -283,16 +283,19 @@ func _rule_up(r: String) -> void:
 	var i := rules.size() - 1
 	var n := Kit.grp(chalk, 0, 1.45 - i * .84, .2)
 	lines[r] = n
-	var t: String = {age = "Born by 14 Jul 1941", face = "Photo must match", exp = "Not out of date", name = "Name must match", state = "Nobody from %s" % banned, barred = "Barred:"}[r]
+	var t: String = {age = "Born by 14 Jul 1941", face = "Photo must match", exp = "Not out of date", name = "Name must match", state = "Nobody from %s" % banned, barred = "Barred face:"}[r]
 	Kit.paper(n, Kit.ell(.24, .24, 20), "ffb81c", Vector3(-2.35, 0, 0))
 	Kit.text3(n, str(i + 1), .34, Kit.INK, Vector3(-2.35, .01, .02))
 	var l := Kit.text3(n, t, .37, "fff0d0", Vector3(-1.95, 0, .02))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	if r == "barred":
-		var p := Garnish.make(n, barred, Vector3(.0, -.5, .1), .3)
+		# a wanted picture, and no name: the name on a card is never the character's own
+		var w := Kit.grp(n, 1.55, -.34, .03)
+		w.rotation.z = -.06
+		Kit.paper(w, Kit.rrect(1.62, 1.62, .1), Kit.INK)
+		Kit.paper(w, Kit.rrect(1.5, 1.5, .07), "ff8d74", Vector3(0, 0, .01))
+		var p := Garnish.make(w, barred, Vector3(0, -.66, .12), .42)
 		p.process_mode = Node.PROCESS_MODE_DISABLED
-		var x := Kit.text3(n, Garnish.CAST[barred].n, .37, "ff8d74", Vector3(.52, 0, .02))
-		x.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	n.scale = Vector3(1, .05, 1)
 	create_tween().tween_property(n, "scale", Vector3.ONE, .35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

@@ -129,7 +129,7 @@ static func all() -> Array:
 		var n: String = c.n
 		out.append(["hi_%d" % i, n + ": picked", "%s. %s" % [n, c.line], "Characters"])
 		for k in 4: out.append(["%s_%d" % [PART[k][0], i], "%s: %s" % [n, PART[k][1]], CREW[i][k], "Characters"])
-	for q in Mini.LIST: out.append(["g_" + q.get("voice", q.id), q.name, q.name + "!", "Game names"])
+	for q in Mini.LIST: if not q.has("off"): out.append(["g_" + q.get("voice", q.id), q.name, q.name + "!", "Game names"])
 	_all = out
 	return out
 

@@ -1268,7 +1268,7 @@ func _next_mini() -> void:
 	deal_ = {kind = "game", t = 0.0, id = next, face = [m.name, m.how]}
 	var gap := .06
 	while gap < .3:
-		deal_.id = Mini.LIST[G._dice.randi() % Mini.LIST.size()].id
+		deal_.id = Mini.fits()[G._dice.randi() % Mini.fits().size()].id
 		deal_.on = false
 		G.sfx("tick", 1.3)
 		await wait(gap)

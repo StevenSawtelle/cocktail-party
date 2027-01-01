@@ -1,6 +1,6 @@
 extends Parlor
 ## Bullseye. A dartboard each and one clock for everybody. A line slides across your board: press to stop it. Another slides
-## up and down: press again, and the dart flies to where they cross. Then straight on to the next, as many as you can.
+## up and down: press again, and the dart flies to where they cross. You get so many darts, so make them count.
 const R := 1.72          ## how big a board is
 const Y := 3.75          ## and how high it hangs
 const Z := -3.4
@@ -27,10 +27,10 @@ func _play() -> void:
 	_room()
 	for i in 4:
 		put(S[i], bx(i), 1.7)
-		S[i].merge({score = 0, card = "", still = true, big = 1.2, dx = .1, dz = .6, sip_ = 0.0, hot = false, near_ = 0.0, ax = null, ay = null, n = 0, stuck_ = [], ready_ = 0.0, move_ = [], since = 0.0, bot_ = null}, true)
+		S[i].merge({score = 0, card = "", still = true, big = 1.2, dx = .1, dz = .6, sip_ = 0.0, hot = false, near_ = 0.0, ax = null, ay = null, n = 0, thrown = 0, stuck_ = [], ready_ = 0.0, move_ = [], since = 0.0, bot_ = null}, true)
 		S[i].g.mood = "idle"
 	for s in S: _next(s)
-	await countdown("Throw as many as you can")
+	await countdown("%d darts each" % _each())
 	began = await N.meet("throw")
 	for s in S: s.since = N.clock()
 	live = true
@@ -38,16 +38,19 @@ func _play() -> void:
 	while not over_:
 		await get_tree().process_frame
 		var left: float = tu("time") - (N.clock() - began)
-		drain(maxf(0, left), tu("time"))
-		if N.boss and left <= 0: N.tell("shut", [])
+		# the clock only shows itself near the end, for anybody who is still thinking about it
+		if left < 10: drain(maxf(0, left), 10)
+		if N.boss and (left <= 0 or S.all(func(s): return s.thrown >= _each())): N.tell("shut", [])
 	live = false
-	Dress.say(top, "Time!")
+	Dress.say(top, "That's all the darts!")
 	G.sfx("ding", .8)
 	await wait(1.5)
 	var most: int = S.map(func(s): return s.score).max()
 	for s in S: s.g.mood = "happy" if s.score == most and most > 0 else "idle"
 	await wait(.6)
 	rank()
+
+func _each() -> int: return int(tu("darts"))
 
 ## New lines for the next dart: never the same speed or starting place twice.
 func _next(s: Dictionary) -> void:
@@ -98,10 +101,11 @@ func on_ev(n: String, a: Array) -> void:
 	var s: Dictionary = S[a[0]]
 	var p := Vector2(a[2], a[3])
 	s.score += worth(p)
+	s.thrown += 1
 	s.near_ += maxf(0, 1.2 - p.length())
 	var d := _dart_in(s)
 	s.stuck_.append(d)
-	if s.stuck_.size() > STUCK:
+	if s.stuck_.size() > maxi(STUCK, _each()):
 		var old: Node3D = s.stuck_.pop_front()
 		var fall := create_tween()
 		fall.tween_property(old, "position:y", old.position.y - 7, .45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
@@ -130,12 +134,12 @@ func _process(dt: float) -> void:
 	for i in 4:
 		var s: Dictionary = S[i]
 		if s.get("move_", []).is_empty(): continue
-		var on_: bool = live and not over_ and N.drives(s.p) and N.clock() >= s.ready_
+		var on_: bool = live and not over_ and N.drives(s.p) and s.n < _each() and N.clock() >= s.ready_
 		if on_ and s.ready_ > 0 and s.since < s.ready_: s.since = s.ready_
 		if on_ and not G._pause:
 			if not s.p.human or G.auto: _bot_play(s)
 			elif not swept() and tapped(s) and N.clock() - began > .25: _press(s)
-			on_ = N.clock() >= s.ready_
+			on_ = N.clock() >= s.ready_ and s.n < _each()
 		bars[i][0].visible = on_
 		bars[i][1].visible = on_ and s.ax != null
 		if not on_: continue
@@ -144,7 +148,16 @@ func _process(dt: float) -> void:
 
 func arrow(_s: Dictionary, _c: Color) -> void: pass
 func draw_on() -> void:
-	if live: for s in locals(): pointer(at(spot(s) + Vector3(0, 1.95 * s.big, 0)) + Vector2(0, sin(now * 6) * 3), s, G.colour(s.p))
+	if live or phase == "count": for i in S.size():
+		# the darts you have left, in a row under your board
+		var many := _each()
+		for k in many:
+			var c := at(Vector3(bx(i) + (k - (many - 1) / 2.0) * .36, Y - 2.52, Z + .1))
+			var gone_: bool = k >= many - S[i].get("thrown", 0)
+			var dart := PackedVector2Array([c + Vector2(-3.5, -13), c + Vector2(3.5, -13), c + Vector2(6, 4), c + Vector2(0, 14), c + Vector2(-6, 4)])
+			for q in Geometry2D.offset_polygon(dart, 3.0): ui.draw_colored_polygon(q, UI.INK)
+			ui.draw_colored_polygon(dart, Color("6a3326") if gone_ else G.loud(S[i].p))
+	if live: for s in locals(): if s.n < _each(): pointer(at(spot(s) + Vector3(0, 1.95 * s.big, 0)) + Vector2(0, sin(now * 6) * 3), s, G.colour(s.p))
 
 ## A dart, seen nearly end on: the point goes in and the flights stand up and out toward you.
 func _dart_in(s: Dictionary) -> Node3D:

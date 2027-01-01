@@ -14,14 +14,15 @@ const LIST := [
 	{id = "barfight", name = "Bar Fight", how = "Knock everyone off the motel roof.", feel = "Brawl", sips = 1},
 	{id = "barfight2", name = "Bar Fight 2", how = "Same roof. Now everybody has a power.", feel = "Brawl", sips = 1},
 	{id = "stumble", name = "Stumble Home", how = "Find your room. The floor will not help.", feel = "Maze", sips = 1},
-	{id = "bullseye", name = "Bullseye", how = "Stop two lines. Throw all you can.", feel = "Timing", sips = 1},
+	{id = "bullseye", name = "Bullseye", how = "Stop two lines. Ten darts each.", feel = "Timing", sips = 1},
 	{id = "poolsharks", name = "Pool Sharks", how = "You are the cue ball. Sink your friends.", feel = "Aiming", sips = 1},
 	{id = "poolsharks2", name = "Pool Sharks 2", how = "Pool Sharks, one shot at a time.", feel = "Aiming", sips = 1},
 	{id = "tower", name = "Tipsy Tower", how = "Stack a shot. Topple the tower and you are out.", feel = "Timing", sips = 1},
 	{id = "lastcall", name = "Last Call", how = "Pour fast. Some rings disappear.", feel = "Pouring", sips = 1, alone = true},
 	{id = "usual", name = "The Usual", how = "Remember your order. Worst drink is out.", feel = "Memory", sips = 1, alone = true},
-	{id = "pour", name = "Perfect Pour", how = "Five pours. Stop at the ring.", feel = "Pouring", sips = 1},
+	{id = "pour", name = "Perfect Pour", how = "Five pours. Stop at the ring.", feel = "Pouring", sips = 1, off = true},
 	{id = "topshelf", name = "Top Shelf", how = "Climb the back bar. Stay above the spill.", feel = "Climbing", sips = 1},
+	{id = "topshelf2", name = "Top Shelf 2", how = "Top Shelf, but every jump is the same.", feel = "Climbing", sips = 1, trial = true},
 	{id = "barcrawl", name = "Bar Crawl", how = "Set a trap. Then race to the door.", feel = "Racing", sips = 1},
 	{id = "kegking", name = "Keg King", how = "One holds the top. Three climb up.", feel = "Brawl", sips = 1, side = "solo"},
 	{id = "barslide", name = "Bar Slide", how = "Slide your beer to the edge. Not over it.", feel = "Aiming", sips = 1},
@@ -45,7 +46,7 @@ const LIST := [
 	{id = "walkline2", name = "Walk the Line 2", how = "The same walk from memory. No shoving.", feel = "Memory", sips = 1},
 	{id = "threeleg", name = "Three-Legged Bar Crawl", how = "Tied at the ankle. Step together.", feel = "Teamwork", sips = 1, side = "duo", pair = true},
 	{id = "fakeid", name = "Fake ID", how = "Check the card. In, or out?", feel = "Spot the fake", sips = 1},
-	{id = "chandelier", name = "Chandelier", how = "Bounce your ball into their cup.", feel = "Aim", sips = 1},
+	{id = "chandelier", name = "Chandelier", how = "One ball, one throw. Last cup standing.", feel = "Aim", sips = 1},
 	{id = "nailedit", name = "Tap the Keg", how = "Swing the mallet, let the beer out.", feel = "Timing", sips = 1},
 	{id = "mexico", name = "Mexico", how = "Keep it, or roll again?", feel = "Dice", sips = 1},
 	{id = "baseball", name = "Baseball", how = "Four cups, two teams, one bat.", feel = "Timing", sips = 1, side = "duo"},
@@ -56,9 +57,10 @@ const LIST := [
 	{id = "pyramid", name = "Pyramid", how = "Remember your own three cards.", feel = "Memory", sips = 1},
 	{id = "highnoon", name = "High Noon", how = "Face to face. Pop your cork on Draw.", feel = "Quick reactions", sips = 1, side = "duel", trial = true},
 	{id = "lastolive", name = "Last Olive", how = "Hook it, then haul it out.", feel = "Fencing", sips = 1, side = "duel", trial = true},
-	{id = "pourdecisions", name = "Pour Decisions", how = "One glass. Everybody pours. Who lets go?", feel = "Nerve", sips = 1, trial = true},
+	{id = "pourdecisions", name = "Pour Decisions", how = "One glass. Everybody pours. Who lets go?", feel = "Nerve", sips = 1, trial = true, off = true},
 	{id = "blindbar", name = "Blind Bartender", how = "One hides the shot. Everybody else hunts it.", feel = "Sharp eyes", sips = 1, trial = true},
-	{id = "champagne", name = "Champagne Tower", how = "Fill the most glasses. Spill none.", feel = "Pouring", sips = 1, trial = true},
+	{id = "champagne", name = "Champagne Tower", how = "Fill the most glasses. Spill none.", feel = "Pouring", sips = 1, trial = true, off = true},
+	{id = "bubbly", name = "Bubbling Over", how = "Fill your tower. Not one drop over.", feel = "Pouring", sips = 1, trial = true},
 	{id = "bill", name = "Last One Paying", how = "Holding the bill pays. Until it doesn't.", feel = "Hot potato", sips = 1, trial = true},
 	{id = "dancefloor", name = "Dance Floor Freeze", how = "Everybody looks the same. Four are real.", feel = "Bluffing", sips = 1, alone = true, trial = true},
 	{id = "cartderby", name = "Shopping Cart Derby", how = "One steers, one pushes. Downhill.", feel = "Teamwork", sips = 1, side = "duo", pair = true, trial = true},
@@ -77,8 +79,9 @@ const HELP := {
 	pourdecisions = {goal = "Pour the most without a spill", tips = ["You all pour into the same glass", "Let go to keep what you poured", "Still pouring when it spills? Nothing. Last to let go gets 3 more"], keys = [["Space or click", "A", "Hold to pour"]]},
 	blindbar = {goal = "Follow the shot. Then hide it yourself", tips = ["Everybody picks at once. Find it for a point", "In the middle, score for each one you fool", "Fake a swap, or cut the lights once"], keys = [["Arrows", "Stick", "Swap, or pick"], ["Space", "A", "Fake a swap"], ["X", "X", "Lights out"]]},
 	champagne = {goal = "Fill the most glasses", tips = ["The last drop in a glass takes the point. Gold scores 3", "Pour on the floor and you lose 1", "Climb up and you can pour on their heads"], keys = [["Arrows", "Stick", "Walk, climb"], ["Space or click", "A", "Hold to pour"]]},
+	bubbly = {goal = "Fill every glass in your tower", tips = ["Full glasses run over into the ones below", "Let go early. More is still on its way down", "Spill and that tower is lost. Gold scores double"], keys = [["Space or click", "A", "Hold to pour"]]},
 	bill = {goal = "Hold the bill, but not for too long", tips = ["Holding it pays you $1 at a time", "The waiter comes? Whoever has it pays the lot", "Grab before it lands and you fumble"], keys = [["Arrows", "Stick", "Send it that way"]]},
-	dancefloor = {goal = "Steal drinks. Don't get noticed", tips = ["Step on a drink to pocket it", "When the music stops, splash somebody real for 3", "Get splashed and your pocket is empty"], keys = [["Arrows", "Stick", "Dance, or aim"], ["Space or click", "A", "Splash"]]},
+	dancefloor = {goal = "Steal drinks. Don't get noticed", tips = ["Step on a drink to pocket it. Move like the crowd", "When the music stops, splash somebody real for 3", "Get splashed and your pocket is empty"], keys = [["Arrows", "Stick", "Dance, or aim"], ["Space or click", "A", "Splash"]]},
 	cartderby = {goal = "Most shopping wins", tips = ["One steers, one pushes. You swap halfway", "Ice 1, limes 2, golden bottles 3", "Crash and you drop some"], keys = [["Left, Right", "Stick", "Steer"], ["Space", "A", "Hold to push"], ["X or click", "X", "Hop"]]},
 	hangover = {goal = "Serve the most breakfasts", tips = ["Bring what your order shows to your own pan", "Steal from any pan that isn't yours", "All three in? Guard it until it's done"], keys = [KEY_MOVE, KEY_HOP, ["X or click", "X", "Shove or steal"]]},
 	conga = {goal = "Be the last line dancing", tips = ["Hit no line, even your own", "Stay off the edge. It closes in"], keys = [["Arrows", "Stick", "Steer"], ["X or click", "X", "Dash. Costs a guest"]]},
@@ -86,7 +89,7 @@ const HELP := {
 	barfight = {goal = "Knock everyone off the roof", tips = ["The more you get hit, the further you fly", "Throw bottles and stools"], keys = [KEY_MOVE, ["Space", "A", "Jump, twice"], ["X or click", "X", "Shove or throw"]]},
 	barfight2 = {goal = "Knock everyone off the roof", tips = ["Everyone has a power of their own", "The more you get hit, the further you fly"], keys = [KEY_MOVE, ["Space", "A", "Jump, twice"], ["X or click", "X", "Shove or throw"], ["C or right click", "B", "Your power"]]},
 	stumble = {goal = "Find your own room", tips = ["Remember the way from above", "Everyone has a different room", "Water: 1 point, and steadier feet"], keys = [["Arrows", "Stick", "Walk and turn"], KEY_SHOVE, ["Mouse or Q, E", "Stick", "Look"]], duo = {keys = [["Arrows", "Stick", "Walk and turn"], KEY_SHOVE]}},
-	bullseye = {goal = "Score the most before time runs out", tips = ["Press to stop the first line", "Press again to stop the second", "Throw as many as you can"], keys = [["Space or click", "A", "Stop the line"]]},
+	bullseye = {goal = "Score the most with ten darts", tips = ["Press to stop the first line", "Press again to stop the second", "No hurry. Bullseye scores 5"], keys = [["Space or click", "A", "Stop the line"]]},
 	poolsharks = {goal = "Knock things into the pockets", tips = ["Ball: 1 point. Player: 2 points", "Fall in by yourself: lose 1", "Everyone shoots at once"], keys = [["Left, Right", "Stick", "Aim"], ["Space or click", "A", "Hold for power, let go"]]},
 	poolsharks2 = {goal = "Knock things into the pockets", tips = ["Ball: 1 point. Player: 2 points", "Fall in by yourself: lose 1", "Take turns to shoot"], keys = [["Left, Right", "Stick", "Aim"], ["Space or click", "A", "Hold for power, let go"]]},
 	tower = {goal = "Don't topple the tower", tips = ["Topple it and you are out", "Every drop swings faster"], keys = [["Space or click", "A", "Drop"]]},
@@ -94,6 +97,7 @@ const HELP := {
 	usual = {goal = "Remember your order", tips = ["To shake: Left, Right, fast", "Worst drink is out"], keys = [["Arrows", "Stick", "Choose, shake"], ["Space", "A", "Pick"], ["X", "X", "Ask again"]]},
 	pour = {goal = "Fill it right to the ring", tips = ["Five glasses. Closest wins", "The last ring disappears"], keys = [["Space or click", "A", "Hold to pour"]]},
 	topshelf = {goal = "Climb! Stay above the spill", tips = ["First to the top scores most", "Olives score 1. A dunk costs 1"], keys = [KEY_MOVE, KEY_HOP, ["Down", "Down", "Drop"], KEY_SHOVE]},
+	topshelf2 = {goal = "Climb! Stay above the spill", tips = ["Every jump goes the same height", "First to the top scores most", "Olives score 1. A dunk costs 1"], keys = [KEY_MOVE, KEY_HOP, ["Down", "Down", "Drop"], KEY_SHOVE]},
 	barcrawl = {goal = "Set a trap, then race to the door", tips = ["Finish early to score more", "Score again when your trap gets someone"], keys = [KEY_MOVE, KEY_HOP]},
 	kegking = {goal = "One king. Three rebels", tips = ["King: stay up there until time runs out", "Rebels: knock the king down four times"], keys = [KEY_MOVE, KEY_HOP, ["X or click", "X", "Shove or hurl"]]},
 	barslide = {goal = "Slide your beer far, not off", tips = ["Further is better. Off scores 0", "Golden coaster: 3 extra, yours to keep", "Knock your rivals off"], keys = [["Up, Down", "Stick", "Move"], ["Left, Right", "Stick", "Aim"], ["Space or click", "A", "Hold for power"]]},
@@ -116,7 +120,7 @@ const HELP := {
 	walkline = {goal = "Walk the road from memory", tips = ["A light shows the safe path once", "First across scores most"], keys = [KEY_MOVE, KEY_SHOVE]},
 	threeleg = {goal = "Reach the last bar first", tips = ["Step when the ring closes", "Lean the same way as them", "Golden trays carry you"], keys = [["Left, Right", "Stick", "Lean"], ["Space or click", "A", "Step"]]},
 	fakeid = {goal = "Turn away the fakes", tips = ["Check the card against the face and the board", "Be quick. Wrong costs 2", "Old rules still count"], keys = [["Up", "Up", "Let in"], ["Down", "Down", "Turn away"]]},
-	chandelier = {goal = "Bounce your ball into their cups", tips = ["The mark is where it lands", "Cups turn and slide, so aim ahead", "Gold hits everyone else. Fewest hits wins"], keys = [["Space or click", "A", "Hold to charge"], ["Left, Right", "Stick", "Aim"]]},
+	chandelier = {goal = "Bounce the ball into their cups", tips = ["Take turns to throw. Three hits and you are out", "Gold hits everyone else", "Not your throw? Slide your cup away"], keys = [["Arrows", "Stick", "Aim, or slide"], ["Space or click", "A", "Hold to charge"]]},
 	baseball = {goal = "Score more runs than them", tips = ["Swing as the ball passes a cup", "Far cups score more", "Three misses and you swap"], keys = [["Space or click", "A", "Swing"], ["Arrows", "Stick", "Pick a pitch"]]},
 	horserace = {goal = "Bet on the winning ace", tips = ["Each card moves its own suit", "Push yours. Pull the leader back", "The second race counts double"], keys = [["Left, Right", "Stick", "Choose"], ["Space or click", "A", "Push"], ["Down", "Down", "Pull"]]},
 	nailedit = {goal = "Tap all your kegs first", tips = ["Lift higher to hit harder", "Let go over the tap"], keys = [["Space or click", "A", "Hold, then let go"]]},
@@ -416,7 +420,7 @@ func sys(n: String, a: Array) -> void:
 				Mini.next_up()
 
 ## Games with room for more than four.
-const MANY := ["laststool", "traychic", "rocks", "bus", "shakeit", "corkpop", "barfight", "barfight2", "rings", "walkline", "walkline2", "conga", "medusa", "topshelf", "barcrawl", "flipcup", "fakeid"]
+const MANY := ["laststool", "traychic", "rocks", "bus", "shakeit", "corkpop", "barfight", "barfight2", "rings", "walkline", "walkline2", "conga", "medusa", "topshelf", "topshelf2", "barcrawl", "flipcup", "fakeid"]
 ## Where the i-th of everybody stands when they start in a ring.
 func ringed(i: int, rx: float, rz: float) -> Vector2:
 	var a := (i + .5) * TAU / S.size() + PI / 2
@@ -431,12 +435,12 @@ static func roomy(id: String) -> bool: return G.players.size() < 5 or id in MANY
 ## With four people there is no bot left to play the one who must not see the screen.
 static func fits() -> Array:
 	var here_ := G.players.filter(func(p): return p.human).size()
-	return LIST.filter(func(q): return not q.has("trial") and roomy(q.id) and not (here_ > 1 and q.has("alone")) and not (here_ > 3 and q.has("hide")))
+	return LIST.filter(func(q): return not q.has("trial") and not q.has("off") and roomy(q.id) and not (here_ > 1 and q.has("alone")) and not (here_ > 3 and q.has("hide")))
 
 ## Games still being tried out. They have a tab of their own, and never turn up on the board.
 static func trials() -> Array:
 	var here_ := G.players.filter(func(p): return p.human).size()
-	return LIST.filter(func(q): return q.has("trial") and roomy(q.id) and not (here_ > 1 and q.has("alone")))
+	return LIST.filter(func(q): return q.has("trial") and not q.has("off") and roomy(q.id) and not (here_ > 1 and q.has("alone")))
 
 ## The game after this one in the list, and round again to the first.
 static func after(id: String) -> Dictionary:
@@ -741,7 +745,7 @@ const TIES := {
 	bus = [["best", 1, "longest run"]], corkpop = [["downs", -1, "fewest times hit"]], stumble = [["secs", -1, "quickest home"]], bullseye = [["near_", -1, "closest darts"]], poolsharks = [["sunk_", 1, "most sunk"]], poolsharks2 = [["sunk_", 1, "most sunk"]],
 	spoons = [["fours", 1, "most fours"]], flipcup = [["falls", -1, "fewest falls"]], kingscup = [["quick", -1, "quickest"]], lastcall = [["bad", -1, "fewest missed"]],
 	pubgolf = [["shots", -1, "fewest strokes"]], rings = [["big_", 1, "biggest flood"]],
-	rocks = [["total", 1, "longest dry"]], shakeit = [["burst", -1, "fewest bursts"]], topshelf = [["late_", 1, "last climb"]], traychic = [["late_", 1, "last tray"]],
+	rocks = [["total", 1, "longest dry"]], shakeit = [["burst", -1, "fewest bursts"]], topshelf = [["late_", 1, "last climb"]], topshelf2 = [["late_", 1, "last climb"]], bubbly = [["lost", -1, "fewest spilled"]], traychic = [["late_", 1, "last tray"]],
 	chandelier = [["hits_", 1, "most cups hit"]], medusa = [["caught_", 1, "most caught"]], walkline = [["falls", -1, "fewest falls"]], walkline2 = [["falls", -1, "fewest falls"]], fakeid = [["right", 1, "most right"]], maze = [["late_", 1, "nearest the shaker"]],
 	pourdecisions = [["last_", 1, "last to let go most"]], blindbar = [["eye_", 1, "most found"]],
 	champagne = [["gold_", 1, "most golden glasses"]], bill = [["paid_", -1, "fewest bills paid"]], dancefloor = [["hits_", 1, "best aim"]], hangover = [["stole_", 1, "most stolen"]]}
@@ -880,7 +884,7 @@ func _score_rows(v: Verdict, order: Array) -> void:
 		return
 	for i in order.size():
 		var s: Dictionary = order[i]
-		v.rows.append({name = s.p.name, score = str(int(tv("lives", 5)) - s.score if s.has("mug_") else s.score), c = G.colour(s.p), place = place[i] if won < 0 else -1, who = [s.p]})
+		v.rows.append({name = s.p.name, score = str(int(tv("lives", 5)) - s.score if s.has("mug_") and not s.has("lives") else s.score), c = G.colour(s.p), place = place[i] if won < 0 else -1, who = [s.p]})
 	if won < 0: v.rule = COUNTS.get(_id(), "Fewest drinks wins" if order[0].get("few", false) else "Most points wins")
 	_tip_rows(v, order)
 

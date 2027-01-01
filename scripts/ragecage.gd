@@ -53,8 +53,7 @@ func _play() -> void:
 	_middle(MIDDLE)
 	homes.clear()
 	for i in 4:
-		# clockwise round the table, seat by seat, with you at the front
-		var a := -PI / 2 + PI / 4 + posmod(i - me.p.slot + 2, 4) * PI / 2
+		var a := _angle(i)
 		put(S[i], cos(a) * 6.9, .5 + sin(a) * 4.0)
 		S[i].merge({still = true, score = 0, stack = 0, card = "", sent = 0, big = 1.3, pick = 1, go_ = 0.0, off = Vector3.ZERO, dx = -signf(cos(a)) * .6, dz = .5, next = 0.0}, true)
 		S[i].g.mood = "idle"
@@ -103,6 +102,8 @@ func _play() -> void:
 		await wait(1.5)
 		if W != run_: return
 		if _in().size() < 2: break
+		await _shuffle_up(d)
+		if W != run_: return
 		await N.meet("out%d" % gone.size())
 		if W != run_: return
 		# set the table again, with fewer in the middle each time
@@ -111,6 +112,49 @@ func _play() -> void:
 	var o := _in()
 	for i in gone.size(): o.append(gone[-1 - i])
 	finish(o)
+
+## Where somebody sits: clockwise round the table, seat by seat, with you at the front. Four make a square, three a
+## triangle, and two face each other.
+func _angle(i: int) -> float:
+	var l := _in()
+	var n := l.size()
+	var mine_: int = maxi(0, l.find(me))
+	var k := posmod(l.find(S[i]) - mine_, n)
+	return [0.0, 0.0, PI, PI * 5 / 6, PI * 3 / 4][n] + k * TAU / n
+
+## Somebody is out: they go and stand by the fence, and everybody else spreads out round the table.
+func _shuffle_up(d: Dictionary) -> void:
+	for b in 2: if is_instance_valid(cs[b].get("node")): cs[b].node.visible = false
+	for b in ballsn: b.visible = false
+	var go_ := {}
+	for s in _in():
+		var a := _angle(s.p.slot)
+		go_[s.p.slot] = Vector2(cos(a) * 6.9, .5 + sin(a) * 4.0)
+		# at the back of a triangle the cup stands to one side, or it would hide them
+		homes[s.p.slot] = Vector3(cos(a) * 3.9 if absf(cos(a)) > .3 else 1.75, .52, .5 + sin(a) * (2.2 if absf(cos(a)) > .3 else 1.75))
+		s.dx = -signf(roundf(cos(a) * 10)) * .6
+	# a line of them along the fence, first one out on the left
+	go_[d.p.slot] = Vector2([-3.1, 3.1, 0.0][gone.size() - 1], -6.3)
+	d.big = 1.0
+	d.dx = .1
+	var from := {}
+	for i in go_: from[i] = Vector2(S[i].x, S[i].z)
+	G.sfx("whoosh")
+	var walk := func(u: float) -> void:
+		for i in go_:
+			var s: Dictionary = S[i]
+			var p: Vector2 = from[i].lerp(go_[i], u)
+			# round the outside of the table, never through it
+			var v := Vector2(p.x / 6.9, (p.y - .5) / 4.0)
+			if v.length() < 1: v = v.normalized() if v.length() > .01 else Vector2(0, -1)
+			s.x = v.x * 6.9
+			s.z = .5 + v.y * 4.0
+			s.y = absf(sin(u * PI * 3)) * .35 * (1 - u)
+	var tw := create_tween()
+	tw.tween_method(walk, 0.0, 1.0, .75).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	for i in go_: put(S[i], go_[i].x, go_[i].y)
+	for b in ballsn: b.visible = true
 
 func _in() -> Array: return S.filter(func(s): return s not in gone)
 

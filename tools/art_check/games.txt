@@ -8,7 +8,6 @@ poolsharks
 tower
 lastcall
 usual
-pour
 topshelf
 barcrawl
 kegking
@@ -45,10 +44,10 @@ mexico
 poolsharks2
 highnoon
 lastolive
-pourdecisions
 blindbar
-champagne
 bill
 dancefloor
 cartderby
 hangover
+bubbly
+topshelf2
