@@ -41,7 +41,6 @@ var spare := 0.0         ## time not yet used up by a whole step
 var moving := false      ## host: the next turn is on its way
 
 func _ready() -> void:
-	together = true
 	set_meta("pausable", true)
 	cam = Camera3D.new()
 	cam.near = .5

@@ -68,6 +68,9 @@ func _layout() -> String:
 	var o := {b = l, s = m is Plat, n = Words.t("Just the stick")}
 	if m.phase == "teach":
 		if m.demo_: o.b = [[0, Words.t("Try it")]]
+		if m.can_choose():
+			o.p = Words.t("Players")
+			if m.sides_.open: o.b = [[0, Words.t("Done")], [2, Words.t("Shuffle")]]
 		o.r = Words.t("Ready")
 	return JSON.stringify(o)
 
@@ -147,7 +150,7 @@ func _welcome(w: WebSocketPeer) -> void:
 func _heard(d: int, raw: PackedByteArray) -> void:
 	if raw.size() > 64: return
 	var m := raw.get_string_from_ascii().split(" ")
-	if m[0] == "b" and m.size() == 3 and int(m[1]) in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_BACK, JOY_BUTTON_START]: _button(d, int(m[1]), m[2] == "1")
+	if m[0] == "b" and m.size() == 3 and int(m[1]) in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_LEFT_SHOULDER]: _button(d, int(m[1]), m[2] == "1")
 	elif m[0] == "s" and m.size() == 3: _stick(d, clampf(float(m[1]), -1, 1), clampf(float(m[2]), -1, 1))
 
 func _button(d: int, b: int, on_: bool) -> void:
@@ -220,7 +223,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b4a58;color:#120e2a;
 #gone{position:absolute;inset:0;background:#120e2ae8;color:#fff0d0;display:none;place-items:center;text-align:center;font-size:24px;padding:30px;z-index:9}
 @media (max-width:420px){#ring{width:140px;height:140px}#nub{width:70px;height:70px}}
 @media (orientation:portrait){#r{top:46%}}
-</style></head><body><div id=p><div id=top><div class=s data-b=4>Skip</div><div id=who>Joining</div><div class=s data-b=6>Menu</div><div class=s id=kind>D-pad</div></div>
+</style></head><body><div id=p><div id=top><div class=s data-b=4>Skip</div><div id=who>Joining</div><div class=s data-b=6>Menu</div><div class=s id=who2 data-b=9 style=display:none></div><div class=s id=kind>D-pad</div></div>
 <div id=l><div id=ring></div><div id=nub></div><div id=cross><svg viewBox="-100 -100 200 200"><path d="M-34-98h68v64h64v68h-64v64h-68v-64h-64v-68h64z" fill="#0f8f89" stroke="#120e2a" stroke-width="10" stroke-linejoin="round"/><g><path class=a d="M-29-93h58v59h-58z"/><path class=a d="M34-29h59v58h-59z"/><path class=a d="M-29 34h58v59h-58z"/><path class=a d="M-93-29h59v58h-59z"/></g><g fill="#fff0d0" stroke="#120e2a" stroke-width="5" stroke-linejoin="round"><path d="M0-84l17 24h-34z"/><path d="M84 0l-24 17v-34z"/><path d="M0 84l-17-24h34z"/><path d="M-84 0l24-17v34z"/></g></svg></div></div>
 <div id=r></div><label id=tick><input type=checkbox switch></label><div id=gone></div></div>
 <script>
@@ -266,7 +269,7 @@ const lift=e=>{for(const t of e.changedTouches)up(t.identifier)};Z.addEventListe
 Z.addEventListener('mousedown',e=>{const q=find(e);if(q)down('m',q)});addEventListener('mouseup',()=>up('m'));
 const gone=s=>{$('gone').style.display=s?'grid':'none';$('gone').textContent=s||''};
 function join(){ws=new WebSocket('ws://'+location.hostname+':PORT/KEY/'+me);ws.onopen=()=>{tries=0;gone('');last=''};
-ws.onmessage=e=>{if(e.data.startsWith('pad ')){lay=JSON.parse(e.data.slice(4));side=!!lay.s;build();return}const m=e.data.split(' ');if(m[0]=='who'){$('p').style.setProperty('--c','#'+m[1]);$('who').textContent=m.slice(2).join(' ')}else if(m[0]=='buzz')feel(+m[1])};
+ws.onmessage=e=>{if(e.data.startsWith('pad ')){lay=JSON.parse(e.data.slice(4));side=!!lay.s;$('who2').textContent=lay.p||'';$('who2').style.display=lay.p?'':'none';$('kind').style.display=lay.p?'none':'';build();return}const m=e.data.split(' ');if(m[0]=='who'){$('p').style.setProperty('--c','#'+m[1]);$('who').textContent=m.slice(2).join(' ')}else if(m[0]=='buzz')feel(+m[1])};
 ws.onclose=e=>{if(e.code==4002)return gone('Every seat is taken');if(e.code==4001)return gone('Scan the code on the screen again');gone(tries<1?'':'Finding the party again');if(tries++<40)setTimeout(join,900);else gone('Scan the code on the screen again')}}
 $('kind').addEventListener('touchstart',e=>{e.preventDefault();dp=!dp;try{localStorage.dp=dp?'1':'0'}catch(e){}stick(0,0);kind()},{passive:false});$('kind').addEventListener('click',()=>{dp=!dp;kind()});
 /* no double tap, no pinch */

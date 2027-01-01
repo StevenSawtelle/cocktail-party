@@ -7,7 +7,7 @@ extends Node
 signal changed            ## who is here has changed
 signal lost(why: String)  ## we are no longer together
 
-const VERSION := "37"
+const VERSION := "38"
 const MOST := 8           ## how many people can play together
 const LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const BOARDS := ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"]

@@ -178,7 +178,7 @@ func _controls() -> void:
 			v.axis = a[3]
 			v.axis_value = a[4]
 			InputMap.action_add_event(a[0], v)
-	for a in [["pause", KEY_ESCAPE, JOY_BUTTON_START], ["swap", KEY_X, JOY_BUTTON_X], ["power", KEY_C, JOY_BUTTON_B], ["ready", KEY_R, JOY_BUTTON_Y], ["skip", KEY_K, JOY_BUTTON_BACK], ["watch", KEY_V, JOY_BUTTON_RIGHT_SHOULDER]]:
+	for a in [["pause", KEY_ESCAPE, JOY_BUTTON_START], ["swap", KEY_X, JOY_BUTTON_X], ["power", KEY_C, JOY_BUTTON_B], ["ready", KEY_R, JOY_BUTTON_Y], ["skip", KEY_K, JOY_BUTTON_BACK], ["watch", KEY_V, JOY_BUTTON_RIGHT_SHOULDER], ["who", KEY_T, JOY_BUTTON_LEFT_SHOULDER]]:
 		InputMap.add_action(a[0])
 		_key(a[0], a[1])
 		var j := InputEventJoypadButton.new()
@@ -471,7 +471,7 @@ func returned(id: int) -> void:
 		if not screen is Mini: return
 		go(screen._id())
 		still_up = was
-	elif at_ in ["results", "setup", "sides"]:
+	elif at_ in ["results", "setup"]:
 		note("%s is back" % called)
 		await settle()
 		N.let_in()
@@ -481,7 +481,7 @@ func returned(id: int) -> void:
 ## Who plays whom in the games that are not a free for all, as picked by the host. Kept for each kind of game, for as long
 ## as the same people are at the table.
 var picks := {}
-func _table() -> String: return str(players.map(func(p): return [p.ch, p.owner]))
+func _table() -> String: return str(players.map(func(p): return [p.ch, p.owner != 0]))
 func picked(k: String) -> Array: return picks[k][1].duplicate() if picks.has(k) and picks[k][0] == _table() else []
 func keep_pick(k: String, seats: Array) -> void: picks[k] = [_table(), seats.duplicate()]
 
@@ -496,6 +496,7 @@ func go(path: String) -> void:
 		if path == "title": N.leave()
 		elif not N.host: return
 	if busy: return
+	if N.host: Sides.ready_for(path)
 	var e := N.epoch + 1
 	if N.on:
 		N.open = path == "online"
@@ -959,7 +960,7 @@ var _path := "title"
 func tune_for(path: String) -> void:
 	_path = path
 	_quiet = path in ["laststool", "conga"]
-	_up = 5.0 if path in ["title", "select", "setup", "sides", "online", "results"] else 2.0 if path == "board" else 0.0
+	_up = 5.0 if path in ["title", "select", "setup", "online", "results"] else 2.0 if path == "board" else 0.0
 	var n: String = SONGS[opt.song - 1][0] if opt.song else SUITS.get(board if path == "board" else path, SONGS[1 + absi(path.hash()) % (SONGS.size() - 1)][0])
 	tune("" if _quiet or path == "studio" else n)
 

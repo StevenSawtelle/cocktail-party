@@ -47,14 +47,53 @@ func _unhandled_input(e: InputEvent) -> void:
 	if G._pause or not is_instance_valid(sub): return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not photo().has_point(e.position):
 		var q: Vector2 = e.position - corner()
+		if m.can_choose():
+			var row := _row()
+			if row.button.has_point(e.position):
+				m.choose_(not m.sides_.open)
+				return
+			for i in m.sides_.many(): if row.tabs[i][1].has_point(e.position):
+				m.choose_(true)
+				m.sides_.at = i
+				m.sides_.next(1)
+				m._picked()
+				return
+		if _open():
+			m.choose_(false)
+			return
 		if Rect2(894, 652, 130, 38).has_point(q): G._skip()
 		elif Rect2(894, 598, 330, 50).has_point(q): for s in m.locals(): if G.mouse(s.p) and not m.up.has(s.p.slot): N.req("_ready", [s.p.slot])
 		return
+	if _open(): return
 	if e is InputEventMouse:
 		var r := photo()
 		var k := 1280 / r.size.x
 		e = e.xformed_by(Transform2D(0, Vector2(k, k), 0, -r.position * k))
 	sub.push_input(e, true)
+
+func _open() -> bool: return m.sides_ != null and m.sides_.open
+
+## The names along the bottom: everybody in a row, or side against side with room for a "vs" between them.
+func _row() -> Dictionary:
+	var o := corner()
+	var sd := m.sides_
+	var n := G.players.size()
+	var each := 824.0 / n
+	if sd == null or sd.seats.is_empty():
+		return {tabs = G.players.map(func(p): return [p, Rect2(o + Vector2(52 + p.slot * each, 598), Vector2(each - (7 if n > 4 else 12), 78))])}
+	var wide: Array = {duel = [1.0, 1.0, .6, .6], duo = [1.0, 1.0, 1.0, 1.0], solo = [1.25, 1.0, 1.0, 1.0]}[sd.kind]
+	var gap: Array = {duel = [58, 26, 10], duo = [8, 58, 8], solo = [58, 10, 10]}[sd.kind]
+	var room := (808.0 if sd.kind == "duo" else 814.0) - (124 if m.can_choose() else 0)
+	var unit: float = (room - gap[0] - gap[1] - gap[2]) / (wide[0] + wide[1] + wide[2] + wide[3])
+	var x := 52.0
+	var out := {tabs = [], button = Rect2(o + Vector2(752, 598), Vector2(114, 78))}
+	for i in 4:
+		out.tabs.append([G.players[sd.seats[i]], Rect2(o + Vector2(x, 598), Vector2(wide[i] * unit, 78))])
+		x += wide[i] * unit
+		if i == 3: break
+		if gap[i] == 58: out.vs = o + Vector2(x + 28, 637)
+		x += gap[i]
+	return out
 
 func _tall(s: String, w: float, fs: float, f: Font) -> float:
 	return f.get_multiline_string_size(Words.t(s), HORIZONTAL_ALIGNMENT_LEFT, w, roundi(fs)).y
@@ -94,7 +133,7 @@ func _draw() -> void:
 	UI.cut(self, tab, red, 1, 4)
 	UI.text(self, "Example" if m.demo_ else "Practice", tab.get_center(), 24, UI.CREAM)
 	var free_ := m.locals().filter(func(s): return not m.up.has(s.p.slot))
-	if m.demo_ and free_:
+	if m.demo_ and free_ and not _open():
 		# a way in, right on the picture
 		var kw2 := UI.display().get_string_size(Words.t(Mini.TRY[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		var caps_ := Mini.caps(Mini.TRY)
@@ -104,6 +143,7 @@ func _draw() -> void:
 		var x2 := b2.position.x + 24
 		for q in caps_: x2 += UI.keycap(self, q, Vector2(x2, b2.get_center().y), 20) + 10
 		UI.text(self, Mini.TRY[2], Vector2(x2 + 6, b2.get_center().y), 26, UI.INK, null, 0)
+	if _open(): draw_rect(r, Color(UI.INK, .45))
 	# the writing side
 	var x := o.x + 902
 	_postage(o + Vector2(1128, 42))
@@ -137,18 +177,40 @@ func _draw() -> void:
 		UI.text(self, k[2], Vector2(x + w + 5, y), UI.fit(k[2], roundi(22 * z), 320 - w, UI.body()), UI.INK, UI.body(), 0)
 		y += 45 * z
 	# ready stamps
-	for p in G.players:
-		var many := G.players.size() > 4
-		var each := 824.0 / G.players.size()
-		var a := Rect2(o + Vector2(52 + p.slot * each, 598), Vector2(each - (7 if many else 12), 78))
+	var row := _row()
+	if m.sides_ and m.sides_.kind == "duo" and row.has("vs"):
+		# partners share a strip of their side's colour
+		for k_ in 2:
+			var both: Rect2 = row.tabs[k_ * 2][1].merge(row.tabs[k_ * 2 + 1][1]).grow_individual(6, 6, 8, 8)
+			draw_rect(both.grow(3), UI.INK)
+			draw_rect(both, Color(Mini.TEAMS[k_][1]))
+	# whoever is being changed goes on top of the rest
+	var order := range(row.tabs.size())
+	if _open():
+		order.erase(m.sides_.at)
+		order.append(m.sides_.at)
+	for i_ in order:
+		var p: Dictionary = row.tabs[i_][0]
+		var a: Rect2 = row.tabs[i_][1]
+		var each := a.size.x + 10
+		var many := a.size.x < 152
+		var out_: bool = m.sides_ != null and m.sides_.kind == "duel" and i_ > 1
+		var held: bool = _open() and i_ == m.sides_.at
+		if held: UI.cut(self, a.grow(10), Color("ffb81c"), p.slot, 4)
 		var cx := a.size.x / 2
 		UI.cut(self, a, G.colour(p), p.slot, 4)
-		if is_instance_valid(m.tryout) and p.slot < m.tryout.S.size() and not inked.has(p.slot):
+		if is_instance_valid(m.tryout) and p.slot < m.tryout.S.size() and not inked.has(p.slot) and not out_ and not _open():
 			if m.tryout.S[p.slot].has("mug_"): UI.mug(self, a.position + Vector2(a.size.x - 21, 53), m.tryout.S[p.slot].mug_, int(m.tv("lives", 5)), .56 if not many else .46)
 			else: UI.text(self, str(m.tryout.S[p.slot].score), a.position + Vector2(a.size.x - (14 if not many else 10), 56), 26 if not many else 22, UI.INK, null, 2)
 		UI.text(self, p.name, a.position + Vector2(cx, 27), UI.fit(p.name, 27, a.size.x - (26 if not many else 16)), UI.INK)
-		if not p.owner: UI.text(self, "Bot", a.position + Vector2(cx if not many else 10.0, 56), 18 if not many else 15, UI.INK, UI.body(), 1 if not many else 0)
-		elif not inked.has(p.slot): UI.text(self, "Watching" if m.demo_ else "Practicing", a.position + Vector2(cx if not many else 10.0, 56), 18 if not many else 14, UI.INK, UI.body(), 1 if not many else 0)
+		if held:
+			# up and down go through everybody
+			for d in [-1, 1]:
+				var c_ := a.position + Vector2(cx + d * 15, 57)
+				draw_colored_polygon(PackedVector2Array([c_ + Vector2(-10, -d * 7), c_ + Vector2(10, -d * 7), c_ + Vector2(0, d * 8)]), UI.INK)
+		elif out_ and not inked.has(p.slot): UI.text(self, "Watching", a.position + Vector2(cx, 56), 16, UI.INK, UI.body())
+		elif not p.owner: UI.text(self, "Bot", a.position + Vector2(cx if not many else 10.0, 56), 18 if not many else 15, UI.INK, UI.body(), 1 if not many else 0)
+		elif not inked.has(p.slot): UI.text(self, ("Playing" if m.sides_ else "Watching") if m.demo_ else "Practicing", a.position + Vector2(cx if not many else 10.0, 56), 18 if not many else 14, UI.INK, UI.body(), 1 if not many else 0)
 		else:
 			# comes down hard, like a rubber stamp
 			var k := 1 + .8 * exp(-(t - inked[p.slot]) * 14)
@@ -157,7 +219,25 @@ func _draw() -> void:
 			draw_rect(Rect2(-78, -25, 156, 50), red, false, 5)
 			UI.text(self, "Ready!", Vector2(0, 0), 34, red)
 			draw_set_transform(Vector2.ZERO)
+	if row.has("vs"): UI.big(self, "vs", row.vs, 38, Color("ffc53d"), Color("8f1030"))
+	if m.can_choose():
+		var b: Rect2 = row.button
+		var cap_: String = Mini.caps(["Space", "A", ""])[0] if _open() else Mini.caps(Mini.WHO)[0]
+		UI.cut(self, b, Color("ff8a1f") if _open() else UI.CREAM, 1, 4)
+		UI.keycap(self, cap_, Vector2(b.get_center().x - UI.capw(cap_, 18) / 2, b.position.y + 25), 18)
+		UI.text(self, "Done" if _open() else Mini.WHO[2], b.position + Vector2(b.size.x / 2, 57), 22, UI.INK)
 	var c := o + Vector2(902, 614)
+	if _open():
+		var one_: bool = m.sides_.many() == 1
+		var rows := [[["Stick", "Stick", "Choose who"]], [["X", "X", "Shuffle"]]] if G.pad() else [[["Up, Down", "", "Choose who"]] if one_ else [["Left, Right", "", "Place"], ["Up, Down", "", "Who"]], [["X", "X", "Shuffle"]]]
+		for l in rows:
+			var u := 0.0
+			for q in l:
+				u += UI.keycap(self, G.icon(q[1]) if G.pad() else q[0], c + Vector2(u, 0), 17) + 8
+				u += UI.text(self, q[2], c + Vector2(u, 0), 20, UI.INK, UI.body(), 0) + 14
+			c.y += 57
+		_soon(r)
+		return
 	var wait_ := m.locals().filter(func(s): return not m.up.has(s.p.slot))
 	if wait_.is_empty(): UI.text(self, "Waiting for the rest", c, 27, UI.INK, null, 0)
 	elif G.duo:
@@ -177,14 +257,17 @@ func _draw() -> void:
 		for l in [["K", "Back", "Skip" if N.host else "Ask to skip"]] + ([] if m.embedded or m.demo_ or free_.is_empty() or G.only_phones() else [Mini.WATCH]):
 			for q in Mini.caps(l): kw += UI.keycap(self, q, c + Vector2(kw + 6, 0), 17) + 8
 			kw += 6 + UI.text(self, l[2], c + Vector2(kw + 8, 0), 19, UI.INK, UI.body(), 0) + 20
-	# somebody is ready: a pint goes down while they wait for the rest
+	_soon(r)
+
+## Somebody is ready: a pint goes down while they wait for the rest.
+func _soon(r: Rect2) -> void:
 	if m.late > 0:
 		var say := "Starting soon"
 		var sw := UI.display().get_string_size(Words.t(say), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 		var left: float = maxf(0, Mini.PATIENCE - m.late)
 		var g := UI.clock_w(left, Mini.PATIENCE, .8)
 		var b := Rect2(r.end - Vector2(sw + g + 46, 62), Vector2(sw + g + 60, 56))
-		UI.cut(self, b, red, 1, 4)
+		UI.cut(self, b, Color("f03a22"), 1, 4)
 		UI.text(self, say, b.position + Vector2(18, 28), 24, UI.CREAM, null, 0)
 		UI.clock(self, b.position + Vector2(30 + sw + g / 2, 28), left, Mini.PATIENCE, .8)
 

@@ -89,8 +89,7 @@ func on_ev(_n: String, a: Array) -> void:
 func _again() -> void:
 	G.say("again")
 	G.fresh()
-	# you have just played it, so straight in: no postcard
-	G.again = G.mode == "mini"
+	# by way of the postcard, where who plays whom can be changed
 	G.go(G.mini if G.mode == "mini" else "board")
 
 func _paint() -> void:

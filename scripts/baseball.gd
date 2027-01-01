@@ -34,7 +34,6 @@ func _ready() -> void:
 func _play() -> void:
 	await deal()
 	level()
-	draw_sides_()
 	await draw_sides()
 	_room()
 	runs = [0, 0]
@@ -81,8 +80,6 @@ func _play() -> void:
 	Dress.say(top, "That's the game!")
 	await wait(1.1)
 	finish_sides(w)
-
-func draw_sides_() -> void: together = false
 
 func _tally() -> void:
 	for k in 2: tally[k] = "%d run%s" % [runs[k], "" if runs[k] == 1 else "s"]

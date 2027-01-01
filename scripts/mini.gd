@@ -37,13 +37,13 @@ const LIST := [
 	{id = "flipcup", name = "Flip Cup", how = "Flip the shelves under your rivals.", feel = "Climbing", sips = 1},
 	{id = "flipcup2", name = "Flip Cup 2", how = "Drink it. Flick it. Land it standing.", feel = "Timing", sips = 1, side = "duo"},
 	{id = "kingscup", name = "King's Cup", how = "Do what the card says. Fast.", feel = "Quick reactions", sips = 1},
-	{id = "rackem", name = "Rack 'Em", how = "Beer pong. Two against two.", feel = "Aiming", sips = 1, side = "duo"},
+	{id = "rackem", name = "Rack 'Em", how = "Beer pong. Two against two.", feel = "Aiming", sips = 1, side = "duo", pair = true},
 	{id = "ragecage", name = "Rage Cage", how = "Bounce it in before the next ball catches you.", feel = "Timing", sips = 1},
 	{id = "pubgolf", name = "Pub Golf", how = "You are the ball. Three holes.", feel = "Aiming", sips = 1},
 	{id = "rings", name = "Spill It", how = "Run rings with a full beer. Flood what you circle.", feel = "Painting", sips = 1},
 	{id = "walkline", name = "Walk the Line", how = "One beer, one road. Walk it from memory.", feel = "Memory", sips = 1},
 	{id = "walkline2", name = "Walk the Line 2", how = "The same walk from memory. No shoving.", feel = "Memory", sips = 1},
-	{id = "threeleg", name = "Three-Legged Bar Crawl", how = "Tied at the ankle. Step together.", feel = "Teamwork", sips = 1, side = "duo"},
+	{id = "threeleg", name = "Three-Legged Bar Crawl", how = "Tied at the ankle. Step together.", feel = "Teamwork", sips = 1, side = "duo", pair = true},
 	{id = "fakeid", name = "Fake ID", how = "Check the card. In, or out?", feel = "Spot the fake", sips = 1},
 	{id = "chandelier", name = "Chandelier", how = "Bounce your ball into their cup.", feel = "Aim", sips = 1},
 	{id = "nailedit", name = "Tap the Keg", how = "Swing the mallet, let the beer out.", feel = "Timing", sips = 1},
@@ -61,7 +61,7 @@ const LIST := [
 	{id = "champagne", name = "Champagne Tower", how = "Fill the most glasses. Spill none.", feel = "Pouring", sips = 1, trial = true},
 	{id = "bill", name = "Last One Paying", how = "Holding the bill pays. Until it doesn't.", feel = "Hot potato", sips = 1, trial = true},
 	{id = "dancefloor", name = "Dance Floor Freeze", how = "Everybody looks the same. Four are real.", feel = "Bluffing", sips = 1, alone = true, trial = true},
-	{id = "cartderby", name = "Shopping Cart Derby", how = "One steers, one pushes. Downhill.", feel = "Teamwork", sips = 1, side = "duo", trial = true},
+	{id = "cartderby", name = "Shopping Cart Derby", how = "One steers, one pushes. Downhill.", feel = "Teamwork", sips = 1, side = "duo", pair = true, trial = true},
 	{id = "hangover", name = "Hangover Kitchen", how = "Cook your breakfast. Or steal one.", feel = "Scramble", sips = 1, trial = true},
 ]
 
@@ -130,6 +130,7 @@ const HELP := {
 
 const READY := ["R", "Y", "Ready"]
 const WATCH := ["V", "RB", "Watch"]
+const WHO := ["T", "LB", "Players"]
 const TRY := ["Space", "A", "Try it yourself"]
 const PATIENCE := 60.0   ## how long everyone waits once somebody is ready
 var practice := false    ## this is the try-out copy: nothing in it counts
@@ -137,6 +138,7 @@ var tryout: Mini         ## the try-out copy running in front of the real game
 var shut := 0.0          ## the try-out's own sweep, 0 to 2
 var covered := false     ## the wipe is closed until the room is built
 var card_: Postcard
+var sides_: Sides        ## who plays whom, when that can be chosen. It shows on the postcard
 var late := 0.0
 var up := {}             ## who is ready, by seat
 var closed := false      ## skipped, so nothing more may happen
@@ -321,7 +323,7 @@ func draw_sides() -> void:
 		else: l.shuffle()
 		for i in 4: team[l[i]] = i % 2
 		var two := locals()
-		if two.size() == 2 and together and team[two[0].p.slot] != team[two[1].p.slot]:
+		if two.size() == 2 and info().has("pair") and team[two[0].p.slot] != team[two[1].p.slot]:
 			# the two of you are partners: swap with whoever has the other place
 			var out: Dictionary = S.filter(func(s): return not s.p.human and team[s.p.slot] == team[two[0].p.slot])[0]
 			team[out.p.slot] = team[two[1].p.slot]
@@ -343,7 +345,6 @@ func draw_sides() -> void:
 	one = d[0]
 	team = d[1].duplicate()
 var turns_ := 0
-var together := false     ## two people at one computer have to be on the same side here
 
 func stand_alone(i: int) -> void:
 	one = i
@@ -396,6 +397,12 @@ func sys(n: String, a: Array) -> void:
 		"_ready":
 			if not up.has(a[0]): G.sfx("pick", 1 + a[0] * .08)
 			up[a[0]] = true
+		"_pick":
+			G.keep_pick(kind(), a[0])
+			if not sides_: return
+			sides_.seats = a[0].duplicate()
+			G.sfx("card")
+			if a[1] and card_ and phase == "teach": _picture(demo_)
 		"_want": G.note("%s wants to skip this game" % G.players[a[0]].name)
 		"_skip":
 			G.say("skip")
@@ -441,11 +448,11 @@ static func next_up() -> void:
 	G.say("next")
 	open_up(after(G.mini).id)
 
-## On to a game from the list, by way of who's playing if it needs asking.
+## On to a game from the list.
 static func open_up(id: String) -> void:
 	G.mini = id
 	G.fresh()
-	G.go("sides" if load("res://scripts/sides.gd").asks(LIST.filter(func(q): return q.id == id)[0]) else id)
+	G.go(id)
 
 ## On the board every mini game counts, so only dev mode can drop one there.
 func can_skip() -> bool: return not closed and (not embedded or G.dev()) and phase not in ["done", "press"]
@@ -461,7 +468,7 @@ func _begin() -> void:
 	if me.is_empty(): me = S.filter(func(s): return s.p.human)[0]
 	var again := G.again
 	if not practice: G.again = false
-	if not practice and not again and help() and (G.opt.learn or N.on): await teach()
+	if not practice and not again and help() and (G.opt.learn or N.on or Sides.asks(_id())): await teach()
 	if not closed: _play()
 
 ## The practice round is this same game, run privately in the postcard's picture with bots. Nothing in it counts.
@@ -475,6 +482,7 @@ func teach() -> void:
 		set_process_unhandled_input(false)
 		visible = false
 		ui.get_parent().visible = false
+		if not embedded and Sides.asks(_id()): sides_ = Sides.of(_id())
 		card_ = Postcard.make(self)
 		G.then("g_" + info().get("voice", _id()))
 		if G._dice.randf() < .3: G.then("teach")
@@ -494,13 +502,14 @@ func teach() -> void:
 		for s in locals():
 			var now_: bool = u > G.drill if auto_ else pressed(s, "ready")
 			if up.has(s.p.slot) or u < .4 or u < asked_.get(s.p.slot, 0.0) or not now_: continue
+			choose_(false)
 			asked_[s.p.slot] = u + .5
 			N.req("_ready", [s.p.slot])
 		var left := G.players.filter(func(p): return p.owner and not up.has(p.slot))
 		if left.is_empty(): break
 		if not auto_ and u > .4 and Input.is_action_just_pressed("skip") and not G._pause: G._skip()
 		if closed: return
-		if card_ and not auto_ and not G._pause and u > .4:
+		if card_ and not auto_ and not G._pause and u > .4 and not (sides_ and sides_.open):
 			var mine_ := locals().filter(func(s): return not up.has(s.p.slot))
 			still_ += d
 			for s in mine_: for k in ["hop", "shove", "left", "right", "fwd", "back"]: if holds(s, k): still_ = 0.0
@@ -517,6 +526,7 @@ func teach() -> void:
 				if out_ > (2.4 if tryout.locals().all(func(s): return tryout.beaten(s)) else 9.0):
 					out_ = 0.0
 					_picture(false)
+		if card_ and not auto_ and not G._pause and u > .4: _choosing()
 		# nobody can hold up the party for ever
 		if up: late += d
 		if N.host and late > PATIENCE: for p in left: N.tell("_ready", [p.slot])
@@ -536,6 +546,42 @@ func teach() -> void:
 		covered = true
 	phase = "intro"
 	await N.meet("set")
+
+## Whoever is hosting can move people about, right on the card.
+func can_choose() -> bool: return sides_ != null and N.host and not sides_.seats.is_empty()
+
+func _choosing() -> void:
+	if not can_choose(): return
+	var hit_ := func(a: String) -> bool: return Input.is_action_just_pressed(a)
+	if not sides_.open:
+		if hit_.call("who"): choose_(true)
+		return
+	var n := sides_.many()
+	if n > 1: for q in [["left", -1], ["right", 1]]: if hit_.call(q[0]):
+		sides_.at = posmod(sides_.at + q[1], n)
+		G.sfx("blip")
+	for q in [["fwd", -1], ["back", 1]] + ([["left", -1], ["right", 1]] if n == 1 else []): if hit_.call(q[0]):
+		sides_.next(q[1])
+		_picked()
+	if hit_.call("swap"):
+		sides_.shuffle()
+		_picked()
+	elif hit_.call("who") or hit_.call("ui_accept") or hit_.call("hop"): choose_(false)
+
+## Start or stop moving people about. The practice waits, then starts again with whoever is in it now.
+func choose_(on_: bool) -> void:
+	if not can_choose() or sides_.open == on_: return
+	sides_.open = on_
+	G.sfx("pick")
+	if on_:
+		sides_.was = sides_.seats.duplicate()
+		G.pour_sound(false)
+		if is_instance_valid(tryout): tryout.process_mode = Node.PROCESS_MODE_DISABLED
+	elif sides_.seats != sides_.was: N.tell("_pick", [sides_.seats, true])
+	# at the end of the frame, so the press that closed this is not a move in the game as well
+	elif is_instance_valid(tryout): tryout.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT)
+
+func _picked() -> void: N.tell("_pick", [sides_.seats, false])
 
 const IDLE := 45.0       ## leave the practice alone this long and it goes back to showing you
 var demo_ := false       ## the picture is playing itself, as an example

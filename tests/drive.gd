@@ -589,9 +589,20 @@ func run(plan: PackedStringArray) -> void:
 						var owe4: Dictionary = g4.owed(up4, dn4, 2 if dn4.size() == 1 else 1, o4)
 						print("BILL ", wonk, " who=", who4, " order ", o4.map(func(s): return s.p.name + ("" if s.p.owner else "(bot)")), " owe ", owe4, " | ", g4._bill(owe4, dn4))
 				g4.won = -1
+			"cardclick":
+				var c8: Postcard = N.game.card_
+				var e8 := InputEventMouseButton.new()
+				e8.button_index = MOUSE_BUTTON_LEFT
+				e8.position = c8.corner() + Vector2(float(a[1]), float(a[2]))
+				e8.global_position = e8.position
+				for d8 in [true, false]:
+					e8 = e8.duplicate()
+					e8.pressed = d8
+					get_viewport().push_input(e8, true)
+					await w(.08)
 			"pad_":
 				# one press on one controller: pad_:DEVICE:A
-				var b5: int = {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "R": JOY_BUTTON_DPAD_RIGHT, "L": JOY_BUTTON_DPAD_LEFT, "D": JOY_BUTTON_DPAD_DOWN, "U": JOY_BUTTON_DPAD_UP}[a[2]]
+				var b5: int = {"LB": JOY_BUTTON_LEFT_SHOULDER, "X": JOY_BUTTON_X, "A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "R": JOY_BUTTON_DPAD_RIGHT, "L": JOY_BUTTON_DPAD_LEFT, "D": JOY_BUTTON_DPAD_DOWN, "U": JOY_BUTTON_DPAD_UP}[a[2]]
 				padkey(int(a[1]), b5, true)
 				await w(.06)
 				padkey(int(a[1]), b5, false)
@@ -599,9 +610,10 @@ func run(plan: PackedStringArray) -> void:
 			"who_": print("SEATS ", G.hands, " ", G.players.map(func(p): return [p.name, p.human, p.hand]), " screen ", G.screen.get_script().resource_path.get_file(), " picks ", G.screen.get("claimed"))
 			"mode": G.mode = a[1]
 			"sides":
-				# the picker for one game
+				# the postcard of a game with sides
 				if G.players.is_empty(): G.seat([0])
 				Mini.open_up(a[1]); await w(1.2)
+			"whos": print("WHO %s open %s seats %s places %s practice %s team %s | %s" % [N.game._id(), N.game.sides_.open if N.game.sides_ else "-", N.game.sides_.seats if N.game.sides_ else "-", N.game.sides_.seats.map(func(i): return G.players[i].name) if N.game.sides_ else "-", N.game.tryout.team.slice(0, 4) if N.game.tryout else "-", N.game.team.slice(0, 4), N.game.phase])
 			"crew":
 				# this many people at this computer: two on the keyboard, the rest on pads
 				var all_ := ["wasd", "arrows", "pad0", "pad1"].slice(0, int(a[1]))
@@ -797,7 +809,7 @@ func run(plan: PackedStringArray) -> void:
 					if "picking" in G.screen and G.screen.picking: key("Space", true)
 					await w(.05); key("Space", false); await w(.03)
 				await w(.35)
-			"start": G.mode = a[2]; G.seat_online(); G.go(a[1])
+			"start": G.mode = a[2]; G.mini = a[1]; G.seat_online(); G.go(a[1])
 			"tally":
 				# at the end every copy must agree
 				print("TALLY ", G.players.map(func(p): return [p.name, p.owner > 0, p.tips, p.shakers, p.sips, p.pts, p.pos]), " ", G.screen.get_script().resource_path.get_file())

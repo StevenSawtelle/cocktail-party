@@ -17,7 +17,6 @@ var done_at := [INF, INF]
 var shut_ := false
 
 func _ready() -> void:
-	together = true
 	shoves = false
 	jumps = false
 	bumps = false

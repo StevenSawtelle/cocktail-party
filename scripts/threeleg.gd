@@ -34,7 +34,6 @@ var note := ""
 var note_t := 0.0
 
 func _ready() -> void:
-	together = true
 	shoves = false
 	jumps = false
 	bumps = false
