@@ -63,6 +63,15 @@ func next(d: int) -> void:
 		break
 	_pair_up(at)
 
+## Whoever is at place j comes in, and whoever was being changed goes where they were.
+func swap(j: int) -> bool:
+	if not may(seats[j]): return false
+	var mine: int = seats[at]
+	seats[at] = seats[j]
+	seats[j] = mine
+	_pair_up(at)
+	return true
+
 ## In some games two people at one computer have to be partners. The one place that was just changed stays as it is.
 func _pair_up(keep: int) -> void:
 	if kind != "duo" or not _info().has("pair"): return

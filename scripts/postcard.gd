@@ -58,6 +58,11 @@ func _unhandled_input(e: InputEvent) -> void:
 				m.sides_.next(1)
 				m._picked()
 				return
+			# anybody else: they swap with whoever is in the place you are choosing for
+			for i in range(m.sides_.many(), row.tabs.size()): if row.tabs[i][1].has_point(e.position):
+				if not m.sides_.open: m.choose_(true)
+				elif m.sides_.swap(i): m._picked()
+				return
 		if _open():
 			m.choose_(false)
 			return
