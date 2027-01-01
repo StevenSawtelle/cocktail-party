@@ -5,7 +5,7 @@ extends Parlor
 const BONUS := 3
 const WORTH := 20.0       ## points in a full glass
 const LATE := .9          ## start pouring within this long, or sit this one out
-const LOW := 1.55         ## the inside of the glass, bottom and top
+const LOW := 1.7         ## the inside of the glass, bottom and top
 const HIGH := 4.3
 const BANDS := 44
 const SEATS := [Vector2(-7.0, -.9), Vector2(-4.5, -1.3), Vector2(4.5, -1.3), Vector2(7.0, -.9)]
@@ -25,6 +25,7 @@ var show_ := 0.0
 var jug := []
 var tilt := [0.0, 0.0, 0.0, 0.0]
 var jet := []
+var drop_ := []           ## where each stream lands
 var plan := {}
 var won_ := {}            ## seat to what they got from this glass
 
@@ -51,20 +52,26 @@ func _play() -> void:
 		S[i].g.mood = "idle"
 	glasses = []
 	for k in 4: glasses.append(_make(k))
-	pool_ = Kit.grp(W, 0, 1.416, 1.7)
-	Places.lay(pool_, Kit.bez(-1, 0, [[-1.05, .5, -.4, .52, 0, .46], [.5, .54, 1.06, .44, 1, 0], [1.05, -.42, .4, -.5, 0, -.45], [-.5, -.52, -1.06, -.45, -1, 0]]), "ffb347", 0, 0, 0)
+	pool_ = Kit.grp(W, 0, 1.49, 1.6)
+	Places.lay(pool_, Kit.ell(1, 1, 56), "ffb347", 0, 0, 0)
 	pool_.visible = false
 	jug = []
 	jet = []
+	drop_ = []
 	for i in S.size():
 		var n := Kit.grp(W)
 		Props.bottle(n, Vector3.ZERO, KIND[i], .62)
 		Kit.bake(n)
 		jug.append(n)
 		var j := Kit.grp(W)
-		Kit.paper(j, Sets.slab(-.075, -1, .075, 0), "ffb347")
+		Kit.paper(j, Sets.slab(-.075, -1, .075, 0), "ff9a2e")
 		j.visible = false
 		jet.append(j)
+		var e := Kit.grp(W)
+		Places.lay(e, Kit.ell(.2, .17, 20), "fff6dc", 0, 0, 0)
+		Places.lay(e, Kit.ell(.12, .1, 18), "ffc45e", 0, .004, 0)
+		e.visible = false
+		drop_.append(e)
 	_glass(0)
 	await countdown("Everybody pours")
 	live = true
@@ -75,63 +82,91 @@ func _play() -> void:
 	live = false
 	rank()
 
-## One of the four glasses, with its drink in thin bands so it fits whatever shape it is.
+## One of the four glasses, and it is round: you look past the near side, at the drink and the far wall behind it. The far
+## wall is turned inside out, in three skins, so the pale edge and the ink follow the shape however it bulges.
+## The drink is a stack of thin rings, so it fits whatever shape it is.
 func _make(k: int) -> Dictionary:
 	var n := Kit.grp(W, 0, 0, 1.6)
-	Places.lay(n, Kit.ell(1.75, .8, 44), "2a1024", 0, 1.396, .06)
-	Places.lay(n, Kit.ell(1.67, .73, 44), "e8b878", 0, 1.402, .06)
-	Places.lay(n, Kit.ell(1.46, .61, 44), "d99c58", 0, 1.408, .06)
 	var tall := HIGH - LOW
-	var skin := func(e: float, h0: float, h1: float, lift: float) -> PackedVector2Array:
-		var l := []
-		for i in 21:
-			var h := lerpf(h0, h1, i / 20.0)
-			l.append([wide_(k, h) + e, LOW + h * tall + (lift if i == 20 else 0.0)])
-		for i in range(20, -1, -1):
-			var h := lerpf(h0, h1, i / 20.0)
-			l.append([-wide_(k, h) - e, LOW + h * tall + (lift if i == 20 else 0.0)])
-		l.append([-wide_(k, 0) - e, LOW - .1 - e * .5])
-		l.append([wide_(k, 0) + e, LOW - .1 - e * .5])
-		return Kit.poly(l)
 	var b := Kit.grp(n)
-	# a little foot for the ones that need it
-	Kit.paper(b, skin.call(.21, 0, 1, .1), Kit.INK, Vector3(0, 0, -.4))
-	Kit.paper(b, skin.call(.14, 0, 1, .06), "e9f8f4", Vector3(0, 0, -.39))
-	var l := []
-	for i in 21: l.append([wide_(k, i / 20.0), LOW + i / 20.0 * tall + (.12 if i == 20 else 0.0)])
-	for i in range(20, -1, -1): l.append([-wide_(k, i / 20.0), LOW + i / 20.0 * tall + (.12 if i == 20 else 0.0)])
-	Kit.paper(b, Kit.poly(l), "9fd6da", Vector3(0, 0, -.38))
+	# a cork coaster
+	Kit.add(b, Kit.lathe([[0, 1.38], [1.66, 1.38], [1.7, 1.42], [1.66, 1.47], [0, 1.47]], 60), Kit.flat("e8b878"), Vector3.ZERO, 1.0, {line = .003})
+	for q in [[1.5, 1.474, "f4cd92"], [1.42, 1.477, "e0a566"]]: Kit.add(b, Kit.lathe([[q[0], q[1]], [0, q[1]]], 56), Kit.flat(q[2]), Vector3.ZERO, 1.0, {line = 0.0})
+	# the foot: thick glass, and a wider one under the cone
+	var r0 := wide_(k, 0)
+	var foot := [[0, 1.48], [r0 + .1, 1.48], [r0 + .15, 1.53], [r0 + .13, LOW], [0, LOW]] if k != 1 else [[0, 1.48], [.95, 1.48], [.97, 1.54], [.5, 1.6], [r0 + .12, LOW], [0, LOW]]
+	Kit.add(b, Kit.lathe(foot, 52), Kit.paint("d8f2ee", "a9dcdc"), Vector3.ZERO, 1.0, {line = 0.0})
+	# its line: a disc of ink under it, and an inside-out skin round the back
+	Kit.add(b, Kit.lathe([[foot[2][0] + .06, 1.479], [0, 1.479]], 56), Kit.flat(Kit.INK), Vector3.ZERO, 1.0, {line = 0.0})
+	var back := foot.slice(1, -1).map(func(q): return [q[0] + .055, q[1] + .01])
+	back.reverse()
+	Kit.add(b, Kit.lathe(back, 56), Kit.paint("12102a", "12102a"), Vector3.ZERO, 1.0, {line = 0.0})
+	var skin := func(e: float, lift: float) -> Array:
+		var l := [[wide_(k, 1) + e, HIGH + lift]]
+		for i in range(20, -1, -1): l.append([wide_(k, i / 20.0) + e, LOW + i / 20.0 * tall])
+		return l
+	for q in [[.125, .05, "12102a", "12102a"], [.07, .03, "f2fbf8", "d8f2ee"], [0.0, 0.0, "a9dfe0", "8ecdd3"]]:
+		Kit.add(b, Kit.lathe(skin.call(q[0], q[1]), 56), Kit.paint(q[2], q[3]), Vector3.ZERO, 1.0, {line = 0.0})
 	Kit.bake(b)
 	var bands := []
 	var map := [0.0]
 	for i in BANDS:
 		var a := i / float(BANDS)
 		var c := (i + 1) / float(BANDS)
-		bands.append(Kit.paper(n, Kit.poly([[-wide_(k, a), LOW + a * tall], [wide_(k, a), LOW + a * tall], [wide_(k, c), LOW + c * tall + .004], [-wide_(k, c), LOW + c * tall + .004]]), "ff8a1f", Vector3(0, 0, -.36)))
-		map.append(map[-1] + wide_(k, (a + c) / 2))
-	for i in map.size(): map[i] /= map[-1] if i < BANDS else 1.0
+		bands.append(Kit.add(n, Kit.lathe([[wide_(k, a) - .01, LOW + a * tall], [wide_(k, c) - .01, LOW + c * tall + .002]], 48), Kit.paint("ff8a1f", "ec6f12"), Vector3.ZERO, 1.0, {line = 0.0}))
+		map.append(map[-1] + pow(wide_(k, (a + c) / 2), 2))
 	var full: float = map[-1]
-	if full != 1.0: for i in map.size(): map[i] = map[i] / full
-	# the pale top is a piece of its own, one unit wide
-	var top_ := Kit.grp(n, 0, LOW, -.34)
-	Kit.paper(top_, Sets.slab(-1, -.13, 1, .012), "ffd27a")
-	var hump := Kit.grp(n, 0, HIGH, -.34)
-	Kit.paper(hump, Kit.bez(-wide_(k, 1), 0, [[-wide_(k, 1) * .7, 1, wide_(k, 1) * .7, 1, wide_(k, 1), 0]]), "ffd27a")
+	for i in map.size(): map[i] /= full
+	# the top of the drink, one unit wide: a pale oval you look down on, and a little wall under it
+	var top_ := Kit.grp(n, 0, LOW, 0)
+	Kit.add(top_, Kit.lathe([[1, -.07], [1, 0]], 48), Kit.paint("ff8a1f", "ec6f12"), Vector3.ZERO, 1.0, {line = 0.0})
+	for q in [[1.0, 0.0, "fff0c0"], [.95, .003, "ffc45e"]]: Kit.add(top_, Kit.lathe([[q[0], q[1]], [0, q[1]]], 48), Kit.flat(q[2]), Vector3.ZERO, 1.0, {line = 0.0})
+	# too full: it stands up over the rim
+	var hump := Kit.grp(n, 0, HIGH, 0)
+	var dome := []
+	for i in 11: dome.append([cos(i * PI / 20), sin(i * PI / 20)])
+	Kit.add(hump, Kit.lathe(dome, 48, true), Kit.paint("ffc45e", "ff9a2e"), Vector3.ZERO, Vector3(wide_(k, 1) + .02, 1, wide_(k, 1) + .02), {line = .003})
 	var f := Kit.grp(n)
-	for q in [[.74, .1], [.56, .045]]:
-		var s := []
-		for i in 11: s.append([-wide_(k, .25 + i * .055) * q[0] - q[1], LOW + (.25 + i * .055) * tall])
-		for i in range(10, -1, -1): s.append([-wide_(k, .25 + i * .055) * q[0] + q[1], LOW + (.25 + i * .055) * tall])
-		Kit.paper(f, Kit.poly(s), "ffffff", Vector3(0, 0, -.2), {a = .55})
+	Kit.add(f, Kit.ring(wide_(k, 1) + .035, .062), Kit.flat("ffffff"), Vector3(0, HIGH + .05, 0), 1.0, {line = .003})
+	# the shine on the near side bends with the glass
+	for q in [[-.98, .075, .16, .9], [-.74, .03, .3, .8], [1.06, .035, .2, .62]]:
+		Kit.add(f, _strip(k, [[q[0], q[1]]], q[2], q[3], .05), Kit.flat("ffffff", .6), Vector3.ZERO, 1.0, {line = 0.0})
 	Kit.bake(f)
-	var sheets := []
-	for d in [-1, 1]:
-		var s := Kit.grp(n, d * (wide_(k, 1) + .12), HIGH + .06, -.05)
-		Kit.paper(s, Kit.bez(-.13, 0, [[.13, 0], [.16, -.5, .06, -.7, .13, -1], [-.13, -1], [-.06, -.6, -.16, -.4, -.13, 0]]), "ffb347")
-		s.visible = false
-		sheets.append(s)
+	# what runs down the outside when it spills: tongues of different lengths, a bit further with every piece
+	var runs := []
+	for j in RUNS:
+		var l := []
+		for q in [[-1.42, .12, 9], [-1.0, .17, 14], [-.52, .13, 11], [-.1, .18, 14], [.36, .12, 8], [.78, .18, 14], [1.25, .14, 12]]:
+			if j < q[2]: l.append([q[0], q[1] * (1.25 if j == 0 else .62 if j == q[2] - 1 and q[2] < RUNS else 1.0)])
+		var m := Kit.add(n, _strip(k, l, .91 * (1 - (j + 1) / float(RUNS)), .91 * (1 - j / float(RUNS)), .08), Kit.flat("ffae3d"), Vector3.ZERO, 1.0, {line = 0.0})
+		m.visible = false
+		runs.append(m)
+	# and over the foot, down to the coaster
+	var over := foot.slice(1, -1).map(func(q): return [q[0] + .008, q[1]])
+	var last := Kit.add(n, Kit.lathe(over, 52), Kit.paint("ffae3d", "ff8f26"), Vector3.ZERO, 1.0, {line = 0.0})
+	last.visible = false
 	n.visible = false
-	return {n = n, bands = bands, map = map, top = top_, hump = hump, sheets = sheets, k = k}
+	return {foot = last, n = n, bands = bands, map = map, top = top_, hump = hump, runs = runs, k = k}
+
+const RUNS := 14
+## Strips that lie on the near side of a glass, from one height to another. Each is [which way round, half its width].
+func _strip(k: int, l: Array, h0: float, h1: float, e: float) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for q in l:
+		var o := v.size()
+		for i in 9:
+			var h := lerpf(h0, h1, i / 8.0)
+			for j in 4:
+				var a: float = q[0] + q[1] * (j / 1.5 - 1)
+				var d := Vector3(sin(a), 0, cos(a))
+				v.append(d * (wide_(k, h) + e) + Vector3(0, LOW + h * (HIGH - LOW), 0))
+				n.append(d)
+		for i in 8: for j in 3:
+			var p := o + i * 4 + j
+			idx.append_array([p, p + 1, p + 4, p + 1, p + 5, p + 4])
+	return Kit._mesh(v, n, idx)
 
 func _glass(i: int) -> void:
 	stage_ = i
@@ -277,17 +312,18 @@ func _process(dt: float) -> void:
 	for i in BANDS: q.bands[i].visible = i < h * BANDS - .3
 	q.top.visible = show_ > .004
 	q.top.position.y = LOW + h * (HIGH - LOW)
-	q.top.scale.x = wide_(q.k, maxf(0, h - .02))
+	var tw_ := wide_(q.k, h) - .008
+	q.top.scale = Vector3(tw_, 1, tw_)
 	var full := clampf((show_ - .96) / .1, 0, 1)
 	q.hump.visible = show_ > .975
 	q.hump.scale.y = maxf(.01, (full * .3 + sin(now * 9) * .02 * full) * (1.0 if flood <= 0 else maxf(.3, 1 - flood)))
 	q.n.rotation.z = sin(now * 40) * .006 * full
 	if flood > 0: flood = minf(1.6, flood + dt * 1.9)
-	for n in q.sheets:
-		n.visible = flood > 0
-		n.scale.y = maxf(.01, minf(1, flood * 1.8) * (HIGH - 1.4))
-	pool_.visible = flood > .45
-	pool_.scale = Vector3.ONE * lerpf(1.0, 2.5, smoothstep(.45, 1.5, flood))
+	for j in RUNS: q.runs[j].visible = flood * 2.2 * RUNS > j + .5
+	q.foot.visible = flood > .46
+	pool_.visible = flood > .5
+	var sp_ := lerpf(1.1, 1.58, smoothstep(.5, 1.4, flood))
+	pool_.scale = Vector3(sp_, 1, sp_)     # it stays on the coaster
 	var w := wide_(q.k, 1)
 	for i in jug.size():
 		var on_: bool = on_tap(i) and spilt < 0
@@ -305,9 +341,18 @@ func _process(dt: float) -> void:
 		jug[i].rotation.z = ang
 		var run_: bool = on_ and a > .9
 		jet[i].visible = run_
+		drop_[i].visible = run_ and h > .01
 		if run_:
-			jet[i].position = Vector3(mouth.x - d * .03, mouth.y, 1.5)
-			jet[i].scale = Vector3(.7 + minf(1.5, (c - from[i]) * .4), maxf(.05, mouth.y - LOW - h * (HIGH - LOW)), 1)
+			# it always lands in the drink, however narrow the glass is on the way down
+			var tight := tw_
+			for j in 9: tight = minf(tight, wide_(q.k, lerpf(h, 1, j / 8.0)))
+			var land := Vector2(d * minf(absf(mouth.x), maxf(.03, tight - .2) * (.95 if outer else .4)), LOW + h * (HIGH - LOW) - .02)
+			var run := mouth - Vector2(d * .03, 0) - land
+			jet[i].position = Vector3(mouth.x - d * .03, mouth.y, 1.85)
+			drop_[i].position = Vector3(land.x, land.y + .03, 1.87)
+			drop_[i].scale = Vector3.ONE * (1.0 + .18 * sin(now * 21 + i * 2))
+			jet[i].rotation.z = -atan2(run.x, run.y)
+			jet[i].scale = Vector3(.7 + minf(1.5, (c - from[i]) * .4), maxf(.05, run.length()), 1)
 
 func draw_on() -> void:
 	if t_go == INF: return

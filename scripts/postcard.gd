@@ -73,27 +73,41 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _open() -> bool: return m.sides_ != null and m.sides_.open
 
-## The names along the bottom: everybody in a row, or side against side with room for a "vs" between them.
+## The faces along the bottom: everybody in a row, or side against side with a "vs" between them.
 func _row() -> Dictionary:
 	var o := corner()
 	var sd := m.sides_
 	var n := G.players.size()
-	var each := 824.0 / n
-	if sd == null or sd.seats.is_empty():
-		return {tabs = G.players.map(func(p): return [p, Rect2(o + Vector2(52 + p.slot * each, 598), Vector2(each - (7 if n > 4 else 12), 78))])}
-	var wide: Array = {duel = [1.0, 1.0, .6, .6], duo = [1.0, 1.0, 1.0, 1.0], solo = [1.25, 1.0, 1.0, 1.0]}[sd.kind]
-	var gap: Array = {duel = [58, 26, 10], duo = [8, 58, 8], solo = [58, 10, 10]}[sd.kind]
-	var room := (808.0 if sd.kind == "duo" else 814.0) - (124 if m.can_choose() else 0)
-	var unit: float = (room - gap[0] - gap[1] - gap[2]) / (wide[0] + wide[1] + wide[2] + wide[3])
-	var x := 52.0
-	var out := {tabs = [], button = Rect2(o + Vector2(752, 598), Vector2(114, 78))}
-	for i in 4:
-		out.tabs.append([G.players[sd.seats[i]], Rect2(o + Vector2(x, 598), Vector2(wide[i] * unit, 78))])
-		x += wide[i] * unit
-		if i == 3: break
-		if gap[i] == 58: out.vs = o + Vector2(x + 28, 637)
+	var l: Array = G.players.duplicate()
+	var wide := []
+	var gap := []
+	var vs := -1
+	if sd == null or sd.seats.size() != n:
+		for i in n:
+			wide.append(112.0 if n < 5 else 92.0)
+			gap.append(18.0 if n < 5 else 11.0)
+	else:
+		l = sd.seats.map(func(i): return G.players[i])
+		wide = {duel = [124.0, 124.0, 88.0, 88.0], duo = [112.0, 112.0, 112.0, 112.0], solo = [124.0, 104.0, 104.0, 104.0]}[sd.kind]
+		gap = {duel = [74.0, 46.0, 10.0, 0.0], duo = [10.0, 92.0, 10.0, 0.0], solo = [74.0, 10.0, 10.0, 0.0]}[sd.kind]
+		vs = 1 if sd.kind == "duo" else 0
+	# in the middle under the picture, with room at the end for the button
+	var all := 0.0
+	for i in n: all += wide[i] + (gap[i] if i < n - 1 else 0.0)
+	var room := 814.0 - (130.0 if m.can_choose() else 0.0)
+	var x := 56.0 + (room - all) / 2
+	var out := {tabs = [], button = Rect2(o + Vector2(752, 600), Vector2(114, 76))}
+	for i in n:
+		out.tabs.append([l[i], Rect2(o + Vector2(x, 598), Vector2(wide[i], 80))])
+		x += wide[i]
+		if i == vs: out.vs = o + Vector2(x + gap[i] / 2, 638)
 		x += gap[i]
 	return out
+
+static var _faces := {}
+static func face_of(ch: int) -> Texture2D:
+	if not _faces.has(ch): _faces[ch] = load("res://art/faces/%d.png" % ch)
+	return _faces[ch]
 
 func _tall(s: String, w: float, fs: float, f: Font) -> float:
 	return f.get_multiline_string_size(Words.t(s), HORIZONTAL_ALIGNMENT_LEFT, w, roundi(fs)).y
@@ -192,34 +206,37 @@ func _draw() -> void:
 	for i_ in order:
 		var p: Dictionary = row.tabs[i_][0]
 		var a: Rect2 = row.tabs[i_][1]
-		var each := a.size.x + 10
-		var many := a.size.x < 152
 		var out_: bool = m.sides_ != null and m.sides_.kind == "duel" and i_ > 1
 		var held: bool = _open() and i_ == m.sides_.at
-		if held: UI.cut(self, a.grow(10), Color("ffb81c"), p.slot, 4)
-		var cx := a.size.x / 2
-		UI.cut(self, a, G.colour(p), p.slot, 4)
-		if is_instance_valid(m.tryout) and p.slot < m.tryout.S.size() and not inked.has(p.slot) and not out_ and not _open():
-			if m.tryout.S[p.slot].has("mug_"): UI.mug(self, a.position + Vector2(a.size.x - 21, 53), m.tryout.S[p.slot].mug_, int(m.tv("lives", 5)), .56 if not many else .46)
-			else: UI.text(self, str(m.tryout.S[p.slot].score), a.position + Vector2(a.size.x - (14 if not many else 10), 56), 26 if not many else 22, UI.INK, null, 2)
-		UI.text(self, p.name, a.position + Vector2(cx, 27), UI.fit(p.name, 27, a.size.x - (26 if not many else 16)), UI.INK)
+		var c_ := G.colour(p)
+		if held: UI.cut(self, a.grow(9), Color("ffb81c"), p.slot, 4)
+		UI.cut(self, a, c_.lerp(UI.CREAM, .72) if not out_ else UI.CREAM, p.slot, 4)
+		# the face, a little bigger than its card, and the name on a band of their colour
+		var z_ := 74.0 if a.size.x > 100 else 62.0
+		var mid_ := Vector2(a.get_center().x, a.position.y + 20)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		draw_texture_rect(face_of(p.ch), Rect2(mid_ - Vector2(z_ / 2, z_ / 2), Vector2(z_, z_)), false, Color.WHITE if not out_ else Color(1, 1, 1, .8))
+		var band := Rect2(a.position.x + 3, a.end.y - 26, a.size.x - 6, 20)
+		draw_rect(band.grow_individual(0, 2.5, 0, 0), UI.INK)
+		draw_rect(band, c_)
+		UI.text(self, p.name, band.get_center(), UI.fit(p.name, 21, a.size.x - 14), UI.INK)
 		if held:
 			# up and down go through everybody
 			for d in [-1, 1]:
-				var c_ := a.position + Vector2(cx + d * 15, 57)
-				draw_colored_polygon(PackedVector2Array([c_ + Vector2(-10, -d * 7), c_ + Vector2(10, -d * 7), c_ + Vector2(0, d * 8)]), UI.INK)
-		elif out_ and not inked.has(p.slot): UI.text(self, "Watching", a.position + Vector2(cx, 56), 16, UI.INK, UI.body())
-		elif not p.owner: UI.text(self, "Bot", a.position + Vector2(cx if not many else 10.0, 56), 18 if not many else 15, UI.INK, UI.body(), 1 if not many else 0)
-		elif not inked.has(p.slot): UI.text(self, ("Playing" if m.sides_ else "Watching") if m.demo_ else "Practicing", a.position + Vector2(cx if not many else 10.0, 56), 18 if not many else 14, UI.INK, UI.body(), 1 if not many else 0)
-		else:
+				var q_ := Vector2(mid_.x + d * (z_ / 2 + 8), mid_.y + 8)
+				draw_colored_polygon(PackedVector2Array([q_ + Vector2(-10, -d * 7), q_ + Vector2(10, -d * 7), q_ + Vector2(0, d * 8)]), UI.INK)
+		elif p.owner and inked.has(p.slot):
 			# comes down hard, like a rubber stamp
 			var k := 1 + .8 * exp(-(t - inked[p.slot]) * 14)
-			draw_set_transform(a.get_center() + Vector2(4, 4), -.09, Vector2.ONE * k * minf(1, each / 180))
+			draw_set_transform(mid_ + Vector2(0, 8), -.12, Vector2.ONE * k * a.size.x / 168)
 			draw_rect(Rect2(-78, -25, 156, 50), UI.CREAM)
 			draw_rect(Rect2(-78, -25, 156, 50), red, false, 5)
 			UI.text(self, "Ready!", Vector2(0, 0), 34, red)
 			draw_set_transform(Vector2.ZERO)
-	if row.has("vs"): UI.big(self, "vs", row.vs, 38, Color("ffc53d"), Color("8f1030"))
+		elif is_instance_valid(m.tryout) and p.slot < m.tryout.S.size() and not out_ and not _open():
+			if m.tryout.S[p.slot].has("mug_"): UI.mug(self, Vector2(a.end.x - 17, a.position.y + 24), m.tryout.S[p.slot].mug_, int(m.tv("lives", 5)), .46)
+			elif m.tryout.S[p.slot].score: UI.text(self, str(m.tryout.S[p.slot].score), Vector2(a.end.x - 9, a.position.y + 18), 22, UI.INK, null, 2)
+	if row.has("vs"): UI.big(self, "vs", row.vs, 44, Color("ffc53d"), Color("8f1030"))
 	if m.can_choose():
 		var b: Rect2 = row.button
 		var cap_: String = Mini.caps(["Space", "A", ""])[0] if _open() else Mini.caps(Mini.WHO)[0]

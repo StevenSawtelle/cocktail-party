@@ -95,15 +95,16 @@ static func backbar(W: Node3D) -> Dictionary:
 		Kit.paper(g, Kit.rrect(1.6, .84, .06), "4a1a14", Vector3(x, .6, 2.962))
 		Kit.paper(g, Kit.rrect(1.44, .68, .04), "a8442a", Vector3(x, .6, 2.968))
 		Kit.paper(g, Kit.poly([[-.34, 0], [0, .24], [.34, 0], [0, -.24]]), "ffb81c", Vector3(x, .6, 2.974))
-	Kit.add(g, Kit.extrude(Kit.rrect(14.4, 3.3, .7), .3), Kit.flat("c25a24"), Vector3(0, 1.22, 1.6), 1.0, {line = .0036, rx = -PI / 2})
-	Kit.add(g, Kit.extrude(Kit.rrect(14.5, 3.4, .75), .08), Kit.flat("ffc53d"), Vector3(0, 1.16, 1.6), 1.0, {line = .0026, rx = -PI / 2})
+	# the top and its brass edge are one thing, so there is one line round both
+	Kit.one(Kit.add(g, Kit.extrude(Kit.rrect(14.4, 3.3, .7), .3), Kit.flat("c25a24"), Vector3(0, 1.22, 1.6), 1.0, {line = .0036, rx = -PI / 2}), 9, 17.8)
+	Kit.one(Kit.add(g, Kit.extrude(Kit.rrect(14.5, 3.4, .75), .08), Kit.flat("ffc53d"), Vector3(0, 1.16, 1.6), 1.0, {line = .0036, rx = -PI / 2}), 9, 17.8)
 	Places.lay(g, Kit.rrect(13.9, 2.8, .55), "e07a34", 0, 1.376, 1.6)
 	# the grain, in long soft strokes
 	for q in [[-5.0, .72, 2.6], [-4.2, 2.5, 3.2], [4.6, .8, 3.0], [5.2, 2.4, 2.2], [-5.6, 1.7, 1.4], [5.9, 1.6, 1.2]]: Places.lay(g, Kit.rrect(q[2], .09, .045), "c9642a", q[0], 1.382, q[1])
 	# a bar towel along the middle, and the cork mat comes with the glass
-	Places.lay(g, Kit.rrect(6.4, 2.1, .1), "2a1024", 0, 1.384, 1.62)
-	Places.lay(g, Kit.rrect(6.24, 1.96, .06), "0fa39a", 0, 1.39, 1.62)
-	for d in [-1, 1]: for k in 2: Places.lay(g, Kit.rrect(.14, 1.96, .02), "fff0d0", d * (2.55 + k * .28), 1.396, 1.62)
+	Places.lay(g, Kit.rrect(4.3, 2.3, .1), "2a1024", 0, 1.384, 1.62)
+	Places.lay(g, Kit.rrect(4.14, 2.16, .06), "0fa39a", 0, 1.39, 1.62)
+	for d in [-1, 1]: for k in 2: Places.lay(g, Kit.rrect(.1, 2.16, .02), "fff0d0", d * (1.8 + k * .17), 1.396, 1.62)
 	Kit.bake(g)
 	return {m = m}
 

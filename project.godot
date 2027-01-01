@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Cocktail Party"
-config/version="0.38.1"
+config/version="0.38.2"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(1, 0.415686, 0.0745098, 1)

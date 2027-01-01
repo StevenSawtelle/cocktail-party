@@ -73,7 +73,7 @@ const KEY_SHOVE := ["X or click", "X", "Shove"]
 ## Keep it short. Anything you find out by playing for ten seconds does not belong here.
 const HELP := {
 	highnoon = {goal = "Pop your cork the moment it says Draw", tips = ["Wait for the word Draw. Other words are a trick", "Too soon and you lose the round", "First to five"], keys = [["Space or click", "A", "Pop"]]},
-	lastolive = {goal = "Get four olives out of the glass", tips = ["Jab the red end to hook it. The skin is too tough", "Then lift it out over the rim. It is heavy", "They have got it? Two jabs and it drops"], keys = [["Arrows", "Stick", "Move"], ["Space or click", "A", "Jab"]]},
+	lastolive = {goal = "Get four olives out of the glass", tips = ["Jab the red end to hook it, then lift it out", "Hit the skin and the red end swings round to you", "They have got it? Two jabs and it drops"], keys = [["Arrows", "Stick", "Move"], ["Space or click", "A", "Jab"]]},
 	pourdecisions = {goal = "Pour the most without a spill", tips = ["You all pour into the same glass", "Let go to keep what you poured", "Still pouring when it spills? Nothing. Last to let go gets 3 more"], keys = [["Space or click", "A", "Hold to pour"]]},
 	blindbar = {goal = "Follow the shot. Then hide it yourself", tips = ["Everybody picks at once. Find it for a point", "In the middle, score for each one you fool", "Fake a swap, or cut the lights once"], keys = [["Arrows", "Stick", "Swap, or pick"], ["Space", "A", "Fake a swap"], ["X", "X", "Lights out"]]},
 	champagne = {goal = "Fill the most glasses", tips = ["The last drop in a glass takes the point. Gold scores 3", "Pour on the floor and you lose 1", "Climb up and you can pour on their heads"], keys = [["Arrows", "Stick", "Walk, climb"], ["Space or click", "A", "Hold to pour"]]},

@@ -602,7 +602,7 @@ func run(plan: PackedStringArray) -> void:
 					await w(.08)
 			"pad_":
 				# one press on one controller: pad_:DEVICE:A
-				var b5: int = {"LB": JOY_BUTTON_LEFT_SHOULDER, "X": JOY_BUTTON_X, "A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "R": JOY_BUTTON_DPAD_RIGHT, "L": JOY_BUTTON_DPAD_LEFT, "D": JOY_BUTTON_DPAD_DOWN, "U": JOY_BUTTON_DPAD_UP}[a[2]]
+				var b5: int = {"Y": JOY_BUTTON_Y, "LB": JOY_BUTTON_LEFT_SHOULDER, "X": JOY_BUTTON_X, "A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "R": JOY_BUTTON_DPAD_RIGHT, "L": JOY_BUTTON_DPAD_LEFT, "D": JOY_BUTTON_DPAD_DOWN, "U": JOY_BUTTON_DPAD_UP}[a[2]]
 				padkey(int(a[1]), b5, true)
 				await w(.06)
 				padkey(int(a[1]), b5, false)
@@ -613,6 +613,38 @@ func run(plan: PackedStringArray) -> void:
 				# the postcard of a game with sides
 				if G.players.is_empty(): G.seat([0])
 				Mini.open_up(a[1]); await w(1.2)
+			"masher":
+				# Last Olive by somebody who just points at it and mashes. Every so often says how it is going
+				var g7 = N.game
+				while not g7.fight: await get_tree().process_frame
+				var d7 := {}
+				var seen7 := []
+				var t7 := N.clock(); var n7 := N.clock(); var far7 := 0.0; var was7 := [0, 0]; var log7 := []
+				var me7: int = g7.side_in(g7.me)
+				while is_instance_valid(g7) and g7.fight:
+					var p7: Dictionary = g7.pick[me7]
+					# a person sees things a fifth of a second late
+					seen7.append(g7.o)
+					if seen7.size() > 5: seen7.pop_front()
+					var v7: Vector2 = seen7[0] - Vector2(p7.x, p7.y)
+					if g7.held == me7: v7 = Vector2(0, 1)
+					for q7 in [["Right", v7.x > .2], ["Left", v7.x < -.2], ["Up", v7.y > .2], ["Down", v7.y < -.2]]:
+						if d7.get(q7[0], false) != q7[1]:
+							d7[q7[0]] = q7[1]
+							key(q7[0], q7[1])
+					if N.clock() > n7 and g7.held != me7 and v7.length() < 1.6:
+						n7 = N.clock() + randf_range(.55, 1.2)
+						key("Space", true); await w(.05); key("Space", false)
+					if g7.olive.visible and g7.loose: for s7 in [-1, 1]:
+						var nn: Vector2 = Vector2(s7, -g7.WIDE).normalized()
+						if g7.o.y < g7.RIM: far7 = maxf(far7, (g7.o - Vector2(0, g7.TIP)).dot(nn) + .42)
+					if g7.pips != was7:
+						log7.append("%s at %d" % [g7.pips, N.clock() - t7])
+						was7 = g7.pips.duplicate()
+						print("WHO masher side ", me7, " ", log7[-1], " past ", snappedf(far7, .01), " toks ", g7.toks)
+					await w(.05)
+				for q7 in d7: key(q7, false)
+				print("WHO masher is side ", me7, " ", log7, " olive past the glass by ", snappedf(far7, .01), " bots ", G.opt.bots)
 			"whos": print("WHO %s open %s seats %s places %s practice %s team %s | %s" % [N.game._id(), N.game.sides_.open if N.game.sides_ else "-", N.game.sides_.seats if N.game.sides_ else "-", N.game.sides_.seats.map(func(i): return G.players[i].name) if N.game.sides_ else "-", N.game.tryout.team.slice(0, 4) if N.game.tryout else "-", N.game.team.slice(0, 4), N.game.phase])
 			"crew":
 				# this many people at this computer: two on the keyboard, the rest on pads

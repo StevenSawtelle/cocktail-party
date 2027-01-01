@@ -13,6 +13,10 @@ func _ready() -> void:
 	Kit.thick = 3.4
 	var ids := OS.get_cmdline_user_args()
 	var made := []
+	if "faces" in ids:
+		await _faces()
+		get_tree().quit()
+		return
 	for q in Mini.LIST:
 		if ids and q.id not in ids: continue
 		var w := SubViewport.new()
@@ -36,6 +40,55 @@ func _ready() -> void:
 	for q in made: q[1].get_texture().get_image().save_png("res://art/icons/%s.png" % q[0])
 	print("icons made: ", made.size())
 	get_tree().quit()
+
+## Everybody's face on its own, for small places: art/faces, in the order of the cast.
+func _faces() -> void:
+	DirAccess.make_dir_recursive_absolute("res://art/faces")
+	# the outlines only know six cameras at once
+	for k in 3: await _some(range(k * 4, k * 4 + 4))
+	print("faces made")
+
+func _some(who_: Array) -> void:
+	var l := []
+	for i in who_:
+		var w := SubViewport.new()
+		w.size = Vector2i(320, 320)
+		w.own_world_3d = true
+		w.transparent_bg = true
+		w.msaa_3d = Viewport.MSAA_8X
+		w.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(w)
+		var c := Camera3D.new()
+		c.projection = Camera3D.PROJECTION_ORTHOGONAL
+		c.size = 3.4
+		w.add_child(c)
+		c.position.z = 30
+		c.make_current()
+		Kit.thick = 2.4
+		var o := Garnish.make(w, i, Vector3.ZERO, 1.0)
+		o.face = 0.0
+		o.mood = "idle"
+		o.L.visible = false
+		for a in o.arms: a.visible = false
+		# the same moment for everybody: eyes open, standing straight
+		o.set_process(false)
+		o.t = 1.0 - i * 1.3 + 3.7 * 5
+		o.beat = 0.0
+		o._process(0.0)
+		o.position = Vector3(-.1 if i != 1 else -.45, -o.by - (.16 if i != 1 else .5), 0)
+		l.append(w)
+	await get_tree().create_timer(.75).timeout
+	RenderingServer.force_draw()
+	for k in l.size():
+		# cut close, and square, so every face is as big as the next
+		var p: Image = l[k].get_texture().get_image()
+		var r := p.get_used_rect()
+		var n := maxi(r.size.x, r.size.y)
+		var q := Image.create(n, n, false, p.get_format())
+		q.blit_rect(p, r, Vector2i((n - r.size.x) / 2, n - r.size.y))
+		q.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+		q.save_png("res://art/faces/%d.png" % who_[k])
+	for w in l: w.free()
 
 # ---------- paper ----------
 ## A piece of inked paper: outline, shadow colour, and the main colour printed a little up and to the left.
